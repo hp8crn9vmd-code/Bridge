@@ -240,7 +240,7 @@ internal object DesktopSettingsProbe {
                     options.performItemClick(null, index, options.getItemIdAtPosition(index))
                     check(prefs.phoneScreenMode == mode && prefs.phoneTimerEnabled)
                     checkHelp(root, "Способ отключения экрана телефона",
-                        if (mode == PhoneIdleMode.CURTAIN) "Затемняется окно HeadSwap" else "панел")
+                        if (mode == PhoneIdleMode.CURTAIN) "Затемняется окно Bridge" else "панел")
                 }
                 root.button("Назад").performClick()
                 root.toggle("Подсказки навигации на приборной панели и HUD").performClick()
@@ -276,7 +276,7 @@ internal object DesktopSettingsProbe {
                 check(prefs.dpiCorrectionPackages == setOf("ru.yandex.yandexmaps", "com.android.settings"))
                 val listenerAccess = test.addMonitor(IntentFilter(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS), null, true)
                 try {
-                    root.navigation("Доступ HeadSwap к уведомлениям").performClick()
+                    root.navigation("Доступ Bridge к уведомлениям").performClick()
                     check(listenerAccess.hits == 1)
                 } finally { test.removeMonitor(listenerAccess) }
                 root.button("Назад").performClick()
@@ -301,7 +301,7 @@ internal object DesktopSettingsProbe {
             test.waitForIdleSync()
             // A single permissions entry; no duplicate notification-access action in the HUD block.
             onUi(test) {
-                check(root.nodes().none { it.isShown && it.contentDescription == "Доступ HeadSwap к уведомлениям" })
+                check(root.nodes().none { it.isShown && it.contentDescription == "Доступ Bridge к уведомлениям" })
                 root.button("Разрешения приложения").performClick()
                 checkPermissions(root)
                 root.navigation("Доступ к рабочему столу").performClick()
@@ -316,7 +316,7 @@ internal object DesktopSettingsProbe {
             val detail = components.window.decorView
             val cards = mutableListOf<View>()
             onUi(test) {
-                check(detail.button("Проверить обновления HeadSwap Desktop").isShown)
+                check(detail.button("Проверить обновления Bridge").isShown)
                 check(detail.nodes().filterIsInstance<Button>().none { it.text == "Выбрать компонент" })
                 for (title in listOf("DriveDeck · HeadSwap", "CarBridge · HeadSwap")) {
                     val heading = detail.nodes().filterIsInstance<TextView>().single { it.text == title && it.isShown }
@@ -373,8 +373,8 @@ internal object DesktopSettingsProbe {
         onUi(test) {
             check(root.nodes().filterIsInstance<TextView>().none { it.isShown &&
                 (it.text.startsWith("Частота кадров подстраивается") ||
-                    it.text.startsWith("В режиме «Доступ HeadSwap» музыка продолжается") ||
-                    it.text.startsWith("Разрешите HeadSwap доступ к уведомлениям и начните")) })
+                    it.text.startsWith("В режиме «Доступ Bridge» музыка продолжается") ||
+                    it.text.startsWith("Разрешите Bridge доступ к уведомлениям и начните")) })
             checkHelp(root, "Скорость видеопотока", "верхний предел видеопотока")
             checkHelp(root, "Показывать шторку уведомлений", "Шторка временно отключена")
             check(!root.toggle("Показывать шторку уведомлений").isEnabled)
@@ -383,7 +383,7 @@ internal object DesktopSettingsProbe {
             screen.performClick()
             check(!prefs.desktopPanelControl && !root.buttonStarting("Способ отключения:").isEnabled)
             checkHelp(root, "Управление дисплеем телефона", "Включите управление экраном")
-            checkHelp(root, "Способ отключения экрана телефона", "Затемняется окно HeadSwap")
+            checkHelp(root, "Способ отключения экрана телефона", "Затемняется окно Bridge")
             check(!prefs.desktopPanelControl)
             screen.performClick()
             check(prefs.desktopPanelControl)
@@ -499,7 +499,7 @@ internal object DesktopSettingsProbe {
                 val root = w.window.decorView
                 root.button("Далее").performClick()
                 check(root.navigation("Беспроводная отладка (Wi-Fi)").isShown)
-                check(root.navigation("Доступ HeadSwap к уведомлениям").isShown)
+                check(root.navigation("Доступ Bridge к уведомлениям").isShown)
                 root.button("Далее").performClick()
             }
             val a = checkNotNull(test.waitForMonitorWithTimeout(step, 5000))
@@ -520,7 +520,7 @@ internal object DesktopSettingsProbe {
 
     private fun checkFlatSettings(root: View) {
         for (heading in listOf("Параметры изображения", "Звук", "Уведомления на экране ГУ",
-            "Приборная панель и HUD", "Компоненты HeadSwap Desktop", "Обслуживание")) {
+            "Приборная панель и HUD", "Компоненты Bridge", "Обслуживание")) {
             check(root.nodes().filterIsInstance<TextView>().any { it.isShown && it.text == heading }) { "Missing flat block: $heading" }
         }
         for (prefix in listOf("Разрешение:", "Размер интерфейса:", "Скорость видеопотока:"))
@@ -536,8 +536,8 @@ internal object DesktopSettingsProbe {
     private fun checkPermissions(root: View) {
         check(root.nodes().filterIsInstance<TextView>().any { it.isShown && it.text == "Разрешения приложения" })
         check(!root.toggle("Управление дисплеем телефона").isShown)
-        for (label in listOf("Доступ к рабочему столу", "Доступ HeadSwap к уведомлениям", "Показ поверх приложений",
-            "Уведомления HeadSwap", "Работа без ограничений батареи")) {
+        for (label in listOf("Доступ к рабочему столу", "Доступ Bridge к уведомлениям", "Показ поверх приложений",
+            "Уведомления Bridge", "Работа без ограничений батареи")) {
             val row = root.navigation(label)
             val info = row.createAccessibilityNodeInfo()
             try {

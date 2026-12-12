@@ -273,7 +273,7 @@ class VideoSource(
         text.textAlign = Paint.Align.CENTER
         text.typeface = WORDMARK
         text.textSize = h * 0.075f
-        val title = "HeadSwap Desktop"
+        val title = "Bridge"
         if (text.measureText(title) > w * 0.88f) text.textSize *= w * 0.88f / text.measureText(title)
         text.color = Color.WHITE
         c.drawText(title, w / 2, h * 0.66f, text)

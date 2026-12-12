@@ -48,7 +48,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
                 addView(c.brandIcon(32), FrameLayout.LayoutParams(c.dp(32), c.dp(32), Gravity.CENTER))
             }
             addView(chip, lp(c.dp(32), c.dp(32)))
-            addView(c.text("Headswap", 22f, 600).apply { letterSpacing = -0.01f }, lp(WRAP, WRAP).margins(c, 10))
+            addView(c.text(c.getString(R.string.app_name), 22f, 600).apply { letterSpacing = -0.01f }, lp(WRAP, WRAP).margins(c, 10))
             addView(View(c), lp(0, 1, 1f))
             addView(c.iconButton(R.drawable.ic_settings, c.clr(R.color.on2), c.getString(R.string.home_settings)).apply {
                 setOnClickListener { host.showSettings() }

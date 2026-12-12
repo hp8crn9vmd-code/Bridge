@@ -27,16 +27,16 @@
         <item>Tap ⋮ at the top right</item>
         <item>Choose “Start head unit server”</item>
     </string-array>
-    <string name="step_autostart_hint">You only need to turn it on once: the head unit server keeps running in the background, Headswap does not turn it off. If Android closes it on its own, turn it on again from the Android Auto settings. There is no auto-start through accessibility any more, so the head unit server has to be started by hand.</string>
+    <string name="step_autostart_hint">You only need to turn it on once: the head unit server keeps running in the background, Bridge does not turn it off. If Android closes it on its own, turn it on again from the Android Auto settings. There is no auto-start through accessibility any more, so the head unit server has to be started by hand.</string>
     <string name="step_autostart_primary">Open Android Auto</string>
     <string name="step_autostart_short">Head unit server</string>
 
     <string name="step_notif_title">Turn on notifications</string>
     <string-array name="step_notif_list">
         <item>Tap “Allow” at the bottom of the screen</item>
-        <item>Tap “Allow” in the Android window “Allow Headswap to send you notifications?”</item>
+        <item>Tap “Allow” in the Android window “Allow Bridge to send you notifications?”</item>
     </string-array>
-    <string name="step_notif_hint">The notification shade shows how the connection is going, and Android will not unload Headswap while the screen is off.</string>
+    <string name="step_notif_hint">The notification shade shows how the connection is going, and Android will not unload Bridge while the screen is off.</string>
     <string name="step_notif_short">Notifications</string>
 
     <!-- Items 3-4 (autostart) are shown on Xiaomi only -->
@@ -45,7 +45,7 @@
         <item>Tap “Remove battery limit”</item>
         <item>Choose “No restrictions”</item>
         <item>Go back and tap “Autostart”</item>
-        <item>Scroll to Headswap and turn the switch on</item>
+        <item>Scroll to Bridge and turn the switch on</item>
     </string-array>
     <string name="step_background_primary">Remove battery limit</string>
     <string name="step_background_extra">Autostart</string>

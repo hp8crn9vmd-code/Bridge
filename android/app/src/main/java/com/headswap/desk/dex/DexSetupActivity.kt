@@ -41,6 +41,7 @@ import com.headswap.desk.CarLifeState
 import com.headswap.desk.component.DesktopComponentEntry
 import com.headswap.desk.component.DesktopComponents
 import com.headswap.desk.MainActivity
+import com.headswap.desk.R
 import com.headswap.desk.ui.Actions
 import com.headswap.desk.link.car.CarLifeConnectionMode
 import com.headswap.desk.link.car.WirelessPrefs
@@ -541,7 +542,7 @@ open class DexSetupActivity : Activity() {
             home.addView(this, LinearLayout.LayoutParams(-1, -2))
         }
         ui.brand(header, 48)
-        ui.text(header, "HeadSwap Desktop", 23f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        ui.text(header, getString(R.string.app_name), 23f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         ui.button(header, "Настройки") { openSettings(true) }.layoutParams = LinearLayout.LayoutParams(-2, -2)
         installedVersions = ui.text(home, "", 12f)
         renderInstalledVersions()
@@ -612,10 +613,10 @@ open class DexSetupActivity : Activity() {
         accessChangeHint = ui.text(activation, "", 13f)
         phoneActivationSection = ui.group(activation)
         ui.text(phoneActivationSection,
-            "Подключите телефон к Wi-Fi и включите «Беспроводную отладку» в параметрах разработчика. При первом запуске откройте «Подключить устройство с помощью кода сопряжения». Введите 6 цифр здесь или в уведомлении HeadSwap; окно с кодом оставьте открытым.", 14f)
+            "Подключите телефон к Wi-Fi и включите «Беспроводную отладку» в параметрах разработчика. При первом запуске откройте «Подключить устройство с помощью кода сопряжения». Введите 6 цифр здесь или в уведомлении Bridge; окно с кодом оставьте открытым.", 14f)
         phoneActivationHint = ui.text(phoneActivationSection, "", 14f)
         phonePairSection = ui.group(phoneActivationSection).apply { visibility = View.GONE }
-        ui.text(phonePairSection, "Код показывает Android: «Беспроводная отладка» → «Подключить устройство с помощью кода сопряжения». Оставьте это окно открытым и ответьте в уведомлении HeadSwap. Для ввода здесь используйте разделённый экран. Одного подключения к Wi-Fi недостаточно.", 13f)
+        ui.text(phonePairSection, "Код показывает Android: «Беспроводная отладка» → «Подключить устройство с помощью кода сопряжения». Оставьте это окно открытым и ответьте в уведомлении Bridge. Для ввода здесь используйте разделённый экран. Одного подключения к Wi-Fi недостаточно.", 13f)
         phonePairCode = field(phonePairSection, "Код из 6 цифр", "", 1005, secret = true, legacyBusyControl = false)
         phoneActivationButton = ui.button(phoneActivationSection, "Активировать") {
             if (PhonePairingService.replyAttempt() != null) beginPhonePair() else beginPhoneActivation()
@@ -627,13 +628,13 @@ open class DexSetupActivity : Activity() {
         computerActivationSection = ui.group(activation)
         computerActivationInstructions = ui.text(computerActivationSection, "", 14f).apply { setTextIsSelectable(true) }
         ui.text(computerActivationSection,
-            "Команды выдают доступ приложению. На Android 17 для автоматического восстановления после переподключения USB дополнительно нужна активация способом Wi-Fi: ключ компьютера не заменяет сопряжение самого HeadSwap.", 13f)
+            "Команды выдают доступ приложению. На Android 17 для автоматического восстановления после переподключения USB дополнительно нужна активация способом Wi-Fi: ключ компьютера не заменяет сопряжение самого Bridge.", 13f)
         if (wizardStep) {
             ui.text(computerActivationSection, "Кнопка ниже копирует команды для компьютера. Выполните их в терминале и завершите настройку здесь.", 13f)
             wizardComputerAction = ui.button(computerActivationSection, "Активировать") {
                 val guide = DesktopActivationGuide.instructions(prefs.usbPlaybackAudio, prefs.desktopPanelControl)
                 getSystemService(android.content.ClipboardManager::class.java)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("Активация HeadSwap Desktop", guide))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Активация Bridge", guide))
                 android.widget.Toast.makeText(this, "Инструкция с командами скопирована", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
@@ -643,13 +644,13 @@ open class DexSetupActivity : Activity() {
         }
         shizukuSetup = ui.group(activation).apply { visibility = View.GONE }
 
-        shizukuHelp = ui.text(shizukuSetup, "Запустите Shizuku и один раз разрешите доступ для HeadSwap Desktop. Пока Shizuku работает, подключайте CarLife выбранным способом. После перезагрузки телефона службу нужно запустить снова.")
+        shizukuHelp = ui.text(shizukuSetup, "Запустите Shizuku и один раз разрешите доступ для Bridge. Пока Shizuku работает, подключайте CarLife выбранным способом. После перезагрузки телефона службу нужно запустить снова.")
         shizukuManagerButton = ui.button(shizukuSetup, "Открыть Shizuku") { openShizuku() }
         shizukuGrantButton = ui.button(shizukuSetup, "Разрешить доступ Shizuku") { beginShizuku(explicit = true) }
 
         setup = ui.group(activation)
         ui.text(setup, "Сопряжение DeX по ADB", 16f, true)
-        ui.text(setup, "Включите Wi-Fi и беспроводную отладку. Откройте Настройки и HeadSwap Desktop в разделённом экране, затем выберите в отладке «Подключить устройство с помощью кода сопряжения».")
+        ui.text(setup, "Включите Wi-Fi и беспроводную отладку. Откройте Настройки и Bridge в разделённом экране, затем выберите в отладке «Подключить устройство с помощью кода сопряжения».")
         ui.text(setup, "Оставьте окно с кодом открытым до завершения. Здесь нужен только код — приложение найдёт телефон само.", 14f, true)
         ui.button(setup, "Открыть настройки отладки") { withNetworkPermission { openDebugSettings() } }
         code = field(setup, "Код из 6 цифр", "", 1003, secret = true)
@@ -705,7 +706,7 @@ open class DexSetupActivity : Activity() {
             prefs.initialSetupInProgress = false
             finish()
         }
-        finishComputerAccess = ui.button(activation, "Завершить доступ и закрыть HeadSwap") {
+        finishComputerAccess = ui.button(activation, "Завершить доступ и закрыть Bridge") {
             finishActivationForBackendChange()
         }
         activationRepairSection = ui.section(activation, "Настройка активации не завершена").apply { visibility = View.GONE }
@@ -720,7 +721,7 @@ open class DexSetupActivity : Activity() {
         buildDisplaySettings()
         buildOutputSettings()
         buildPermissionSettings()
-        val components = settingsNavigator.block("Компоненты HeadSwap Desktop")
+        val components = settingsNavigator.block("Компоненты Bridge")
         ui.button(components, "Установить и обновить компоненты") {
             startActivity(Intent(this, com.headswap.desk.update.ComponentUpdatesActivity::class.java))
         }
@@ -823,10 +824,10 @@ open class DexSetupActivity : Activity() {
             prefs.autoMusicPlayback = it
         }
         ui.help(autoMusicChoice.row, "Автоматически продолжать музыку при подключении") {
-            "В режиме «Доступ HeadSwap» музыка продолжается после готовности изображения и звука. Сначала откройте плеер и включите трек: функция возобновляет существующее воспроизведение. В режиме Shizuku автопродолжение пока недоступно."
+            "В режиме «Доступ Bridge» музыка продолжается после готовности изображения и звука. Сначала откройте плеер и включите трек: функция возобновляет существующее воспроизведение. В режиме Shizuku автопродолжение пока недоступно."
         }
         phoneSettings = settingsNavigator.subpage("phone-display", "Управление экраном телефона", "")
-        ui.text(phoneSettings, "Когда управление выключено, экраном управляет сам телефон. Когда включено, HeadSwap управляет гашением экрана при подключении к CarLife.")
+        ui.text(phoneSettings, "Когда управление выключено, экраном управляет сам телефон. Когда включено, Bridge управляет гашением экрана при подключении к CarLife.")
         panelControlChoice = ui.toggle(phoneSettings, "Управление дисплеем телефона", prefs.desktopPanelControl) { checked ->
             if (!applyingAccessChoice && !accessChoiceLocked()) {
                 prefs.desktopPanelControl = checked
@@ -879,7 +880,7 @@ open class DexSetupActivity : Activity() {
             renderSettingsOverview()
         }
         ui.help(navigationChoice.row, "Подсказки навигации на приборной панели и HUD") {
-            "Разрешите HeadSwap доступ к уведомлениям и начните ведение по маршруту. На Android 16 и новее HeadSwap также может взять поворот и расстояние из карточки Навигатора или Карт в открытом окне ГУ. Подсказки отображаются, если магнитола подписана на навигацию."
+            "Разрешите Bridge доступ к уведомлениям и начните ведение по маршруту. На Android 16 и новее Bridge также может взять поворот и расстояние из карточки Навигатора или Карт в открытом окне ГУ. Подсказки отображаются, если магнитола подписана на навигацию."
         }
         streetNamesChoice = ui.toggle(hud, "Выводить подсказки улиц", clusterPrefs.metaNaviStreetNames) {
             clusterPrefs.metaNaviStreetNames = it
@@ -893,7 +894,7 @@ open class DexSetupActivity : Activity() {
                 "Откройте настройки уведомлений приложений на телефоне и разрешите уведомления навигатору.")
         }
         ui.help(appNotifications, "Настройка уведомлений приложений") {
-            "Откроет системные настройки Android. Разрешите навигатору уведомления о ведении по маршруту, чтобы HeadSwap мог передавать подсказки."
+            "Откроет системные настройки Android. Разрешите навигатору уведомления о ведении по маршруту, чтобы Bridge мог передавать подсказки."
         }
 
     }
@@ -960,7 +961,7 @@ open class DexSetupActivity : Activity() {
         if (notificationBlock != null) missing += when (notificationBlock) {
             PairingNotificationBlock.CODE_CHANNEL -> "уведомление ввода кода"
             PairingNotificationBlock.PROGRESS_CHANNEL -> "уведомления активации"
-            PairingNotificationBlock.APP -> "уведомления HeadSwap"
+            PairingNotificationBlock.APP -> "уведомления Bridge"
         }
         settingsNavigator.summary("permissions", when {
             missing.isNotEmpty() -> "Нужно настроить: ${missing.joinToString(", ")}"
@@ -990,7 +991,7 @@ open class DexSetupActivity : Activity() {
         if (open && settingsPage.visibility != View.VISIBLE) settingsNavigator.open(null)
         homePage.visibility = if (open) View.GONE else View.VISIBLE
         settingsPage.visibility = if (open) View.VISIBLE else View.GONE
-        setTitle(if (open) "Настройки" else "HeadSwap Desktop")
+        setTitle(if (open) "Настройки" else getString(R.string.app_name))
         if (open) renderSettingsOverview()
     }
 
@@ -1021,7 +1022,7 @@ open class DexSetupActivity : Activity() {
 
 
     private fun accessLabel(mode: DesktopAccessMode): String = when (mode) {
-        DesktopAccessMode.COMPUTER -> "Доступ HeadSwap"
+        DesktopAccessMode.COMPUTER -> "Доступ Bridge"
         DesktopAccessMode.SHIZUKU -> "Shizuku"
         DesktopAccessMode.LEGACY_ADB -> "Встроенный ADB (резервный)"
     }
@@ -1077,7 +1078,7 @@ open class DexSetupActivity : Activity() {
 
     private fun showBackendHandoff(next: DesktopAccessMode) {
         AlertDialog.Builder(this).setTitle("Переключение на ${accessLabel(next)}")
-            .setMessage("Сначала завершите действующую активацию. HeadSwap закроется и освободит службу рабочего стола. Затем откройте приложение и повторите выбор.")
+            .setMessage("Сначала завершите действующую активацию. Bridge закроется и освободит службу рабочего стола. Затем откройте приложение и повторите выбор.")
             .setPositiveButton("Завершить доступ и закрыть") { _, _ -> finishActivationForBackendChange() }
             .setNegativeButton("Отмена", null).show()
     }
@@ -1089,7 +1090,7 @@ open class DexSetupActivity : Activity() {
             cancelContinuation()
             val recovery = if (IndependentRecoveryAccess.hasManagedState(this))
                 " Собственная дополнительная отладка будет закрыта, если её владелец подтверждён. Если возврат не подтверждён, при следующем запуске останется сообщение о незавершённой настройке." else ""
-            showState("Завершаю доступ HeadSwap…", "Приложение закроется после освобождения рабочего стола.$recovery", busy = true)
+            showState("Завершаю доступ Bridge…", "Приложение закроется после освобождения рабочего стола.$recovery", busy = true)
             renderAccessControls()
         }
     }
@@ -1199,7 +1200,7 @@ open class DexSetupActivity : Activity() {
                 showShizukuSetup(status)
                 if (!explicit) return
                 shizukuPermissionToken = flow.token
-                showState("Разрешите доступ Shizuku", "Подтвердите запрос для HeadSwap Desktop. После этого подключение продолжится автоматически.", busy = true)
+                showState("Разрешите доступ Shizuku", "Подтвердите запрос для Bridge. После этого подключение продолжится автоматически.", busy = true)
                 try { DexPrivilegeAccess.requestPermission(REQUEST_SHIZUKU) }
                 catch (_: Exception) {
                     shizukuPermissionToken = null
@@ -1243,7 +1244,7 @@ open class DexSetupActivity : Activity() {
         if (!canBeginWork()) return
         prepareAttempt(explicit)
         if (prefs.desktopMode == DesktopModePolicy.SAMSUNG_DEX) {
-            showState("Выберите Android Desktop или DriveDeck", "Доступ HeadSwap без Shizuku пока не поддерживает Samsung DeX. Измените профиль рабочего стола.")
+            showState("Выберите Android Desktop или DriveDeck", "Доступ Bridge без Shizuku пока не поддерживает Samsung DeX. Измените профиль рабочего стола.")
             return
         }
         if (DelegatedDesktopAccess.isReady(this)) readyWithDesktop() else {
@@ -1264,9 +1265,9 @@ open class DexSetupActivity : Activity() {
         setup.visibility = View.GONE
         shizukuSetup.visibility = View.GONE
         if (DelegatedDesktopAccess.isReady(this)) {
-            showState("Доступ HeadSwap активен", "Подключите CarLife выбранным способом. Рабочий стол запустится автоматически.")
+            showState("Доступ Bridge активен", "Подключите CarLife выбранным способом. Рабочий стол запустится автоматически.")
         } else {
-            showState("Нужна активация", "Активируйте HeadSwap, затем подключите CarLife выбранным способом.")
+            showState("Нужна активация", "Активируйте Bridge, затем подключите CarLife выбранным способом.")
         }
     }
 
@@ -1315,12 +1316,12 @@ open class DexSetupActivity : Activity() {
             return
         }
         if (DesktopActivationCoordinator.currentStep(this) == DesktopReadinessPolicy.Step.RECONFIGURATION_REQUIRED) {
-            showState("Нужно обновить доступ", "Выбранным функциям нужны дополнительные права. Завершите текущий доступ кнопкой ниже, откройте HeadSwap и активируйте снова.")
+            showState("Нужно обновить доступ", "Выбранным функциям нужны дополнительные права. Завершите текущий доступ кнопкой ниже, откройте Bridge и активируйте снова.")
             return
         }
         if (independentRecoveryApplicable() && !prefs.independentRecoveryWithoutWifi) {
             AlertDialog.Builder(this).setTitle("Автоматическое восстановление")
-                .setMessage("Для восстановления после отключения USB HeadSwap включит сетевую ADB-отладку для ранее разрешённых ключей. Она доступна через сетевые интерфейсы, без TLS. Режим действует до возврата обычного режима ADB или перезагрузки.")
+                .setMessage("Для восстановления после отключения USB Bridge включит сетевую ADB-отладку для ранее разрешённых ключей. Она доступна через сетевые интерфейсы, без TLS. Режим действует до возврата обычного режима ADB или перезагрузки.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Разрешить и активировать") { _, _ ->
                     if (canStartPhoneActivation()) {
@@ -1358,16 +1359,16 @@ open class DexSetupActivity : Activity() {
                 PhonePairingService.notificationBlock(this, !prefs.hasPaired)?.let { showPairingNotificationBlocked(it, openSettings) }
                 return@withNetworkPermission
             }
-            showState("Активация на телефоне", "Проверяю доступ. Если понадобится новый код, его можно ввести здесь или в уведомлении HeadSwap.", busy = true)
+            showState("Активация на телефоне", "Проверяю доступ. Если понадобится новый код, его можно ввести здесь или в уведомлении Bridge.", busy = true)
             if (openSettings) openDebugSettings()
         }
     }
 
     private fun showPairingNotificationBlocked(block: PairingNotificationBlock, openSettings: Boolean = !prefs.hasPaired) {
         val reason = when (block) {
-            PairingNotificationBlock.APP -> "Уведомления HeadSwap отключены."
+            PairingNotificationBlock.APP -> "Уведомления Bridge отключены."
             PairingNotificationBlock.CODE_CHANNEL -> "Канал «Ввод кода сопряжения» отключён."
-            PairingNotificationBlock.PROGRESS_CHANNEL -> "Канал «Активация HeadSwap» отключён."
+            PairingNotificationBlock.PROGRESS_CHANNEL -> "Канал «Активация Bridge» отключён."
         }
         AlertDialog.Builder(this).setTitle("Ввод кода сопряжения")
             .setMessage("$reason Включите уведомления или продолжите с вводом кода в приложении. Это одна и та же активация.")
@@ -1435,7 +1436,7 @@ open class DexSetupActivity : Activity() {
     private fun confirmRestoreDebugMode() {
         if (accessChoiceLocked() || !DesktopActivationUiPolicy.showRepair(IndependentRecoveryAccess.snapshot(this).kind)) return
         AlertDialog.Builder(this).setTitle("Вернуть обычный режим ADB?")
-            .setMessage("Дополнительный сетевой режим ADB, который использует HeadSwap, будет отключён. Соединения отладки, в том числе компьютера и других приложений, могут прерваться. Настройка «Беспроводная отладка» Android сохранится. Для рабочего стола может потребоваться повторная активация по Wi-Fi.")
+            .setMessage("Дополнительный сетевой режим ADB, который использует Bridge, будет отключён. Соединения отладки, в том числе компьютера и других приложений, могут прерваться. Настройка «Беспроводная отладка» Android сохранится. Для рабочего стола может потребоваться повторная активация по Wi-Fi.")
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Вернуть обычный режим") { _, _ -> restoreDebugMode() }.show()
     }
@@ -1480,7 +1481,7 @@ open class DexSetupActivity : Activity() {
         if (status.phase == PhoneActivationStatus.Phase.PENDING &&
             status.activationBinding != PhoneCommittedActivationPolicy.Binding.OTHER) {
             phoneLaunchCommitted = true
-            showState("Включаю доступ HeadSwap…", "Проверяю запуск независимого экрана. Активация продолжится автоматически.", busy = true)
+            showState("Включаю доступ Bridge…", "Проверяю запуск независимого экрана. Активация продолжится автоматически.", busy = true)
             return true
         }
         val ready = DesktopAccess.activationSetupComplete(this)
@@ -1497,7 +1498,7 @@ open class DexSetupActivity : Activity() {
             if (force || phoneStatusSeen != "live-ready") {
                 phoneStatusSeen = "live-ready"
                 cancelContinuation()
-                showState("Доступ HeadSwap активен", "Подключите CarLife выбранным способом. Повторная активация проверит доступ без лишнего сопряжения.")
+                showState("Доступ Bridge активен", "Подключите CarLife выбранным способом. Повторная активация проверит доступ без лишнего сопряжения.")
                 if (!setupRequested && !stopped && visible && !intent.getBooleanExtra(EXTRA_RETURN_TO_SETUP, false)) readyWithDesktop()
                 return true
             }
@@ -1539,7 +1540,7 @@ open class DexSetupActivity : Activity() {
         when (status.phase) {
             PhoneActivationStatus.Phase.PENDING -> {
                 phoneLaunchCommitted = true
-                showState("Включаю доступ HeadSwap…", "Дождитесь перезапуска и результата активации.", busy = true)
+                showState("Включаю доступ Bridge…", "Дождитесь перезапуска и результата активации.", busy = true)
                 return true
             }
             PhoneActivationStatus.Phase.FAILED -> if (force || phoneStatusSeen != key || phoneLaunchCommitted) {
@@ -1562,9 +1563,9 @@ open class DexSetupActivity : Activity() {
         shizukuManagerButton.updateText(if (status == DexPrivilegeAccess.Status.NOT_INSTALLED) "Установить Shizuku" else "Открыть Shizuku")
         val instruction = when (status) {
             DexPrivilegeAccess.Status.NOT_INSTALLED -> "Установите Shizuku с официальной страницы, запустите его и вернитесь сюда."
-            DexPrivilegeAccess.Status.NOT_RUNNING -> "Служба Shizuku не запущена. Откройте её и запустите; после возврата HeadSwap продолжит подключение автоматически."
-            DexPrivilegeAccess.Status.PERMISSION_REQUIRED -> if (denied) "Доступ не разрешён. Нажмите «Подключить», чтобы повторить запрос." else "Нажмите «Подключить» и разрешите доступ для HeadSwap Desktop в запросе Shizuku."
-            DexPrivilegeAccess.Status.DENIED_PERMANENTLY -> "Откройте Shizuku → «Авторизованные приложения» и разрешите HeadSwap Desktop. Затем вернитесь сюда."
+            DexPrivilegeAccess.Status.NOT_RUNNING -> "Служба Shizuku не запущена. Откройте её и запустите; после возврата Bridge продолжит подключение автоматически."
+            DexPrivilegeAccess.Status.PERMISSION_REQUIRED -> if (denied) "Доступ не разрешён. Нажмите «Подключить», чтобы повторить запрос." else "Нажмите «Подключить» и разрешите доступ для Bridge в запросе Shizuku."
+            DexPrivilegeAccess.Status.DENIED_PERMANENTLY -> "Откройте Shizuku → «Авторизованные приложения» и разрешите Bridge. Затем вернитесь сюда."
             DexPrivilegeAccess.Status.READY -> "Подключите CarLife выбранным способом — рабочий стол запустится автоматически. При USB-подключении работающей службе Shizuku Wi-Fi не нужен."
         }
         shizukuHelp.updateText(if (status == DexPrivilegeAccess.Status.NOT_INSTALLED)
@@ -1630,8 +1631,8 @@ open class DexSetupActivity : Activity() {
     private fun activationExplanation(status: DesktopActivationUiPolicy.Status): String = when (status.state) {
         DesktopActivationUiPolicy.State.ACTIVATING -> hint.text.toString()
         DesktopActivationUiPolicy.State.INCOMPLETE -> "Права сохранены, но проверка текущей активации не завершена. Нажмите «Повторная активация»."
-        DesktopActivationUiPolicy.State.NEEDS_ACCESS -> "Активируйте HeadSwap выбранным способом, затем подключите CarLife."
-        DesktopActivationUiPolicy.State.NEEDS_UPDATED_ACCESS -> "Выбранным функциям нужны дополнительные права. Завершите текущий доступ кнопкой ниже, откройте HeadSwap и активируйте снова."
+        DesktopActivationUiPolicy.State.NEEDS_ACCESS -> "Активируйте Bridge выбранным способом, затем подключите CarLife."
+        DesktopActivationUiPolicy.State.NEEDS_UPDATED_ACCESS -> "Выбранным функциям нужны дополнительные права. Завершите текущий доступ кнопкой ниже, откройте Bridge и активируйте снова."
         DesktopActivationUiPolicy.State.DESKTOP_UNAVAILABLE -> "Права приложения сохранены, но независимый экран недоступен. Повторите подключение; если восстановление не завершится, выполните повторную активацию."
         DesktopActivationUiPolicy.State.CONNECTED -> listOf("Изображение передаётся в CarLife. ${DesktopAudioState.status}", recoveryExplanation(status)).filter(String::isNotBlank).joinToString("\n")
         DesktopActivationUiPolicy.State.ACCESS_ACTIVE -> listOf("Права приложения и рабочий стол доступны.", recoveryExplanation(status)).filter(String::isNotBlank).joinToString("\n")
@@ -1671,7 +1672,7 @@ open class DexSetupActivity : Activity() {
         wirelessSetupButton.visibility = if (wirelessSelected) View.VISIBLE else View.GONE
         wirelessSetupButton.isEnabled = enabled
         accessHint.updateText(when {
-            computerReady && !DelegatedDesktopInstrumentation.keyboardRoutingReady -> "HeadSwap ожидает клавиатуру для экрана магнитолы."
+            computerReady && !DelegatedDesktopInstrumentation.keyboardRoutingReady -> "Bridge ожидает клавиатуру для экрана магнитолы."
             desktop -> "$transportLabel CarLife · ${prefs.desktopResolutionLabel}"
             else -> "$transportLabel CarLife · DeX по ADB · 1280 × 720"
         })
@@ -1722,7 +1723,7 @@ open class DexSetupActivity : Activity() {
         usbAudioChoice.setEnabled(enabled && prefs.useDelegated)
         autoMusicChoice.setEnabled(prefs.useDelegated)
         usbAudioHelp = when {
-            !prefs.useDelegated -> "Передача звука в CarLife доступна в режиме «Доступ HeadSwap». Здесь можно оставить звук через Bluetooth автомобиля."
+            !prefs.useDelegated -> "Передача звука в CarLife доступна в режиме «Доступ Bridge». Здесь можно оставить звук через Bluetooth автомобиля."
             !enabled -> "Чтобы изменить передачу звука, остановите подключение. ${if (prefs.usbPlaybackAudio) "Музыка и подсказки передаются через CarLife." else "Звук остаётся на обычном выходе телефона."}"
             !prefs.usbPlaybackAudio -> "Звук остаётся на обычном выходе телефона, например Bluetooth автомобиля."
             !DesktopAudioAccess.hasPermission(this) -> "Передача звука выбрана. Активируйте доступ, чтобы передавать музыку и подсказки телефона в CarLife."
@@ -1738,7 +1739,7 @@ open class DexSetupActivity : Activity() {
         applyingAccessChoice = true
         try { panelControlChoice.control.isChecked = prefs.desktopPanelControl } finally { applyingAccessChoice = false }
         panelControlChoice.setEnabled(enabled && desktop)
-        settingsNavigator.summary("phone-display", if (prefs.desktopPanelControl) "Управляет HeadSwap Desktop" else "Управляет телефон")
+        settingsNavigator.summary("phone-display", if (prefs.desktopPanelControl) "Управляет Bridge" else "Управляет телефон")
         phoneControlDetails.visibility = View.VISIBLE
         idleModeChoice.isEnabled = desktop && prefs.desktopPanelControl
         idleTimeoutChoice.isEnabled = desktop && prefs.desktopPanelControl
@@ -1746,11 +1747,11 @@ open class DexSetupActivity : Activity() {
             !desktop -> "Управление экраном недоступно в резервном ADB-режиме DeX. Используйте Shizuku или профиль Android Desktop."
             !enabled -> "Чтобы изменить доступ к управлению экраном, остановите подключение. Способ и таймер уже включённой функции можно настроить ниже."
             !prefs.desktopPanelControl -> "Включите управление экраном, чтобы изменить способ гашения и таймер. Сохранённые значения показаны ниже."
-            prefs.phoneScreenMode == PhoneIdleMode.CURTAIN -> "Оставьте HeadSwap открытым на телефоне. Двойное касание снимает затемнение."
+            prefs.phoneScreenMode == PhoneIdleMode.CURTAIN -> "Оставьте Bridge открытым на телефоне. Двойное касание снимает затемнение."
             PhonePanelPolicy.prefersCurtain -> "На этой модели аппаратное выключение может погасить изображение на ГУ. Для сохранения изображения выберите «Затемнять экран»."
             DelegatedPanelAccess.unsupportedThisActivation -> PhoneActivationPolicy.PANEL_MESSAGE
-            !DelegatedPanelAccess.isAvailable(this) -> "Для таймера и двойного касания повторите активацию на телефоне или с --screen на компьютере. HeadSwap запросит управление панелью и чтение времени активности экрана."
-            else -> "Перед выключением панели HeadSwap открывает свой экран для двойного касания. Прежнее приложение телефона может приостановиться до пробуждения."
+            !DelegatedPanelAccess.isAvailable(this) -> "Для таймера и двойного касания повторите активацию на телефоне или с --screen на компьютере. Bridge запросит управление панелью и чтение времени активности экрана."
+            else -> "Перед выключением панели Bridge открывает свой экран для двойного касания. Прежнее приложение телефона может приостановиться до пробуждения."
         }
         panelControlStatus.updateText(when {
             DexState.phoneScreenError != null -> DexState.phoneScreenError.orEmpty()
@@ -1808,7 +1809,7 @@ open class DexSetupActivity : Activity() {
             BridgeService.alive || DexState.running -> "Для повторной активации сначала остановите подключение на главном экране."
             baseReady -> "Сначала проверяется действующий доступ. Если он готов, новые коды и подключение к Wi-Fi не нужны."
             prefs.hasPaired -> "Сохранённое сопряжение проверится автоматически. Новый код нужен только если Android удалил разрешение."
-            else -> "Код вводится один раз. При повторной активации HeadSwap использует сохранённое сопряжение."
+            else -> "Код вводится один раз. При повторной активации Bridge использует сохранённое сопряжение."
         })
     }
 
@@ -1816,7 +1817,7 @@ open class DexSetupActivity : Activity() {
         if (prefs.desktopMode == DesktopModePolicy.SAMSUNG_DEX) return ""
         return "\n" + when (DexState.independentPhoneLock) {
             true -> "Блокировка телефона не выключает экран ГУ."
-            false -> "Для этой прошивки используйте гашение экрана HeadSwap."
+            false -> "Для этой прошивки используйте гашение экрана Bridge."
             null -> "Независимость экрана от блокировки пока не подтверждена."
         }
     }
@@ -1866,7 +1867,7 @@ open class DexSetupActivity : Activity() {
         idleModeChoice.updateText("Способ отключения: ${mode.label} ▾")
         idleTimeoutChoice.updateText("Гасить через: ${if (prefs.phoneTimerEnabled) prefs.phoneIdleTimeout.label else "Без таймера"} ▾")
         idleModeHelp = when {
-            mode == PhoneIdleMode.CURTAIN -> "Затемняется окно HeadSwap на телефоне. Оставьте его открытым. Чтобы вернуть изображение, дважды коснитесь экрана."
+            mode == PhoneIdleMode.CURTAIN -> "Затемняется окно Bridge на телефоне. Оставьте его открытым. Чтобы вернуть изображение, дважды коснитесь экрана."
             prefs.useDelegated && DelegatedPanelAccess.unsupportedThisActivation -> PhoneActivationPolicy.PANEL_MESSAGE
             prefs.useDelegated && !DelegatedPanelAccess.hasPermission(this) -> "Для аппаратного выключения панели повторите активацию с управлением экраном."
             else -> "Питание панели телефона отключается во время проекции. Двойное касание возвращает изображение."
@@ -1905,7 +1906,7 @@ open class DexSetupActivity : Activity() {
         }
         if (DesktopBackendTransitionPolicy.blocksProjection(DelegatedDesktopAccess.ownsActivation, prefs.accessMode)) {
             if (explicit) showBackendHandoff(prefs.accessMode)
-            else showState("Завершите предыдущую активацию", "Нажмите «Завершить доступ и закрыть HeadSwap», затем откройте приложение для подключения через ${accessLabel(prefs.accessMode)}.")
+            else showState("Завершите предыдущую активацию", "Нажмите «Завершить доступ и закрыть Bridge», затем откройте приложение для подключения через ${accessLabel(prefs.accessMode)}.")
             return
         }
         if (WirelessPrefs(this).mode != CarLifeConnectionMode.WIFI) Actions.observeUsbConnection(this)

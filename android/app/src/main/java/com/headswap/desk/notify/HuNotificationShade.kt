@@ -169,7 +169,7 @@ internal class HuNotificationShade(context: Context) : AutoCloseable {
             if (!reveal) {
                 root.addView(label(ctx, "Телефон заблокирован\nРазблокируйте его, чтобы прочитать уведомления.", 16f))
             } else if (!HuNotifications.connected) {
-                root.addView(label(ctx, "Разрешите HeadSwap доступ к уведомлениям в настройках телефона.", 16f))
+                root.addView(label(ctx, "Разрешите Bridge доступ к уведомлениям в настройках телефона.", 16f))
             } else if (items.isEmpty()) {
                 root.addView(label(ctx, "Новых уведомлений нет", 17f))
             } else {

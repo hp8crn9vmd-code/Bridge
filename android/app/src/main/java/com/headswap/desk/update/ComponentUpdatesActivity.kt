@@ -12,6 +12,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.headswap.desk.BuildConfig
 import com.headswap.desk.CarLifeState
+import com.headswap.desk.R
 import com.headswap.desk.dex.DesktopSetupViews
 import com.headswap.desk.dex.DesktopModePolicy
 import com.headswap.desk.dex.DexPrefs
@@ -48,13 +49,13 @@ class ComponentUpdatesActivity : Activity() {
             root.addView(this, LinearLayout.LayoutParams(-1, -2))
         }
         ui.button(header, "Назад") { finish() }.layoutParams = LinearLayout.LayoutParams(-2, -2)
-        ui.text(header, "Компоненты HeadSwap Desktop", 22f, true).apply {
+        ui.text(header, "Компоненты Bridge", 22f, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             setPadding(ui.dp(12), 0, 0, 0)
         }
-        val mainApp = ui.section(root, "HeadSwap Desktop")
+        val mainApp = ui.section(root, getString(R.string.app_name))
         ui.text(mainApp, "Основное приложение · ${BuildConfig.VERSION_NAME} (код ${BuildConfig.VERSION_CODE})", 15f)
-        ui.button(mainApp, "Проверить обновления HeadSwap Desktop") { Updater.check(this, manual = true) }
+        ui.button(mainApp, "Проверить обновления Bridge") { Updater.check(this, manual = true) }
         val savedCards = state?.getBundle("components")
         DesktopComponent.entries.forEachIndexed { index, spec ->
             // Retain a pending installer/picker from the former single-card screen on recreation.
@@ -198,7 +199,7 @@ class ComponentUpdatesActivity : Activity() {
                 return
             }
             if (!packageManager.canRequestPackageInstalls()) {
-                status.text = "Разрешите установку из источника HeadSwap и вернитесь сюда."
+                status.text = "Разрешите установку из источника Bridge и вернитесь сюда."
                 launchSystem(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")), SOURCE)
                 return
             }

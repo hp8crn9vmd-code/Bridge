@@ -113,7 +113,7 @@ class PhonePairingService : Service() {
                 val forcePair = intent.getBooleanExtra(FORCE_PAIR, false)
                 resumingCommitted = intent.getBooleanExtra(RESUME_COMMITTED, false)
                 if (resumingCommitted && !DelegatedDesktopAccess.isReady(this)) {
-                    finish("Доступ HeadSwap завершён. Нажмите «Активировать», чтобы выдать его снова.")
+                    finish("Доступ Bridge завершён. Нажмите «Активировать», чтобы выдать его снова.")
                     return START_NOT_STICKY
                 }
                 val step = DesktopActivationCoordinator.currentStep(this)
@@ -125,7 +125,7 @@ class PhonePairingService : Service() {
                 }
                 inAppOnly = intent.getBooleanExtra(IN_APP_ONLY, false)
                 if (!inAppOnly && !DesktopActivationCoordinator.isReady(this) && notificationBlock(this, forcePair || !prefs.hasPaired) != null) {
-                    finish("Уведомления активации отключены. Откройте HeadSwap и выберите ввод в приложении.")
+                    finish("Уведомления активации отключены. Откройте Bridge и выберите ввод в приложении.")
                     return START_NOT_STICKY
                 }
                 cancelled = false
@@ -134,7 +134,7 @@ class PhonePairingService : Service() {
                     if (it.activationBinding == PhoneCommittedActivationPolicy.Binding.CURRENT) it.startedElapsedMs else Long.MIN_VALUE
                 }
                 PhoneActivationStatus.clearFinished(this)
-                publish(Phase.CHECKING, "Проверяю готовность HeadSwap…")
+                publish(Phase.CHECKING, "Проверяю готовность Bridge…")
                 if (PhonePairingPromptPolicy.offer(DesktopActivationCoordinator.isReady(this), forcePair,
                         step == DesktopReadinessPolicy.Step.RECONFIGURATION_REQUIRED)) {
                     showCode(null, optional = true)
@@ -155,8 +155,8 @@ class PhonePairingService : Service() {
                         AppLog.i("PHONE notification reply expired: activation attempt no longer active", false)
                         notifications.cancel(CODE_ID)
                         notifyResult(this, if (DesktopActivationCoordinator.isReady(this))
-                            "HeadSwap уже активирован. Можно подключать CarLife."
-                        else "Попытка активации прервалась или истекла. Откройте HeadSwap и нажмите «Активировать» ещё раз.")
+                            "Bridge уже активирован. Можно подключать CarLife."
+                        else "Попытка активации прервалась или истекла. Откройте Bridge и нажмите «Активировать» ещё раз.")
                     }
                     else -> {
                         AppLog.i("PHONE notification reply ignored: stale prompt or code already in progress", false)
@@ -193,7 +193,7 @@ class PhonePairingService : Service() {
             startForeground(PROGRESS_ID, progress("Продолжаю активацию…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } catch (_: RuntimeException) {
             codeGate?.cancel()
-            notifyResult(this, "Android остановил службу. Откройте HeadSwap и повторите активацию; сохранённое сопряжение осталось.")
+            notifyResult(this, "Android остановил службу. Откройте Bridge и повторите активацию; сохранённое сопряжение осталось.")
             return false
         }
         active = true
@@ -259,7 +259,7 @@ class PhonePairingService : Service() {
                                     DesktopActivationCoordinator.Stage.CHECKING -> update("Проверяю сохранённый доступ…", Phase.CHECKING)
                                     DesktopActivationCoordinator.Stage.PREPARING_RECOVERY -> update("Подготавливаю восстановление без Wi-Fi…", Phase.PREPARING_RECOVERY)
                                     DesktopActivationCoordinator.Stage.RECOVERING_DESKTOP -> update("Подготавливаю рабочий стол…", Phase.RECOVERING_DESKTOP)
-                                    DesktopActivationCoordinator.Stage.DISPATCHED -> update("Включаю доступ. HeadSwap сейчас перезапустится…", Phase.DISPATCHED)
+                                    DesktopActivationCoordinator.Stage.DISPATCHED -> update("Включаю доступ. Bridge сейчас перезапустится…", Phase.DISPATCHED)
                                 }
                                 if (stage != DesktopActivationCoordinator.Stage.DISPATCHED) showCode(null, optional = true)
                             }, {
@@ -285,7 +285,7 @@ class PhonePairingService : Service() {
                         }
                         if (!completed) continue
                         waitingCode = false
-                        update("HeadSwap готов к подключению.", Phase.READY)
+                        update("Bridge готов к подключению.", Phase.READY)
                         return
                     }
                     val deadline = SystemClock.elapsedRealtime() + PhoneActivationPolicy.DEADLINE_MS
@@ -298,7 +298,7 @@ class PhonePairingService : Service() {
                                             checkActive()
                                             completeCommittedActivation(this, completionReceiptStarted)
                                         }
-                                        update("HeadSwap готов к подключению.", Phase.READY)
+                                        update("Bridge готов к подключению.", Phase.READY)
                                         return
                                     }
                                     throw DesktopPreparationException("Доступ получен, но рабочий стол ещё не готов. Повторите активацию.")
@@ -308,7 +308,7 @@ class PhonePairingService : Service() {
                             }
                         }
                     }
-                    throw DesktopPreparationException("Результат запуска пока не подтверждён. Откройте HeadSwap.")
+                    throw DesktopPreparationException("Результат запуска пока не подтверждён. Откройте Bridge.")
                 } catch (error: Exception) {
                     checkActive()
                     // Closing the current request only interrupts its probe. The same worker then pairs.
@@ -331,7 +331,7 @@ class PhonePairingService : Service() {
             AppLog.i("PHONE notification activation failed: ${DexAccessDiagnostics.safeTrace(error)}")
             failure = when (error) {
                 is DexAccessException, is DesktopPreparationException -> error.message
-                else -> "Не удалось подготовить HeadSwap. Проверьте Wi-Fi и беспроводную отладку, затем повторите активацию."
+                else -> "Не удалось подготовить Bridge. Проверьте Wi-Fi и беспроводную отладку, затем повторите активацию."
             }
         } finally {
             coordinator = null
@@ -491,8 +491,8 @@ class PhonePairingService : Service() {
         val prompt = if (savedRetryAllowed)
             "Сохранённое сопряжение не удалено. Включите Wi-Fi и «Беспроводную отладку» — проверка продолжится автоматически. Новый код необязателен; введите его, только если открыли окно нового сопряжения Android."
         else if (inAppOnly)
-            "Откройте в беспроводной отладке окно сопряжения. Введите 6 цифр в приложении HeadSwap."
-        else "Откройте в беспроводной отладке окно сопряжения. Введите 6 цифр здесь или в уведомлении HeadSwap."
+            "Откройте в беспроводной отладке окно сопряжения. Введите 6 цифр в приложении Bridge."
+        else "Откройте в беспроводной отладке окно сопряжения. Введите 6 цифр здесь или в уведомлении Bridge."
         val message = listOfNotNull(problem, if (blocked) "Уведомление с вводом кода отключено." else null, prompt).joinToString("\n")
         if (!optional) {
             publish(Phase.WAITING_CODE, message)
@@ -525,7 +525,7 @@ class PhonePairingService : Service() {
     private fun progress(text: String): Notification = Notification.Builder(this, PROGRESS_CHANNEL)
         .setSmallIcon(R.drawable.ic_stat_headswap)
         .setLargeIcon(BrandArtwork.bitmap(resources))
-        .setContentTitle("Активация HeadSwap Desktop")
+        .setContentTitle("Активация Bridge")
         .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
         .setContentIntent(openApp(this)).setOnlyAlertOnce(true).setOngoing(true)
         .setVisibility(Notification.VISIBILITY_SECRET)
@@ -538,7 +538,7 @@ class PhonePairingService : Service() {
         return Notification.Builder(this, CODE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_headswap)
             .setLargeIcon(BrandArtwork.bitmap(resources))
-            .setContentTitle("HeadSwap · введите код сопряжения")
+            .setContentTitle("Bridge · введите код сопряжения")
             .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(settings).setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_SECRET)
@@ -573,7 +573,7 @@ class PhonePairingService : Service() {
             IndependentRecoveryAccess.Kind.DISABLED -> "Подготовка отменена."
         } else null
         publish(if (cancelled) Phase.CANCELLED else if (failure != null) Phase.FAILED else Phase.READY,
-            cancelledMessage ?: failure ?: "HeadSwap готов к подключению.")
+            cancelledMessage ?: failure ?: "Bridge готов к подключению.")
         codeGate?.cancel()
         waitingCode = false
         notifications.cancel(CODE_ID)
@@ -681,7 +681,7 @@ class PhonePairingService : Service() {
         }
         fun start(context: Context, forcePair: Boolean = false, allowWithoutNotification: Boolean = false): android.content.ComponentName? {
             if (!allowWithoutNotification && !DesktopActivationCoordinator.isReady(context) && notificationBlock(context, forcePair || !DexPrefs(context).hasPaired) != null) {
-                status = "Уведомления активации отключены. Откройте HeadSwap и выберите ручной ввод или настройку уведомлений."
+                status = "Уведомления активации отключены. Откройте Bridge и выберите ручной ввод или настройку уведомлений."
                 return null
             }
             return context.startForegroundService(
@@ -702,7 +702,7 @@ class PhonePairingService : Service() {
                 .putExtra(Settings.EXTRA_CHANNEL_ID, if (block == PairingNotificationBlock.CODE_CHANNEL) CODE_CHANNEL else PROGRESS_CHANNEL)
         private fun createChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, "Активация HeadSwap", NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, "Активация Bridge", NotificationManager.IMPORTANCE_LOW))
             manager.createNotificationChannel(NotificationChannel(CODE_CHANNEL, "Ввод кода сопряжения", NotificationManager.IMPORTANCE_HIGH))
         }
         private fun openApp(context: Context) = PendingIntent.getActivity(context, 7,
@@ -711,7 +711,7 @@ class PhonePairingService : Service() {
             createChannels(context)
             context.getSystemService(NotificationManager::class.java).notify(RESULT_ID, Notification.Builder(context, PROGRESS_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_headswap)
-                .setLargeIcon(BrandArtwork.bitmap(context.resources)).setContentTitle("HeadSwap Desktop")
+                .setLargeIcon(BrandArtwork.bitmap(context.resources)).setContentTitle(context.getString(R.string.app_name))
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                 .setContentIntent(openApp(context)).setAutoCancel(true).build())
         }

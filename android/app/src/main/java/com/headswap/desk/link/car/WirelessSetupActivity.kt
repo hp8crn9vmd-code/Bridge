@@ -38,7 +38,7 @@ class WirelessSetupActivity : Activity() {
         setContentView(scroll)
         ui.button(content, "‹ Подключение") { finish() }
         ui.text(content, "CarLife по Wi-Fi", 26f, true)
-        ui.text(content, "Для магнитолы с беспроводным CarLife. Активация HeadSwap — отдельный шаг на главном экране.")
+        ui.text(content, "Для магнитолы с беспроводным CarLife. Активация Bridge — отдельный шаг на главном экране.")
         val connection = ui.section(content, "Подключение")
         ui.toggle(connection, "Беспроводное подключение", WirelessPrefs(this).enabled) {
             WirelessPrefs(this).enabled = it
@@ -53,7 +53,7 @@ class WirelessSetupActivity : Activity() {
 
         val car = ui.section(content, "Моя магнитола")
         selectedCar = ui.text(car, "")
-        ui.text(car, "Выберите сопряжённое Bluetooth-устройство магнитолы. При её появлении HeadSwap сможет начать соединение автоматически, если доступ к рабочему столу активен.")
+        ui.text(car, "Выберите сопряжённое Bluetooth-устройство магнитолы. При её появлении Bridge сможет начать соединение автоматически, если доступ к рабочему столу активен.")
         ui.button(car, "Выбрать магнитолу") { withPermissions { CarPairing.start(this) } }
         ui.button(car, "Забыть магнитолу") { CarPairing.forget(this); updateStatus() }
 

@@ -198,7 +198,7 @@ object Mocks {
 
     // --- системные окна ---
 
-    /** Шторка с уведомлением Headswap (шаг уведомлений). */
+    /** Шторка с уведомлением Bridge (шаг уведомлений). */
     private fun Context.shade(): View {
         val c = this
         return vbox(8).apply {
@@ -269,7 +269,7 @@ object Mocks {
         }
     }
 
-    /** Список «Автозапуск» Xiaomi с включённым Headswap (только на Xiaomi). */
+    /** Список «Автозапуск» Xiaomi с включённым Bridge (только на Xiaomi). */
     private fun Context.autostartList(): View {
         val c = this
         return card(16).apply {
@@ -284,7 +284,7 @@ object Mocks {
                         },
                         lp(dp(32), dp(32)),
                     )
-                    addView(text("Headswap", 15f, 700, clr(R.color.onpric)), lp(0, WRAP, 1f))
+                    addView(text("Bridge", 15f, 700, clr(R.color.onpric)), lp(0, WRAP, 1f))
                     addView(styledSwitch().apply { isChecked = true })
                 },
                 lpDp(MATCH, 56),
@@ -407,7 +407,7 @@ object Mocks {
         return listOf(toggle, ghosts)
     }
 
-    /** Запрос «Открыть Headswap для USB-аксессуара»: галочка «По умолчанию» и ОК. */
+    /** Запрос «Открыть Bridge для USB-аксессуара»: галочка «По умолчанию» и ОК. */
     private fun Context.usbDialog(): View {
         val c = this
         return vbox(14).apply {

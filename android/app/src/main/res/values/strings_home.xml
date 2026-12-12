@@ -24,8 +24,8 @@
     <string name="home_sub_parked">The head unit server kept running in the background. On the next trip, just connect the cable.</string>
     <string name="home_sub_server_down">Android closed the head unit server. Turn it on again: Android Auto → ⋮ → “Start head unit server”.</string>
     <string name="home_sub_ready">Connect the phone to the head unit with a USB cable.</string>
-    <string name="home_sub_unknown">Headswap could not check the server. In Android Auto → ⋮: if you see “Stop head unit server”, it is running; if you see “Start head unit server”, turn it on.</string>
-    <string name="home_sub_checking">A couple of seconds: Headswap briefly connects to Android Auto.</string>
+    <string name="home_sub_unknown">Bridge could not check the server. In Android Auto → ⋮: if you see “Stop head unit server”, it is running; if you see “Start head unit server”, turn it on.</string>
+    <string name="home_sub_checking">A couple of seconds: Bridge briefly connects to Android Auto.</string>
     <string name="home_sub_parked_unknown">Next trip: connect the cable. If Android Auto does not appear, check the head unit server: Android Auto → ⋮.</string>
 
     <!-- Home screen: how to start the head unit server (bold = what to tap) -->
@@ -86,12 +86,12 @@
     <string name="mock_menu_help">Help &amp; feedback</string>
     <string name="mock_menu_start">Start head unit server</string>
     <string name="mock_menu_exit">Exit developer mode</string>
-    <string name="mock_notif_now">Headswap · now</string>
+    <string name="mock_notif_now">Bridge · now</string>
     <string name="mock_bg_activity">Battery saver</string>
     <string name="mock_bg_no_limits">No restrictions</string>
     <string name="mock_bg_no_limits_sub">Battery saver will not limit the app\'s background work</string>
     <string name="mock_bg_autostart">Autostart</string>
-    <string name="mock_mic_question">Allow Headswap to record audio?</string>
+    <string name="mock_mic_question">Allow Bridge to record audio?</string>
     <string name="mock_mic_while_using">While using the app</string>
     <string name="mock_mic_once">Only this time</string>
     <string name="mock_mic_deny">Don\'t allow</string>
@@ -100,7 +100,7 @@
     <string name="mock_bt_connected">Connected</string>
     <string name="mock_loc_use">Use location</string>
     <string name="mock_loc_use_sub">Apps with this permission can access your location.</string>
-    <string name="mock_usb_question">Open Headswap to handle the USB accessory?</string>
+    <string name="mock_usb_question">Open Bridge to handle the USB accessory?</string>
     <string name="mock_usb_default">Use by default for this USB accessory</string>
     <string name="mock_cancel">Cancel</string>
     <string name="mock_ok">OK</string>

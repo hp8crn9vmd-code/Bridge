@@ -43,7 +43,7 @@ object HeadswapNotification {
         val builder = Notification.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_stat_headswap)
             .setLargeIcon(com.headswap.desk.BrandArtwork.bitmap(ctx.resources))
-            .setContentTitle("HeadSwap Desktop")
+            .setContentTitle(ctx.getString(R.string.app_name))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setOngoing(true)

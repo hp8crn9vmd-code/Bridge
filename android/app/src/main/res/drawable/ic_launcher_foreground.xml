@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Preserve the supplied artwork; keep both devices inside adaptive icon masks. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="22.22%">
-    <bitmap android:src="@drawable/headswap_brand" android:gravity="fill"
-        android:filter="true" android:dither="true" />
-</inset>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="24" android:translateY="24"
+        android:scaleX="2.5" android:scaleY="2.5">
+        <path android:pathData="M4,15 C7.7,15 7.7,7 12,7 C16.3,7 16.3,15 20,15"
+            android:strokeColor="#8EF7DA" android:strokeWidth="2"
+            android:strokeLineCap="round" />
+        <path android:pathData="M3,15 H21 M7,15 V19 M17,15 V19"
+            android:strokeColor="#E7FFF9" android:strokeWidth="2"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

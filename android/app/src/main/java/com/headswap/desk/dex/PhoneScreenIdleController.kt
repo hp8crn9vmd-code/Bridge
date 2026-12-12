@@ -264,7 +264,7 @@ internal class PhoneScreenIdleController(
             isClickable = true
             isFocusableInTouchMode = true
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-            contentDescription = "Чёрный экран HeadSwap. Дважды коснитесь, чтобы вернуться."
+            contentDescription = "Чёрный экран Bridge. Дважды коснитесь, чтобы вернуться."
         }
 
         @SuppressLint("ClickableViewAccessibility") // Physical single taps are intentionally swallowed; accessibility ACTION_CLICK still works.
@@ -278,13 +278,13 @@ internal class PhoneScreenIdleController(
 
         override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(info)
-            info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "Вернуться в HeadSwap"))
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "Вернуться в Bridge"))
         }
     }
 
     private fun now(): Long = SystemClock.uptimeMillis()
     companion object {
-        // Main thread only. Reuse the resumed primary HeadSwap window and its existing eligibility checks.
+        // Main thread only. Reuse the resumed primary Bridge window and its existing eligibility checks.
         private var phoneWindow: PhoneScreenIdleController? = null
         fun phoneCurtainVisible(): Boolean? = phoneWindow?.isCurtainVisible
         fun setPhoneCurtain(show: Boolean): Boolean {

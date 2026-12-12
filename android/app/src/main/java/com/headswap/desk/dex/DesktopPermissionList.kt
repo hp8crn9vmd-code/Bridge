@@ -65,9 +65,9 @@ internal class DesktopPermissionList(private val activity: Activity, private val
         row(parent, "Беспроводная отладка (Wi-Fi)", when (wifi) { "1" -> true; "0" -> false; else -> null },
             "Для активации с телефона по коду. Для передачи рабочего стола по USB Wi-Fi не нужен.") { settings(debug, Intent(Settings.ACTION_SETTINGS)) }
         val blocked = PhonePairingService.notificationBlock(activity, needsCode = true)
-        row(parent, "Уведомления HeadSwap", blocked == null, when (blocked) {
+        row(parent, "Уведомления Bridge", blocked == null, when (blocked) {
             PairingNotificationBlock.CODE_CHANNEL -> "Включите канал «Ввод кода сопряжения»."
-            PairingNotificationBlock.PROGRESS_CHANNEL -> "Включите канал «Активация HeadSwap»."
+            PairingNotificationBlock.PROGRESS_CHANNEL -> "Включите канал «Активация Bridge»."
             else -> "Состояние активации и ввод кода прямо в уведомлении."
         }) {
             if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -75,7 +75,7 @@ internal class DesktopPermissionList(private val activity: Activity, private val
             else settings(PhonePairingService.notificationSettings(activity, blocked ?: PairingNotificationBlock.APP), details(pkg))
         }
         val component = ComponentName(activity, ClusterNavigationListener::class.java)
-        row(parent, "Доступ HeadSwap к уведомлениям",
+        row(parent, "Доступ Bridge к уведомлениям",
             activity.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component),
             "Для подсказок навигации на приборной панели и HUD.") {
             settings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)

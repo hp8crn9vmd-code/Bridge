@@ -100,7 +100,7 @@ internal object FirstRunProbe {
                 check(wizard.window.decorView.button("Далее").isEnabled)
                 wizard.window.decorView.button("Далее").performClick()
                 val page = wizard.window.decorView
-                check(page.hasText("Разрешения HeadSwap Desktop") && page.hasText("Разрешения DriveDesk"))
+                check(page.hasText("Разрешения Bridge") && page.hasText("Разрешения DriveDesk"))
                 check(page.hasText("Отладка по USB") && page.hasText("Беспроводная отладка (Wi-Fi)"))
                 check(!page.hasText("Доступ к рабочему столу") && !page.hasText("Открыть активацию"))
                 if (component.availability == DriveDeckPermissions.Availability.READY) {
@@ -116,7 +116,7 @@ internal object FirstRunProbe {
                 val page = activation.window.decorView
                 check(page.hasText("Первоначальная настройка · 3 из 3") && page.hasText("Активация"))
                 check(!page.button("Завершить настройку").isEnabled)
-                check(!page.hasText("Завершить доступ и закрыть HeadSwap"))
+                check(!page.hasText("Завершить доступ и закрыть Bridge"))
                 check(page.button("Активировать").isShown)
                 page.button("Назад").performClick()
             }

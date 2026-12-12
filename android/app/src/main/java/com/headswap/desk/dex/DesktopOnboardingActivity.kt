@@ -16,6 +16,7 @@ import com.headswap.desk.update.ComponentPackages
 import com.headswap.desk.update.DesktopComponent
 import com.headswap.desk.component.DesktopComponents
 import com.headswap.desk.CarLifeState
+import com.headswap.desk.R
 
 /** Resumable first-run setup. Android permissions are granted only through explicit system UI. */
 class DesktopOnboardingActivity : Activity() {
@@ -66,7 +67,7 @@ class DesktopOnboardingActivity : Activity() {
             body.addView(this, LinearLayout.LayoutParams(-1, -2))
         }
         ui.brand(header, 64)
-        ui.text(header, "HeadSwap Desktop", 27f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        ui.text(header, getString(R.string.app_name), 27f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         ui.text(body, "Первоначальная настройка · ${step + 1} из 3", 15f)
         ui.text(body, "Компоненты → Разрешения → Активация", 13f)
         when (step) {
@@ -81,7 +82,7 @@ class DesktopOnboardingActivity : Activity() {
     }
     private fun permissions(parent: LinearLayout) {
         val list = DesktopPermissionList(this, ui)
-        list.headswap(ui.section(parent, "Разрешения HeadSwap Desktop"))
+        list.headswap(ui.section(parent, "Разрешения Bridge"))
         list.drivedeck(ui.section(parent, "Разрешения DriveDesk"))
     }
     private fun components(parent: LinearLayout) {
@@ -99,7 +100,7 @@ class DesktopOnboardingActivity : Activity() {
             else -> if (selected != null) "Выбран установленный совместимый компонент. Его обновления и разрешения доступны в каталоге."
                 else "Android Desktop уже встроен. Дополнительные компоненты устанавливать не обязательно."
         })
-        ui.button(card, "Компоненты HeadSwap Desktop") { startActivity(Intent(this, ComponentUpdatesActivity::class.java)) }
+        ui.button(card, "Компоненты Bridge") { startActivity(Intent(this, ComponentUpdatesActivity::class.java)) }
         ui.button(card, "Выбрать рабочий стол") { chooseProfile() }
         ui.text(card, if (profileAvailable()) "Рабочий стол готов к настройке ✓"
             else "Установите выбранный компонент или выберите встроенный Android Desktop, чтобы продолжить.", 14f)
@@ -174,7 +175,7 @@ class DesktopOnboardingActivity : Activity() {
                 try { activity.startActivity(intent); return } catch (_: RuntimeException) { }
             }
             AlertDialog.Builder(activity).setTitle("Работа в фоне")
-                .setMessage("Откройте настройки телефона → Приложения → HeadSwap Desktop → Батарея и разрешите работу без ограничений.")
+                .setMessage("Откройте настройки телефона → Приложения → Bridge → Батарея и разрешите работу без ограничений.")
                 .setPositiveButton("Понятно", null).show()
         }
     }

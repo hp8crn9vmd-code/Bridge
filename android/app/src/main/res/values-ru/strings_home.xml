@@ -24,8 +24,8 @@
     <string name="home_sub_parked">Сервер ГУ остался работать в фоне. В следующей поездке просто подключите кабель.</string>
     <string name="home_sub_server_down">Android закрыл сервер ГУ. Включите его снова: Android Auto → ⋮ → «Вкл. сервер головного устр-ва».</string>
     <string name="home_sub_ready">Подключите телефон к магнитоле кабелем.</string>
-    <string name="home_sub_unknown">Headswap не смог проверить сервер. В Android Auto → ⋮: если есть «Остановить сервер ГУ» — он запущен, если «Вкл. сервер головного устр-ва» — включите.</string>
-    <string name="home_sub_checking">Пара секунд: Headswap коротко подключается к Android Auto.</string>
+    <string name="home_sub_unknown">Bridge не смог проверить сервер. В Android Auto → ⋮: если есть «Остановить сервер ГУ» — он запущен, если «Вкл. сервер головного устр-ва» — включите.</string>
+    <string name="home_sub_checking">Пара секунд: Bridge коротко подключается к Android Auto.</string>
     <string name="home_sub_parked_unknown">Следующая поездка — подключите кабель. Если Android Auto не появится, проверьте сервер ГУ: Android Auto → ⋮.</string>
 
     <!-- Главный экран: как запустить сервер ГУ (жирное - то, что нажать) -->
@@ -84,12 +84,12 @@
     <string name="mock_menu_help">Справка/отзыв</string>
     <string name="mock_menu_start">Вкл. сервер головного устр-ва</string>
     <string name="mock_menu_exit">Выйти из режима разработчика</string>
-    <string name="mock_notif_now">Headswap · сейчас</string>
+    <string name="mock_notif_now">Bridge · сейчас</string>
     <string name="mock_bg_activity">Контроль активности</string>
     <string name="mock_bg_no_limits">Нет ограничений</string>
     <string name="mock_bg_no_limits_sub">Контроль активности не будет ограничивать работу приложений</string>
     <string name="mock_bg_autostart">Автозапуск</string>
-    <string name="mock_mic_question">Разрешить приложению Headswap записывать аудио?</string>
+    <string name="mock_mic_question">Разрешить приложению Bridge записывать аудио?</string>
     <string name="mock_mic_while_using">При использовании приложения</string>
     <string name="mock_mic_once">Только в этот раз</string>
     <string name="mock_mic_deny">Запретить</string>
@@ -97,7 +97,7 @@
     <string name="mock_bt_connected">Подключено</string>
     <string name="mock_loc_use">Включить геолокацию</string>
     <string name="mock_loc_use_sub">Приложения с этим разрешением могут получать доступ к данным о вашем местоположении.</string>
-    <string name="mock_usb_question">Открыть «Headswap» для работы с USB-аксессуаром?</string>
+    <string name="mock_usb_question">Открыть «Bridge» для работы с USB-аксессуаром?</string>
     <string name="mock_usb_default">Использовать по умолчанию</string>
     <string name="mock_cancel">Отмена</string>
     <string name="mock_ok">ОК</string>
