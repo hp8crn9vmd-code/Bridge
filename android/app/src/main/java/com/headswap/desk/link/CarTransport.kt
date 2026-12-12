@@ -84,6 +84,11 @@ interface CarTransport {
     /** Age of the video write currently in progress, or zero when no video is being written. */
     val videoWriteAgeMs: Long get() = 0L
 
+    /** Times the inbound stream lost its framing, regained it, and regained it within a second (roadmap 1.1). */
+    val framingLost: Int get() = 0
+    val framingRecovered: Int get() = 0
+    val framingRecoveredUnder1s: Int get() = 0
+
     /** Скорость слива видео, байт/с (0 = ещё не измерена). */
     val drainBytesPerSec: Double
 }

@@ -422,7 +422,10 @@ class ProtocolDesync(msg: String) : Exception(msg)
  * the skipped bytes through [onResync] and continues. Normal parsing keeps the lenient check, so head units that
  * split one inner message over several outer frames are not affected.
  */
-class FrameParser(private val onResync: (skipped: Long) -> Unit = {}) {
+class FrameParser(
+    private val onDesync: () -> Unit = {},
+    private val onResync: (skipped: Long) -> Unit = {},
+) {
     private var buf = ByteArray(32768)
     private var start = 0
     private var end = 0
@@ -453,6 +456,7 @@ class FrameParser(private val onResync: (skipped: Long) -> Unit = {}) {
                 // Invalid framing may actually point into PCM. Do not log interpreted sample bytes.
                 resyncing = true
                 skipped = 0
+                onDesync()
                 continue
             }
             if (have < 8 + len) break

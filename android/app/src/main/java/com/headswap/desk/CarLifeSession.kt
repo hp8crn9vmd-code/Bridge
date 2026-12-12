@@ -140,6 +140,7 @@ class CarLifeSession(
     private val navigationStreetPresentation = NavigationStreetPresentation(cfg.metaNaviStreetNames)
 
     private val t0 = SystemClock.elapsedRealtime()
+    private val metrics = com.headswap.desk.diag.SessionMetrics(t0, runCatching { thermal.batteryPercent() }.getOrDefault(-1))
     private val desktopAudioOutputLease = DesktopAudioOutputLease(t0)
     private val desktopVideoDelivery = DesktopVideoDelivery()
 
@@ -426,6 +427,7 @@ class CarLifeSession(
         }
         WLog.ev(WLog.LINK, "session-end", "transport" to transport.caps.kind, "aliveS" to (SystemClock.elapsedRealtime() - t0) / 1000, "why" to reason)
         logSummary(reason)
+        logMetrics(reason)
         calls.stop()
         CarLifeState.status = "closed: $reason"
         try {
@@ -1704,6 +1706,7 @@ class CarLifeSession(
         if (closed.get()) return
         val now = SystemClock.elapsedRealtime()
         checkThermal(now)
+        metrics.sample(now, vFrames, transport.videoWriteAgeMs, thermalStatus)
         if (transport.rxBytes == 0L && now - t0 > SILENCE_MS && (now - t0) % 10_000 < 1000) {
             AppLog.i("ГУ не прислало ни одного байта за ${(now - t0) / 1000} с (ждём HU_PROTOCOL_VERSION)")
             CarLifeState.status = "The head unit is silent, no bytes received from it"
@@ -1770,6 +1773,18 @@ class CarLifeSession(
     private fun headroomText(): String = if (thermalHeadroom.isNaN()) "н/д" else "%.2f".format(thermalHeadroom)
 
     private fun thermalName(status: Int): String = THERMAL_NAMES.getOrElse(status) { "$status" }
+
+    /** Roadmap 1.1: one `SESSION METRICS` line per session (docs/ROADMAP.md). */
+    private fun logMetrics(reason: String) {
+        try {
+            val now = SystemClock.elapsedRealtime()
+            metrics.sample(now, vFrames, transport.videoWriteAgeMs, thermalStatus)
+            AppLog.i(metrics.line(now, reason, transport.caps.kind, vFrames, thermal.batteryPercent(),
+                transport.framingLost, transport.framingRecovered, transport.framingRecoveredUnder1s), ui = false)
+        } catch (e: Exception) {
+            AppLog.e("SESSION METRICS", e)
+        }
+    }
 
     private fun logSummary(reason: String) {
         val sb = StringBuilder("== РЕЗЮМЕ СЕССИИ (${(SystemClock.elapsedRealtime() - t0) / 1000} с, причина: $reason)\n")
