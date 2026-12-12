@@ -45,6 +45,23 @@ object CrashLog {
         }
     }
 
+    /**
+     * A helper process (the delegated desktop service) died while the app kept running, so the startup scan will not
+     * see it. Android records the exit a moment after the death notification; read it then, once.
+     */
+    fun logHelperExit(ctx: Context, why: String) {
+        val app = ctx.applicationContext ?: ctx
+        Thread({
+            try {
+                Thread.sleep(1500)
+                AppLog.i("EXIT helper ended ($why); system exit records:", false)
+                synchronized(this) { logExitReasons(app) }
+            } catch (e: Exception) {
+                AppLog.e("CRASH причины прошлых завершений не прочитаны", e)
+            }
+        }, "helper-exit-reason").apply { isDaemon = true; start() }
+    }
+
     private fun logExitReasons(ctx: Context) {
         if (Build.VERSION.SDK_INT < 30) return
         val am = ctx.getSystemService(ActivityManager::class.java) ?: return

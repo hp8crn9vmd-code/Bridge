@@ -52,11 +52,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Activation proves the request through `run-as com.headswap.desk` over wireless
-            // debugging (DexAccess.activatePhone, PhoneActivationLauncher, ManualAccessLauncher).
-            // run-as only works for debuggable packages, so the published APK must stay
-            // debuggable, as the upstream HeadSwap Desktop releases are.
-            isDebuggable = true
+            // Not debuggable: activation proves the request through ShellProofProvider (roadmap 1.5),
+            // not run-as. Confirmed on a phone: SHELL PROOF ... via=provider in the 2026-12-12 log.
             signingConfig = signingConfigs.findByName("release")
         }
     }
