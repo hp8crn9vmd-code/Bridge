@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** Байтовые примеры взяты из docs/carlife-protocol.md §9.2. */
@@ -176,14 +177,87 @@ class ProtocolTest {
     @Test
     fun parserDetectsDesync() {
         val p = FrameParser()
-        var thrown = false
-        try {
-            // chan = 0xFFFFFFFF
-            p.feed(hex("FF FF FF FF 00 00 00 04 00 00 00 00"), 0, 12) { _, _ -> }
-        } catch (e: ProtocolDesync) {
-            thrown = true
+        // chan = 0xFFFFFFFF
+        p.feed(hex("FF FF FF FF 00 00 00 04 00 00 00 00"), 0, 12) { _, _ -> fail("garbage delivered") }
+        assertTrue(p.searching)
+        assertEquals(0, p.resyncs)
+    }
+
+    private fun heartbeat() = frame(Ch.VIDEO, Wire.dataInner(Msg.VIDEO_HEARTBEAT, 0, null))
+    private fun version() = frame(Ch.CMD, Wire.cmdInner(Msg.HU_PROTOCOL_VERSION, Msgs.protocolVersion(4, 2)))
+
+    private fun types(p: FrameParser, data: ByteArray, step: Int = data.size): List<Pair<Int, Int>> {
+        val got = ArrayList<Pair<Int, Int>>()
+        var o = 0
+        while (o < data.size) {
+            val n = minOf(step, data.size - o)
+            p.feed(data, o, n) { ch, inner ->
+                val at = if (Ch.isCmdStyle(ch)) 4 else 8
+                // Shifted bytes delivered before the parser notices can be shorter than a header.
+                if (inner.size >= at + 4) got.add(ch to Wire.u32(inner, at))
+            }
+            o += n
         }
-        assertTrue(thrown)
+        return got
+    }
+
+    /** Log 12.12: the 12-byte inner of one heartbeat transfer was lost; framing must come back on its own. */
+    @Test
+    fun parserResyncsAfterLostTransfer() {
+        val hb = heartbeat()
+        val lost = hb.copyOfRange(0, 8) // outer header whose inner never arrived
+        val after = version() + heartbeat() + version()
+        for (step in listOf(1, 7, 8, 12, 20, 1000)) {
+            val skipped = ArrayList<Long>()
+            val p = FrameParser { skipped.add(it) }
+            val got = types(p, hb + lost + heartbeat() + after, step)
+            assertEquals("step=$step", 1, p.resyncs)
+            assertFalse(p.searching)
+            assertEquals(0, p.pending())
+            assertEquals("step=$step", listOf(Ch.CMD to Msg.HU_PROTOCOL_VERSION, Ch.VIDEO to Msg.VIDEO_HEARTBEAT,
+                Ch.CMD to Msg.HU_PROTOCOL_VERSION), got.takeLast(3))
+            assertTrue(skipped.single() > 0)
+        }
+    }
+
+    @Test
+    fun parserResyncsAfterStaleBytesAtSessionStart() {
+        // The previous session's heartbeat with its first four bytes already consumed.
+        val stale = heartbeat().copyOfRange(4, 20)
+        val p = FrameParser()
+        val got = types(p, stale + version() + heartbeat())
+        assertEquals(listOf(Ch.CMD to Msg.HU_PROTOCOL_VERSION, Ch.VIDEO to Msg.VIDEO_HEARTBEAT), got)
+        assertEquals(1, p.resyncs)
+    }
+
+    @Test
+    fun parserResyncKeepsHeaderOnlyFrames() {
+        // Header-only frame with the body in the next outer frame (VW Tharu style) is a valid resync point.
+        val inner = Wire.cmdInner(Msg.HU_PROTOCOL_VERSION, Msgs.protocolVersion(4, 2))
+        val split = frame(Ch.CMD, inner.copyOfRange(0, 8)) + frame(Ch.CMD, inner.copyOfRange(8, inner.size))
+        val p = FrameParser()
+        val got = ArrayList<Pair<Int, ByteArray>>()
+        p.feed(hex("FF FF FF FF 01") + split, 0, 5 + split.size) { ch, b -> got.add(ch to b) }
+        assertEquals(1, p.resyncs)
+        assertEquals(2, got.size)
+        val assembled = ArrayList<ByteArray>()
+        val a = InnerAssembler()
+        got.forEach { (ch, b) -> a.feed(ch, b) { _, m -> assembled.add(m) } }
+        assertArrayEquals(inner, assembled.single())
+    }
+
+    @Test
+    fun parserDoesNotResyncInsidePcm() {
+        val rnd = java.util.Random(7)
+        val noise = ByteArray(256 * 1024).also { rnd.nextBytes(it) }
+        val p = FrameParser()
+        p.feed(hex("FF FF FF FF"), 0, 4) { _, _ -> }
+        p.feed(hex("00 00 00 00"), 0, 4) { _, _ -> }
+        val got = types(p, noise, 4096)
+        assertTrue("random bytes produced $got", got.isEmpty())
+        assertTrue(p.searching)
+        assertTrue("parser keeps only a possible header tail", p.pending() < 64)
+        assertEquals(listOf(Ch.CMD to Msg.HU_PROTOCOL_VERSION), types(p, version()))
     }
 
     @Test

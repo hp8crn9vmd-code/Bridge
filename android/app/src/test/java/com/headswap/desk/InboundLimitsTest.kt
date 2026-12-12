@@ -26,11 +26,9 @@ class InboundLimitsTest {
     @Test
     fun frameParserRejectsOuterAboveLimit() {
         val h = Wire.outerHeader(Ch.CMD, Wire.MAX_OUTER_LEN + 1)
-        try {
-            FrameParser().feed(h, 0, h.size) { _, _ -> fail("oversized frame accepted") }
-            fail("no desync")
-        } catch (_: ProtocolDesync) {
-        }
+        val p = FrameParser()
+        p.feed(h, 0, h.size) { _, _ -> fail("oversized frame accepted") }
+        assertTrue("oversized frame starts a resync", p.searching)
     }
 
     @Test
