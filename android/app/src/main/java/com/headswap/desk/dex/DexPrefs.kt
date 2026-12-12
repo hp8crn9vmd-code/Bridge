@@ -123,11 +123,26 @@ class DexPrefs(context: Context) {
     var shizukuDensity: Int
         get() = prefs.getInt("shizuku_density", prefs.getInt("density", 128)).coerceIn(120, 320)
         set(value) { require(value in 120..320); prefs.edit().putInt("shizuku_density", value).apply() }
+    /**
+     * Roadmap 3.1/3.5: the head unit of the current or last session ([HeadUnitProfiles.key]). While it is set, the
+     * desktop size and DPI are read from and saved to that unit's profile, falling back to the global values for a
+     * unit that has none yet; so a manual adjustment applies to that unit only and comes back on its next connection.
+     */
+    var currentHeadUnit: String?
+        get() = prefs.getString("current_head_unit", null)?.takeIf { HeadUnitProfiles.valid(it) }
+        set(value) { prefs.edit().putString("current_head_unit", value?.takeIf { HeadUnitProfiles.valid(it) }).apply() }
+    /** Preference name for [name]: in the current unit's profile when there is one, else the global name. */
+    private fun scoped(name: String): String = currentHeadUnit?.let { HeadUnitProfiles.pref(it, name) } ?: name
+    /** Reads the unit's own value when it has one, else the global value. */
+    private fun scopedRead(name: String): String = scoped(name).takeIf { prefs.contains(it) } ?: name
+    /** True when the current head unit has its own saved display settings. */
+    val headUnitHasProfile: Boolean get() = currentHeadUnit != null &&
+        listOf(HeadUnitProfiles.RESOLUTION, HeadUnitProfiles.CUSTOM_SIZE, HeadUnitProfiles.DENSITY).any { prefs.contains(scoped(it)) }
     var desktopResolution: DesktopResolution
-        get() = DesktopResolution.restore(prefs.getString("desktop_resolution", null))
-        set(value) { prefs.edit().putString("desktop_resolution", value.name).apply() }
+        get() = DesktopResolution.restore(prefs.getString(scopedRead(HeadUnitProfiles.RESOLUTION), null))
+        set(value) { prefs.edit().putString(scoped(HeadUnitProfiles.RESOLUTION), value.name).apply() }
     private fun customDesktopSize(): Pair<Int, Int> {
-        val parts = prefs.getString("desktop_custom_size", null)?.split('x')
+        val parts = prefs.getString(scopedRead(HeadUnitProfiles.CUSTOM_SIZE), null)?.split('x')
         val width = parts?.takeIf { it.size == 2 }?.get(0)?.toIntOrNull()
         val height = parts?.takeIf { it.size == 2 }?.get(1)?.toIntOrNull()
         return if (width != null && height != null && DesktopGeometryPolicy.accepts(width, height)) width to height
@@ -138,8 +153,8 @@ class DexPrefs(context: Context) {
     /** One preference value keeps width and height atomic; invalid input changes nothing. */
     fun setCustomDesktopSize(width: Int, height: Int) {
         DesktopGeometryPolicy.requireDimensions(width, height)
-        prefs.edit().putString("desktop_custom_size", "${width}x$height")
-            .putString("desktop_resolution", DesktopResolution.CUSTOM.name).apply()
+        prefs.edit().putString(scoped(HeadUnitProfiles.CUSTOM_SIZE), "${width}x$height")
+            .putString(scoped(HeadUnitProfiles.RESOLUTION), DesktopResolution.CUSTOM.name).apply()
     }
     val desktopResolutionLabel: String get() = if (desktopResolution == DesktopResolution.CUSTOM)
         customDesktopSize().let { "${it.first} × ${it.second}" } else desktopResolution.title
@@ -148,10 +163,13 @@ class DexPrefs(context: Context) {
     }
     /** Zero selects proportional DPI; older explicit DPI is retained on upgrade. */
     var desktopDensity: Int
-        get() = prefs.getInt("desktop_density", shizukuDensity).let {
+        get() = prefs.getInt(scopedRead(HeadUnitProfiles.DENSITY), shizukuDensity).let {
             if (it == 0) 0 else it.coerceIn(DesktopGeometryPolicy.MIN_DENSITY, DesktopGeometryPolicy.MAX_DENSITY)
         }
-        set(value) { if (value != 0) DesktopGeometryPolicy.requireDensity(value); prefs.edit().putInt("desktop_density", value).apply() }
+        set(value) {
+            if (value != 0) DesktopGeometryPolicy.requireDensity(value)
+            prefs.edit().putInt(scoped(HeadUnitProfiles.DENSITY), value).apply()
+        }
     var compactMapSymbols: Boolean
         get() = prefs.getBoolean("compact_map_symbols", true)
         set(value) { prefs.edit().putBoolean("compact_map_symbols", value).apply() }

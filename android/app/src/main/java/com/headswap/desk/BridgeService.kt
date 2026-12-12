@@ -36,6 +36,7 @@ import com.headswap.desk.cluster.ClusterMediaSource
 import com.headswap.desk.cluster.CarLifeForegroundGuidance
 import com.headswap.desk.cluster.ClusterNavigationSource
 import com.headswap.desk.dex.DexConnector
+import com.headswap.desk.dex.HeadUnitProfiles
 import com.headswap.desk.dex.ShizukuDexConnector
 import com.headswap.desk.dex.DelegatedDexConnector
 import com.headswap.desk.dex.DesktopAccess
@@ -1011,7 +1012,10 @@ class BridgeService : Service() {
 
         val aaPrefs = AaPrefs(this)
         val dexPrefs = DexPrefs(this)
+        HeadUnitProfiles.key(transport.label)?.let { dexPrefs.currentHeadUnit = it }
         val desktopSelection = dexPrefs.desktopVideoSelection()
+        AppLog.i("HU PROFILE key=${dexPrefs.currentHeadUnit ?: "none"} saved=${dexPrefs.headUnitHasProfile} " +
+            "resolution=${dexPrefs.desktopResolution.name} density=${dexPrefs.desktopDensity}")
         val desktopVideo = desktopSelection.takeIf { dexPrefs.useDesktopService }
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         val desktopOutput = transport.caps.kind == TransportCaps.USB_AOA.kind ||
