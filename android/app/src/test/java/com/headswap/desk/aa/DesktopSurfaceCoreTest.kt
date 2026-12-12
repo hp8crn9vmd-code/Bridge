@@ -314,7 +314,7 @@ class DesktopSurfaceCoreTest {
         f.core.desktopSurfaceReady(generation)
         f.link.encoders.single().output.onEncoderConfig(cfg720)
         f.link.encoders.single().output.onEncoderFrame(idr, true)
-        assertTrue(f.core.desktopVideoError!!.contains("1280×720 вместо 1600×900"))
+        assertTrue(f.core.desktopVideoError!!.contains("1280×720 instead of 1600×900"))
         assertTrue(f.link.transport.sent.isEmpty())
     }
 
@@ -323,7 +323,7 @@ class DesktopSurfaceCoreTest {
         f.core.desktopSurfaceReady(generation)
         f.link.encoders.single().output.onEncoderConfig(cfgUncropped)
         f.link.encoders.single().output.onEncoderFrame(idr, true)
-        assertTrue(f.core.desktopVideoError!!.contains("1600×912 вместо 1600×900"))
+        assertTrue(f.core.desktopVideoError!!.contains("1600×912 instead of 1600×900"))
         assertTrue(f.link.transport.sent.isEmpty())
     }
 
