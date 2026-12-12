@@ -34,12 +34,13 @@ class DesktopPrefsTest {
         } as SharedPreferences
         override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs
     }
-    @Test fun onlyEmptyInstallDefaultsToDriveDeckAndSchedulesSetup() {
+    @Test fun emptyInstallDefaultsToAndroidDesktopAndSchedulesSetup() {
         val fresh = MemoryPrefs()
-        assertEquals(DesktopModePolicy.DRIVEDECK, DexPrefs(fresh).desktopMode)
+        assertEquals(DesktopModePolicy.ANDROID_DESKTOP, DexPrefs(fresh).desktopMode)
+        assertEquals(DesktopModePolicy.ANDROID_DESKTOP, fresh.values["desktop_mode"])
         assertTrue(DexPrefs(fresh).initialSetupAutoPending)
         DexPrefs(fresh).enabled = true
-        assertEquals(DesktopModePolicy.DRIVEDECK, DexPrefs(fresh).desktopMode)
+        assertEquals(DesktopModePolicy.ANDROID_DESKTOP, DexPrefs(fresh).desktopMode)
         val existing = MemoryPrefs().apply { values["desktop_bitrate_mbps"] = 7 }
         assertEquals(DesktopModePolicy.ANDROID_DESKTOP, DexPrefs(existing).desktopMode)
         assertFalse(DexPrefs(existing).initialSetupAutoPending)

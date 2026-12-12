@@ -15,8 +15,8 @@ class DexPrefs(context: Context) {
     private val prefs = context.getSharedPreferences("headswap_dex", Context.MODE_PRIVATE)
 
     init {
-        // Capture an empty installation before the first UI writes unrelated defaults. A simple
-        // getInt(..., DRIVEDECK) would silently migrate old users who kept Android Desktop.
+        // Capture an empty installation before the first UI writes unrelated defaults, so the
+        // initial profile is stored once and an explicit choice is never overwritten.
         synchronized(DexPrefs::class.java) {
             if (!prefs.contains("initial_setup_auto_pending")) {
                 val previous = prefs.all
