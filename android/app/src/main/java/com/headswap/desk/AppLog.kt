@@ -49,7 +49,7 @@ object AppLog {
         Log.i(TAG, line)
         write(line)
         if (ui) {
-            ring.addLast(tsFmt.format(Date()) + " " + line)
+            ring.addLast(tsFmt.format(Date()) + " " + asciiDigits(line))
             while (ring.size > RING) ring.removeFirst()
         }
     }
@@ -66,7 +66,7 @@ object AppLog {
         Log.e(TAG, line, t)
         val full = if (t != null) "$line: ${t.javaClass.simpleName}: ${t.message}" else line
         write("ERROR $full")
-        ring.addLast(tsFmt.format(Date()) + " ERROR " + full)
+        ring.addLast(tsFmt.format(Date()) + " ERROR " + asciiDigits(full))
         while (ring.size > RING) ring.removeFirst()
     }
 
@@ -77,10 +77,33 @@ object AppLog {
     @Synchronized
     fun clearRing() = ring.clear()
 
+    /**
+     * String.format and friends follow the phone's locale, so on an Arabic phone numbers came out as "١٨٫٧". The log
+     * is parsed (LogDiag, SESSION METRICS, field analysis), so every number in it is written with ASCII digits.
+     */
+    internal fun asciiDigits(text: String): String {
+        var i = text.indexOfFirst { it in '\u0660'..'\u066C' || it in '\u06F0'..'\u06F9' }
+        if (i < 0) return text
+        val b = StringBuilder(text.length)
+        b.append(text, 0, i)
+        while (i < text.length) {
+            val c = text[i]
+            b.append(when (c) {
+                in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+                '\u066B' -> '.' // Arabic decimal separator
+                '\u066C' -> ',' // Arabic thousands separator
+                else -> c
+            })
+            i++
+        }
+        return b.toString()
+    }
+
     private fun write(text: String) {
         val o = out ?: return
         try {
-            o.write((tsFmt.format(Date()) + " " + text + "\n").toByteArray(Charsets.UTF_8))
+            o.write((tsFmt.format(Date()) + " " + asciiDigits(text) + "\n").toByteArray(Charsets.UTF_8))
             o.flush()
         } catch (_: Exception) {
         }
