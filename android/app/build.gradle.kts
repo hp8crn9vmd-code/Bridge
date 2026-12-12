@@ -19,8 +19,8 @@ android {
         minSdk = 33
         targetSdk = 37
         testInstrumentationRunner = "com.headswap.desk.qa.CompatibilityProbe"
-        versionCode = 60
-        versionName = "0.7.3"
+        versionCode = 61
+        versionName = "0.7.4"
         // Wireless CarLife uses the same desktop source and channel protocol as USB.
         buildConfigField("boolean", "WIRELESS_BETA", "true")
     }
@@ -52,6 +52,11 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Activation proves the request through `run-as com.headswap.desk` over wireless
+            // debugging (DexAccess.activatePhone, PhoneActivationLauncher, ManualAccessLauncher).
+            // run-as only works for debuggable packages, so the published APK must stay
+            // debuggable, as the upstream HeadSwap Desktop releases are.
+            isDebuggable = true
             signingConfig = signingConfigs.findByName("release")
         }
     }
