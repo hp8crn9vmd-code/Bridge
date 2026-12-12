@@ -2,67 +2,71 @@
 
 # Bridge
 
-Bridge is based on HeadSwap Desktop. The original project continued as **HSD**, which brings DriveDeck and phone apps to the car's head unit through Android Auto, Baidu CarLife, and wireless CarPlay. [HSD project](https://github.com/SadykovIV/HSD) · [Download HSD](https://github.com/SadykovIV/HSD/releases/latest)
+Bridge brings the apps on your Android phone to a car's factory head unit that supports **Baidu CarLife**. It opens a separate desktop on the head unit and sends touch input back to the phone. Your phone keeps its own home screen. USB and wireless connections are supported on compatible head units.
 
-**HeadSwap Desktop 0.6.13** adds CarLife audio and video synchronization, setup without nested menus, and street names on compatible instrument clusters. [What's new](docs/CHANGES-0.6.13.md) · [Test results](docs/TESTING-0.6.13.md)
+**Android 13 or later · Package `com.headswap.desk`**
 
-HeadSwap Desktop brings apps from your Android phone to a factory head unit with **Baidu CarLife**. It opens a separate desktop on the head unit and sends touch input back to the phone. Your phone keeps its existing home screen. USB and wireless connections are supported on compatible head units.
+[**Download the latest Bridge APK**](https://github.com/hp8crn9vmd-code/Bridge/releases/latest) · [Installation and activation](INSTALL.md) · [Release notes](docs/release-notes)
 
-**Android 13 or later · Package `com.headswap.desk`** · [HeadSwap Desktop 0.6.13 release](https://github.com/SadykovIV/headswap_desk/releases/tag/v0.6.13)
+Each release contains `Bridge-X.Y.Z.apk` and `SHA256SUMS.txt`. Once Bridge is installed, it checks this repository for new releases and offers the update itself: **Settings → Bridge components → Install and update components → Check for Bridge updates**.
 
-In Android Desktop, you can customize the sidebar. To pin an app, press and hold it in the app list and drag it to the left. To remove it, press and hold its icon in the sidebar and tap the trash icon. **Back** and **Home** are at the bottom of the sidebar. Go to **Settings → HeadSwap Desktop Components → Install and Update Components** to see the main app, DriveDeck, and CarBridge, in that order. From there, you can check for updates and install a compatible version of DriveDeck.
+> Bridge is signed with its own key. It cannot be installed over HeadSwap Desktop from the original project, and APKs signed for HeadSwap Desktop (including the adapted DriveDeck) are not accepted as Bridge components. Remove HeadSwap Desktop first if it is installed.
 
-[Download HeadSwap Desktop 0.6.13](https://github.com/SadykovIV/headswap_desk/releases/download/v0.6.13/HeadSwap-Desktop-0.6.13.apk) · [Download DriveDeck 0.6.9, build 334](https://github.com/SadykovIV/headswap_desk/releases/download/v0.6.13/DriveDeck-HeadSwap-0.6.9-code334.apk) · [Installation and setup](INSTALL.md)
+## Features
 
-In Android Desktop and DriveDeck, the system keyboard opens in the app window on the head unit, even when the phone screen is off. Press **Back** on the head unit to dismiss it. When USB disconnects, HeadSwap Access mode immediately sends a pause command to the active media player. The same track can resume once picture and sound return. On compatible instrument clusters and head-up displays (HUDs), HeadSwap shows the current track from the Android media session and the next turn from a Yandex navigation notification. On Android 16 or later, it can also read the turn arrow and distance from a visible Yandex Navigator or Yandex Maps card on the projected display. [Keyboard and navigation setup](INSTALL.md#клавиатура-и-приборная-панель)
+- **Desktops on the head unit.** Choose a profile on the home screen:
 
-| Profile | What appears on the head unit | What to install on the phone |
-| --- | --- | --- |
-| Android Desktop | A desktop with a persistent app sidebar and navigation on the left | HeadSwap Desktop |
-| DriveDeck | A car launcher with a map and music player. Compatible apps can run side by side. | HeadSwap Desktop and the adapted DriveDeck APK (0.6.9, build 334 in this release) |
-| CarBridge and other v1 profiles | A standalone automotive interface on the HeadSwap display | HeadSwap Desktop and a compatible APK from the profile developer |
-| Samsung DeX | The DeX desktop on a compatible Samsung device | HeadSwap Desktop with Shizuku or built-in ADB |
+  | Profile | What appears on the head unit | What to install on the phone |
+  | --- | --- | --- |
+  | Android Desktop | A desktop with an app sidebar and navigation on the left | Bridge (built in) |
+  | DriveDeck | A car launcher with a map and music player; two apps can run side by side | Bridge and an adapted DriveDeck APK signed with the same key as Bridge |
+  | CarBridge and other v1 profiles | A standalone car interface on the Bridge display | Bridge and a compatible APK from the profile developer |
+  | Samsung DeX | The DeX desktop on a compatible Samsung phone | Bridge with Shizuku or built-in ADB |
 
-New installations default to **DriveDeck**, **1280 × 720**, and **128 DPI**. Updates preserve your selected profile and settings. For Android Desktop, components, and DeX through Shizuku, the video settings let you set a maximum bitrate of 8 Mbps by default. The frame rate adjusts automatically to the head unit's capabilities and the quality of the connection. The DeX fallback through built-in ADB uses the previous video stream.
+- **Guided setup.** On first launch a wizard walks you through **Components → Permissions → Activation**. You can leave it for Android settings and come back.
+- **Activation without root.** Grant access over **Wi-Fi** (wireless debugging, no computer needed), with **Shizuku**, or **From a computer** over USB. The saved pairing is reused, so a new code is needed only if Android removes it.
+- **Sidebar you can customize.** In Android Desktop, press and hold an app in the list and drag it to the sidebar to pin it. Press and hold a pinned icon and tap the trash icon to remove it. **Back** and **Home** sit at the bottom of the sidebar.
+- **Keyboard on the head unit.** The phone's keyboard opens in the app window on the head unit, even when the phone screen is off. Press **Back** on the head unit to hide it.
+- **Sound over CarLife.** Music and navigation prompts play through the car. When USB disconnects, the active player is paused, and it can resume when picture and sound return.
+- **Instrument cluster and HUD.** On compatible cars, Bridge shows the current track and the next turn from Yandex Navigator or Yandex Maps. On Android 16 and later it can read the turn directly from the navigation card on the projected display.
+- **Picture settings.** New installations start at **1280 × 720**, **128 DPI** and a top bitrate of **8 Mbps**. The frame rate adapts to the head unit and the connection. **Fix app DPI** rescales selected apps (Yandex Maps and Yandex Navigator by default).
+- **Phone screen control.** Optionally turn off or dim the phone screen while CarLife is running, with a timeout of your choice.
+- **Languages.** The interface is in English. Russian is available where translations exist.
 
-On first launch, the setup wizard takes you through **Components → Permissions → Activation**. Install the adapted DriveDeck launcher or choose the built-in Android Desktop. In the wizard, you can grant permissions to HeadSwap and separately give DriveDeck notification access so its music widget can show the track title and album art. You can resume setup after returning from Android settings. Setup finishes when the selected desktop is ready and access has been activated.
-
-The home screen shows the connection controls, profile, and connection mode (USB, Wi-Fi, or automatic). App and installed component versions appear below the title. The green button connects. The red button ends the current session or stops waiting for a connection. Go to **Settings → Activation** for separate instructions for Wi-Fi, Shizuku, or computer-assisted activation. If you still need to grant access, **Activate** also appears on the home screen. Enter the Wi-Fi pairing code in the app or its notification. The ADB entry is named `headswap-desk`. Reactivation reuses the saved pairing while it remains valid.
-
-Settings are grouped on a single scrolling screen. Phone screen control has its own setting and defaults to off. Any previously selected value is retained. A dedicated button opens the permissions screen and shows their status. The notification shade on the head unit is temporarily disabled while it is being reworked. Pairing notifications and HUD prompts are still available. Press **Back** twice to return home. The head unit's physical dial moves focus using standard Android navigation. [Features and limitations](INSTALL.md#возможности-0613)
-
-The selected DPI determines the scale of the head-unit desktop. Use **Fix App DPI** to select apps whose scaling should be adjusted in Android Desktop or DriveDeck. Yandex Maps and Yandex Navigator are selected by default. The phone's primary display keeps its system scaling. In DriveDeck, **Home Screen** lets you open a single dock shortcut in full screen. In **Dock**, you can enable round **Back** and **Home** buttons individually. They appear over the app in the bottom-left corner, with **Back** above **Home** when both are enabled. The standard dock stays visible when two embedded windows are open. [Scaling and button settings](INSTALL.md#масштаб-карт-и-кнопки-drivedeck)
+See [INSTALL.md](INSTALL.md) for step-by-step setup and every setting.
 
 ## On the head unit
 
-The screenshots show the Android Desktop app list and two apps running side by side in DriveDeck.
-
 | Android Desktop home screen | Two apps in DriveDeck |
 | --- | --- |
-| [![App list on the head unit](docs/screenshots/08-hu-sidebar.png)](docs/screenshots/08-hu-sidebar.png) | [![HeadSwap audio test alongside Yandex Music on the head unit](docs/screenshots/06-hu-drivedeck-two-apps.png)](docs/screenshots/06-hu-drivedeck-two-apps.png) |
-
-[Pinning an app to the sidebar](docs/screenshots/09-hu-pin.png) · [All phone and head-unit screenshots](docs/screenshots)
+| [![App list on the head unit](docs/screenshots/08-hu-sidebar.png)](docs/screenshots/08-hu-sidebar.png) | [![Two apps side by side in DriveDeck on the head unit](docs/screenshots/06-hu-drivedeck-two-apps.png)](docs/screenshots/06-hu-drivedeck-two-apps.png) |
 
 | Full-screen Yandex Maps in DriveDeck | DriveDeck button settings |
 | --- | --- |
 | [![Round Back and Home buttons over the map](docs/screenshots/10-hu-drivedeck-fullscreen.png)](docs/screenshots/10-hu-drivedeck-fullscreen.png) | [![Separate toggles for Back and Home](docs/screenshots/11-hu-drivedeck-controls.png)](docs/screenshots/11-hu-drivedeck-controls.png) |
 
+[Pinning an app to the sidebar](docs/screenshots/09-hu-pin.png) · [All screenshots](docs/screenshots)
+
+## Support
+
+If something does not work, open **Settings → Maintenance → Send log** in Bridge and attach the log to an [issue](https://github.com/hp8crn9vmd-code/Bridge/issues). Say which phone, Android version and head unit you use.
+
+## Building and releases
+
+- Build instructions and third-party components: [BUILDING.md](BUILDING.md).
+- Every push and pull request runs the build, unit tests and lint (`.github/workflows/ci.yml`).
+- Raising `versionName` in `android/app/build.gradle.kts` on `main` publishes a signed release automatically (`.github/workflows/release.yml`). The release description comes from `docs/release-notes/X.Y.Z.md`.
+
 ## Credits and project history
 
-- **YegorkaPomidorka** created HeadSwap, which provides the USB transport and Baidu CarLife protocol support. The adaptation is based on revision `77dc69c`. [HeadSwap](https://github.com/YegorkaPomidorka/headswap) · [Developer profile](https://github.com/YegorkaPomidorka)
-- **RotkivKiv** created the DriveDeck car launcher. DriveDeck 0.6.8 (build 300) and 0.6.9 (build 331) were patched to run on HeadSwap's separate display. [DriveDeck updates](https://github.com/RotkivKiv/DriveDeck-Updates) · [Developer profile](https://github.com/RotkivKiv)
-- **SadykovIV** publishes the independent HeadSwap Desktop adaptation. It adds an Android desktop, the DriveDeck profile, and CarLife projection without starting Android Auto. [HeadSwap Desktop repository](https://github.com/SadykovIV/headswap_desk)
+Bridge is a fork of **HeadSwap Desktop**.
 
-## Component development
+- **YegorkaPomidorka** created [HeadSwap](https://github.com/YegorkaPomidorka/headswap), which provides the USB transport and Baidu CarLife protocol support.
+- **SadykovIV** created [HeadSwap Desktop](https://github.com/SadykovIV/headswap_desk), which adds the Android desktop, the DriveDeck profile and CarLife projection without Android Auto. That project continues as [HSD](https://github.com/SadykovIV/HSD).
+- **RotkivKiv** created the [DriveDeck](https://github.com/RotkivKiv/DriveDeck-Updates) car launcher.
 
-Starting with HeadSwap Desktop 0.5.1, independent launchers appear in the **Profile** list on the home screen. CarBridge has its own entry. Like other independent v1 profiles, it runs on the Android Desktop engine. HeadSwap handles the host display, system navigation, input, and CarLife. The profile developer maintains and signs their APK separately. [Developer guide and quick start](sdk/desktop-panel-v1/DEVELOPER-GUIDE.md) · [SDK reference](sdk/desktop-panel-v1/README.md) · [Compatible v1 SDK bundle (0.5.1)](https://github.com/SadykovIV/headswap_desk/releases/download/v0.5.1/HeadSwap-Profile-SDK-v1-dev.zip) · [API scope](docs/DESKTOP-COMPONENT-API.md) · [CarBridge pilot](docs/CARBRIDGE-PILOT.md)
+Developers of independent desktop profiles can start from the [developer guide](sdk/desktop-panel-v1/DEVELOPER-GUIDE.md), the [SDK reference](sdk/desktop-panel-v1/README.md) and the [component API](docs/DESKTOP-COMPONENT-API.md).
 
-## Contact and support
+## License
 
-Contact the HeadSwap Desktop developer on Telegram. [@sadykovildar](https://t.me/sadykovildar)
-
-[Support the original project through CloudTips](https://pay.cloudtips.ru/p/41f6ecdd)
-
-## Build and licensing
-
-HeadSwap Desktop's source code is licensed under GPL-3.0. The DriveDeck changes are also available as source patches. Rights to the original DriveDeck app and its assets remain with their respective owners. [Build instructions and third-party components](BUILDING.md) · [License](LICENSE)
+Bridge is licensed under [GPL-3.0](LICENSE), like HeadSwap Desktop. Rights to the original DriveDeck app and its assets remain with their owners.
