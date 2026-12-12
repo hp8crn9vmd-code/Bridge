@@ -1,35 +1,131 @@
 name: Release
 
-# Builds the release APK and signs it with the key stored in four repository secrets:
+# Publishes an official, signed Bridge release on GitHub Releases.
+#
+# When it runs:
+#   - push to main: when versionName in android/app/build.gradle.kts has no published release yet, the commit is
+#     tagged vX.Y.Z and released. Pushes that keep the same versionName do nothing. This is the normal path:
+#     bump the version in a PR, merge it, and the release appears.
+#   - tag push vX.Y.Z, or a release published on github.com ("Draft a new release"): the signed APK is attached
+#     to that release. The tag may be written with or without the leading v (0.7.0 or v0.7.0).
+#   - manual run (Actions -> Release -> Run workflow) on main: publishes the current version, like a push to main.
+#     With "publish" unticked it only builds and uploads the signed APK as a workflow artifact.
+#
+# Every release: unit tests pass, the APK is signed with the release key, its certificate matches the repository
+# variable RELEASE_CERT_SHA256 when that variable is set, SHA256SUMS.txt is attached, and the release is
+# published (not draft, not prerelease) and marked as the latest. Release notes come from
+# docs/release-notes/X.Y.Z.md when it exists, otherwise GitHub generates them from the merged pull requests.
+#
+# Signing key, from four repository secrets:
 #   SIGNING_KEYSTORE_BASE64  keystore file (PKCS12/JKS), Base64-encoded
 #   SIGNING_STORE_PASSWORD   keystore password
 #   SIGNING_KEY_ALIAS        key alias
 #   SIGNING_KEY_PASSWORD     key password
-# A tag vX.Y.Z publishes the APK to the GitHub release of that tag. The tag can be pushed with git, or created
-# on github.com with "Draft a new release" -> new tag vX.Y.Z on main -> Publish: the workflow then attaches the
-# signed APK to that release. A manual run only uploads the APK as a workflow artifact.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a GitHub release (unticked: build the signed APK only)"
+        type: boolean
+        default: true
+      skip_tests:
+        description: "Skip unit tests (emergency only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  release:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      code: ${{ steps.plan.outputs.code }}
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide what to release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+        run: |
+          name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' android/app/build.gradle.kts)
+          code=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' android/app/build.gradle.kts)
+          [ -n "$name" ] && [ -n "$code" ] || { echo "::error::versionName/versionCode not found"; exit 1; }
+          echo "$name" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::versionName $name is not X.Y.Z"; exit 1; }
+
+          build=true
+          publish=true
+          case "$EVENT" in
+            push)
+              if [ "$GITHUB_REF_TYPE" = tag ]; then
+                tag="$GITHUB_REF_NAME"
+              else
+                tag="v$name"
+                published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                  --jq "map(select(.draft == false and (.tag_name == \"v$name\" or .tag_name == \"$name\"))) | length")
+                if [ "$published" != 0 ]; then
+                  echo "Release $name is already published; nothing to do."
+                  build=false
+                  publish=false
+                fi
+              fi
+              ;;
+            release)
+              tag="$RELEASE_TAG"
+              ;;
+            workflow_dispatch)
+              tag="v$name"
+              if [ "$INPUT_PUBLISH" = true ] && [ "$GITHUB_REF_NAME" != main ]; then
+                echo "::error::Official releases are published from main only. Run on main, or untick publish."
+                exit 1
+              fi
+              [ "$INPUT_PUBLISH" = true ] || publish=false
+              ;;
+          esac
+
+          if [ "${tag#v}" != "$name" ]; then
+            echo "::error::Tag $tag does not match versionName $name (expected v$name)"
+            exit 1
+          fi
+
+          {
+            echo "version=$name"
+            echo "code=$code"
+            echo "tag=$tag"
+            echo "build=$build"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $name (versionCode $code), tag $tag, build=$build, publish=$publish" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: release-${{ needs.plan.outputs.version }}
+      cancel-in-progress: false
     env:
       BUILD_TOOLS: "36.0.0"
       PLATFORM: "android-37.0"
+      VERSION: ${{ needs.plan.outputs.version }}
+      CODE: ${{ needs.plan.outputs.code }}
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,24 +153,16 @@ jobs:
             exit 1
           fi
 
-      - name: Read version
-        id: version
-        run: |
-          name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' android/app/build.gradle.kts)
-          code=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' android/app/build.gradle.kts)
-          [ -n "$name" ] && [ -n "$code" ] || { echo "::error::versionName/versionCode not found"; exit 1; }
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$name" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName $name (expected v$name)"
-            exit 1
-          fi
-
       - name: Install Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;$PLATFORM" "build-tools;$BUILD_TOOLS" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+
+      - name: Unit tests
+        if: ${{ !inputs.skip_tests }}
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
 
       # build.gradle.kts reads the release key from ~/.android-keys/headswap-release.properties.
       - name: Install signing key
@@ -98,52 +186,93 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleRelease
 
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" "$HOME/.android-keys/headswap-release.properties"
+
       - name: Verify signature and name the APK
         id: apk
+        env:
+          EXPECTED_CERT: ${{ vars.RELEASE_CERT_SHA256 }}
         run: |
           src=android/app/build/outputs/apk/release/app-release.apk
           [ -f "$src" ] || { echo "::error::Release APK not produced (is it unsigned?)"; exit 1; }
-          out="Bridge-${{ steps.version.outputs.name }}.apk"
+          out="Bridge-$VERSION.apk"
           cp "$src" "$out"
           apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
           "$apksigner" verify --verbose "$out"
           cert=$("$apksigner" verify --print-certs "$out" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          sha=$(sha256sum "$out" | cut -d' ' -f1)
+          [ -n "$cert" ] || { echo "::error::Could not read the signing certificate"; exit 1; }
+          if [ -n "$EXPECTED_CERT" ]; then
+            want=$(echo "$EXPECTED_CERT" | tr -d ': ' | tr 'A-F' 'a-f')
+            if [ "$cert" != "$want" ]; then
+              echo "::error::APK is signed with $cert, expected RELEASE_CERT_SHA256 $want"
+              exit 1
+            fi
+          else
+            echo "::warning::Repository variable RELEASE_CERT_SHA256 is not set; signing certificate not pinned ($cert)"
+          fi
+          sha256sum "$out" > SHA256SUMS.txt
+          sha=$(cut -d' ' -f1 SHA256SUMS.txt)
           echo "file=$out" >> "$GITHUB_OUTPUT"
           echo "cert=$cert" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           {
             echo "### $out"
-            echo "- versionCode: ${{ steps.version.outputs.code }}"
+            echo "- versionCode: $CODE"
             echo "- APK SHA-256: \`$sha\`"
             echo "- Signing certificate SHA-256: \`$cert\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Remove signing key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks" "$HOME/.android-keys/headswap-release.properties"
-
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.file }}
-          path: ${{ steps.apk.outputs.file }}
+          path: |
+            ${{ steps.apk.outputs.file }}
+            SHA256SUMS.txt
           if-no-files-found: error
 
-      # Idempotent: the tag push and the release event may both run; the concurrency group serialises them.
-      - name: Publish GitHub release
-        if: github.ref_type == 'tag'
+      - name: Write release notes
+        if: needs.plan.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
-          notes="Bridge ${{ steps.version.outputs.name }} (versionCode ${{ steps.version.outputs.code }})
-
-          APK SHA-256: \`${{ steps.apk.outputs.sha }}\`
-          Signing certificate SHA-256: \`${{ steps.apk.outputs.cert }}\`"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "${{ steps.apk.outputs.file }}" --clobber
-            gh release edit "$tag" --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes"
+          notes_src="docs/release-notes/$VERSION.md"
+          if [ -f "$notes_src" ]; then
+            cp "$notes_src" notes.md
           else
-            gh release create "$tag" "${{ steps.apk.outputs.file }}" \
-              --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes" --verify-tag
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+              gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body > notes.md
+            else
+              gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" \
+                -f target_commitish="$GITHUB_SHA" --jq .body > notes.md
+            fi
           fi
+          {
+            echo
+            echo "---"
+            echo "Bridge $VERSION (versionCode $CODE)"
+            echo
+            echo "APK SHA-256: \`${{ steps.apk.outputs.sha }}\`"
+            echo "Signing certificate SHA-256: \`${{ steps.apk.outputs.cert }}\`"
+          } >> notes.md
+
+      # Idempotent: a tag push and the release event may both run; the concurrency group serialises them.
+      # An existing release for the tag (including a draft) is filled in and published rather than duplicated.
+      - name: Publish GitHub release
+        if: needs.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.apk.outputs.file }}
+        run: |
+          title="Bridge $VERSION"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --title "$title" --notes-file notes.md \
+              --draft=false --prerelease=false --latest
+          else
+            gh release create "$TAG" "$FILE" SHA256SUMS.txt --target "$GITHUB_SHA" \
+              --title "$title" --notes-file notes.md --latest
+          fi
+          url=$(gh release view "$TAG" --json url --jq .url)
+          echo "Published: $url" >> "$GITHUB_STEP_SUMMARY"
