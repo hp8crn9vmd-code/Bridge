@@ -689,6 +689,22 @@ class AaBridgeCore(
         return musicActive
     }
 
+    /**
+     * PAUSE_MEDIA from the head unit (Baidu `MSG_CMD_PAUSE_MEDIA`, handled by FT too): pause the AA player and the
+     * CarLife MEDIA stream. Unlike MODULE_CONTROL MUSIC=0 this is a plain pause request, so no automatic resume is armed.
+     */
+    @Synchronized
+    fun onCarlifePauseMedia() {
+        if (!carlifeStarted) return
+        val p = peer
+        if (meta.playing && p != null) {
+            log("BRIDGE ГУ прислало PAUSE_MEDIA: AA KEYCODE $KEYCODE_MEDIA_PAUSE", true)
+            sendPauseKey(p)
+            resumeOnHuMusic = false
+        }
+        requestMediaPause("ГУ PAUSE_MEDIA")
+    }
+
     private fun sendPauseKey(p: AaPeer) {
         lastPauseKeyMs = clockMs()
         p.sendKey(KEYCODE_MEDIA_PAUSE)

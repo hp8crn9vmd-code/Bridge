@@ -228,7 +228,8 @@ object Actions {
         val serviceRequested = BridgeService.alive || usbGate.isStarting
         usbGate.reset() // Any outstanding system USB permission callback is now stale.
         publish(UsbScanState.WAITING_FOR_ACCESSORY, "Подключение остановлено", "стоп")
-        if (serviceRequested) ctx.startForegroundService(Intent(ctx, BridgeService::class.java).setAction(BridgeService.ACTION_STOP))
+        if (serviceRequested) ctx.startForegroundService(Intent(ctx, BridgeService::class.java).setAction(BridgeService.ACTION_STOP)
+            .putExtra(BridgeService.EXTRA_USER_STOP, userInitiated))
     }
 
     /** Самопроверка сертификатов AA и TLS без сети: результат в лог и AaState.selftest. */

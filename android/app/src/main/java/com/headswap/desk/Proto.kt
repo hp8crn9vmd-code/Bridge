@@ -211,6 +211,7 @@ object Schemas {
         Msg.STATISTIC_INFO to statisticsInfo,
         Msg.MODULE_CONTROL to moduleStatus,
         Msg.GEAR_INFO to gearInfo,
+        Msg.HU_GEAR_INFO to gearInfo,
         Msg.CONNECT_EXCEPTION to connectException,
         Msg.CARLIFE_DATA_SUBSCRIBE to subscribeList,
         Msg.CARLIFE_DATA_SUBSCRIBE_DONE to subscribeList,

@@ -36,6 +36,7 @@ import com.headswap.desk.aa.TranscodeOutput
 import com.headswap.desk.aa.VideoGeometry
 import com.headswap.desk.aa.VideoQueueLimit
 import com.headswap.desk.aa.VideoTranscoder
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -152,6 +153,8 @@ class CarLifeSession(
 
     // протокол
     @Volatile private var matchSent = false
+    /** Released by the writer thread once MD_MANUAL_DISCONNECT has reached the transport. */
+    @Volatile private var goodbyeWritten: CountDownLatch? = null
     private val contentCrypto = CarLifeCrypto()
     private val protocolHandshake = ProtocolHandshake(cfg.screenOn, ::deviceInfo)
     private val moduleStatus = SessionModuleStatus(::sendCmd)
@@ -383,6 +386,27 @@ class CarLifeSession(
 
     fun close(reason: String) = close(reason, transportLost = false)
 
+    /**
+     * Explicit user Stop. Like Baidu's app (and FT), tell the head unit first with MD_MANUAL_DISCONNECT so it treats
+     * the end as intentional instead of a dropped link, then close. Waits at most [GOODBYE_WAIT_MS] for the write.
+     */
+    fun closeByUser(reason: String) {
+        if (closed.get()) return
+        if (matchSent) {
+            val written = CountDownLatch(1)
+            goodbyeWritten = written
+            sendCmd(Msg.MD_MANUAL_DISCONNECT, null)
+            val ok = try {
+                written.await(GOODBYE_WAIT_MS, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
+            }
+            AppLog.i("сессия: MD_MANUAL_DISCONNECT ${if (ok) "отправлен" else "не успел уйти за $GOODBYE_WAIT_MS мс"}")
+        }
+        close(reason)
+    }
+
     private fun close(reason: String, transportLost: Boolean) {
         if (!closed.compareAndSet(false, true)) return
         // A USB fd or wireless channel can fail before a lifecycle event arrives. Notify before
@@ -432,6 +456,11 @@ class CarLifeSession(
                 return
             }
             rxByType.merge(m.type, 1, Int::plus)
+            if (chan == Ch.CMD && (m.type == Msg.CAR_GPS || m.type == Msg.CAR_VELOCITY)) {
+                // Position and speed are personal data and arrive several times a second: counters only, never the payload.
+                onCarTelemetry(m)
+                return
+            }
             val decoded = if (m.body.isEmpty()) null else ProtocolLogPolicy.protobuf(m.body, Schemas.byType[m.type])
             val note = (if (m.truncated) " [TRUNCATED declared=${m.declaredLen}]" else "") +
                 (if (m.resv != 0) " [resv=${m.resv}]" else "") +
@@ -703,7 +732,29 @@ class CarLifeSession(
                 bridge.onHuBtHfpConnection(state)
             }
             Msg.MD_EXIT -> close("ГУ прислало MD_EXIT")
+            Msg.HU_GEAR_INFO -> CarTelemetry.onGear(m.body)?.let { AppLog.i("== передача: ${it.label}") }
+            Msg.PAUSE_MEDIA -> {
+                AppLog.i("== ГУ просит паузу медиа (PAUSE_MEDIA)")
+                bridge.onCarlifePauseMedia()
+                if (cfg.desktopVideo != null) com.headswap.desk.dex.DesktopMusicPlayback.headUnitPause()
+            }
+            Msg.VEHICLE_BACKGROUND -> AppLog.i("== ГУ увело CarLife в фон (VEHICLE_BACKGROUND)${if (paused) ", видео на паузе" else ""}")
+            Msg.LAUNCH_MODE_NORMAL, Msg.LAUNCH_MODE_PHONE, Msg.LAUNCH_MODE_MAP, Msg.LAUNCH_MODE_MUSIC ->
+                AppLog.i("== ГУ: режим запуска ${Msg.name(m.type)}", ui = false)
             else -> Unit // всё остальное только в логе
+        }
+    }
+
+    /** CAR_GPS / CAR_VELOCITY: parse into [CarTelemetry]; log only the first frames and powers of two, without values. */
+    private fun onCarTelemetry(m: CmdMsg) {
+        val now = SystemClock.elapsedRealtime()
+        val gps = m.type == Msg.CAR_GPS
+        val ok = if (m.truncated) false
+            else if (gps) CarTelemetry.onGps(m.body, now) != null
+            else CarTelemetry.onSpeed(m.body, now) != null
+        val n = if (gps) CarTelemetry.gpsFrames.get() else CarTelemetry.speedFrames.get()
+        if (n <= 3L || n and (n - 1L) == 0L) {
+            AppLog.i("RX ${Msg.name(m.type)} #$n ${m.body.size} Б, разобрано=$ok", ui = n == 1L)
         }
     }
 
@@ -1484,6 +1535,7 @@ class CarLifeSession(
     /** После записи в транспорт (нить писателя). */
     private fun logTx(chan: Int, inner: ByteArray) {
         desktopAudioOutputLease.writeCompleted(SystemClock.elapsedRealtime())
+        if (chan == Ch.CMD && inner.size >= 8 && Wire.u32(inner, 4) == Msg.MD_MANUAL_DISCONNECT) goodbyeWritten?.countDown()
         if (Ch.isCmdStyle(chan)) {
             val m = Wire.parseCmd(inner) ?: return
             val decoded = if (m.body.isEmpty()) null else ProtocolLogPolicy.protobuf(m.body, Schemas.byType[m.type])
@@ -1769,6 +1821,9 @@ class CarLifeSession(
 
     companion object {
         const val FPS = Handshake.DEFAULT_FPS
+
+        /** Upper bound for delivering MD_MANUAL_DISCONNECT on an explicit Stop (same budget as FT). */
+        const val GOODBYE_WAIT_MS = 300L
 
         /** action&255 тача, которые мост переводит в AA: DOWN, UP, MOVE, POINTER_DOWN, POINTER_UP. */
         private val TOUCH_TO_AA = setOf(0, 1, 2, 5, 6)

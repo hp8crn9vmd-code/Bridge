@@ -27,6 +27,7 @@ internal class CarLifeCrypto {
     @Volatile private var key: SecretKeySpec? = null
     @Volatile private var incoming = false
     @Volatile private var outgoing = false
+    private var decryptFailureLogged = false
 
     /** Whether outgoing encryption is fully active. */
     val active: Boolean get() = outgoing
@@ -42,6 +43,7 @@ internal class CarLifeCrypto {
         key = null
         incoming = false
         outgoing = false
+        decryptFailureLogged = false
     }
 
     /**
@@ -53,6 +55,7 @@ internal class CarLifeCrypto {
         key = null
         incoming = false
         outgoing = false
+        decryptFailureLogged = false
         return runCatching {
             val spki = Base64.getDecoder().decode(rsaPublicKeyBase64.filterNot(Char::isWhitespace))
             val pub = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(spki))
@@ -116,8 +119,13 @@ internal class CarLifeCrypto {
             val c = Cipher.getInstance("AES/ECB/PKCS5Padding")
             c.init(Cipher.DECRYPT_MODE, k)
             c.doFinal(payload)
-        } catch (_: java.security.GeneralSecurityException) {
-            // Late handshake replies may still be plaintext.
+        } catch (e: java.security.GeneralSecurityException) {
+            // Late handshake replies may still be plaintext. Report once per key so a wrong key is visible
+            // in the log without flooding it (FT behaviour).
+            val report = synchronized(this) {
+                if (key !== k || decryptFailureLogged) false else { decryptFailureLogged = true; true }
+            }
+            if (report) AppLog.i("AES: входящее не расшифровалось, беру как открытый текст (${payload.size} Б, ${e.javaClass.simpleName})")
             payload
         }
     }
