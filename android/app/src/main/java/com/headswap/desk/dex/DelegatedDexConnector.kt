@@ -484,6 +484,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
         failure = message
         DexState.error = message
         AppLog.i("DESKTOP delegated: $message")
+        if (reason == Failure.HELPER_UNAVAILABLE) com.headswap.desk.CrashLog.logHelperExit(context, "delegated desktop service")
         // The host must retire this one-shot connector even if the USB transport stays alive.
         runCatching { onFailed(reason) }.onFailure { AppLog.i("DEX failure callback: ${it.javaClass.simpleName}", false) }
         stop {}
