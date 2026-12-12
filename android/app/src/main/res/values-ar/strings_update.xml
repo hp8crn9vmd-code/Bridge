@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_title">التحديثات</string>
+    <string name="upd_check_title">التحقق من التحديثات</string>
+    <string name="upd_check_sub">التحقق من وجود تحديثات على GitHub عند فتح التطبيق</string>
+    <string name="upd_status_never">لم يتم التحقق بعد</string>
+    <string name="upd_status_latest">لديك أحدث إصدار</string>
+    <string name="upd_status_checking">جارٍ التحقق…</string>
+    <string name="upd_status_available">الإصدار %1$s متاح</string>
+    <string name="upd_btn_check">تحقق</string>
+    <string name="upd_btn_update_now">عرض التحديث</string>
+    <string name="upd_banner_sub">اضغط لعرض التحديث</string>
+    <string name="upd_later">لاحقًا</string>
+    <string name="upd_download">تنزيل APK</string>
+    <string name="upd_open_browser">تنزيل %1$s من إصدارات GitHub؟ سيتولى المتصفح التنزيل.</string>
+    <string name="upd_err_check">تعذّر التحقق من التحديثات: %1$s</string>
+    <string name="upd_err_no_release">لم يُعثر على إصدار منشور يحتوي على APK متوافق</string>
+    <string name="upd_no_browser">لا يوجد تطبيق لفتح رابط التنزيل</string>
+</resources>
