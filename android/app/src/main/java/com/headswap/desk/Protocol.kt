@@ -90,6 +90,19 @@ object Msg {
     const val HU_AES_REC_RESPONSE = 0x0001806D
     const val MD_ENCRYPT_READY = 0x0001006E
     const val VEHICLE_FOREGROUND = 0x00018097
+    const val VEHICLE_BACKGROUND = 0x00018098
+
+    /** HU -> MD vehicle data (Baidu CarlifeCarSpeedProto / CarlifeCarGpsProto / CarlifeGearInfo). */
+    const val PAUSE_MEDIA = 0x0001800E
+    const val CAR_VELOCITY = 0x0001800F
+    const val CAR_GPS = 0x00018010
+    const val HU_GEAR_INFO = 0x00018029
+    const val LAUNCH_MODE_PHONE = 0x0001801E
+    const val LAUNCH_MODE_MAP = 0x0001801F
+    const val LAUNCH_MODE_MUSIC = 0x00018020
+
+    /** MD -> HU: the user ended the session on purpose; the head unit should not show a connection error. */
+    const val MD_MANUAL_DISCONNECT = 0x00010077
     const val VIDEO_DATA = 0x00020001
     const val VIDEO_HEARTBEAT = 0x00020002
 
@@ -128,9 +141,9 @@ object Msg {
         VIDEO_ENCODER_RESET to "VIDEO_ENCODER_RESET",
         VIDEO_ENCODER_FRAME_RATE_CHANGE to "VIDEO_ENCODER_FRAME_RATE_CHANGE",
         VIDEO_ENCODER_FRAME_RATE_CHANGE_DONE to "VIDEO_ENCODER_FRAME_RATE_CHANGE_DONE",
-        0x0001800E to "PAUSE_MEDIA",
-        0x0001800F to "CAR_VELOCITY",
-        0x00018010 to "CAR_GPS",
+        PAUSE_MEDIA to "PAUSE_MEDIA",
+        CAR_VELOCITY to "CAR_VELOCITY",
+        CAR_GPS to "CAR_GPS",
         0x00018011 to "CAR_GYROSCOPE",
         0x00018012 to "CAR_ACCELERATION",
         0x00018013 to "CAR_OIL",
@@ -144,9 +157,9 @@ object Msg {
         FOREGROUND to "FOREGROUND",
         0x0001001C to "BACKGROUND",
         LAUNCH_MODE_NORMAL to "LAUNCH_MODE_NORMAL",
-        0x0001801E to "LAUNCH_MODE_PHONE",
-        0x0001801F to "LAUNCH_MODE_MAP",
-        0x00018020 to "LAUNCH_MODE_MUSIC",
+        LAUNCH_MODE_PHONE to "LAUNCH_MODE_PHONE",
+        LAUNCH_MODE_MAP to "LAUNCH_MODE_MAP",
+        LAUNCH_MODE_MUSIC to "LAUNCH_MODE_MUSIC",
         GO_TO_DESKTOP to "GO_TO_DESKTOP",
         MIC_RECORD_WAKEUP_START to "MIC_RECORD_WAKEUP_START",
         MIC_RECORD_END to "MIC_RECORD_END",
@@ -156,6 +169,7 @@ object Msg {
         STATISTIC_INFO to "STATISTIC_INFO",
         MODULE_CONTROL to "MODULE_CONTROL",
         GEAR_INFO to "GEAR_INFO",
+        HU_GEAR_INFO to "HU_GEAR_INFO",
         NAVI_NEXT_TURN_INFO to "NAVI_NEXT_TURN_INFO",
         0x00010031 to "CAR_DATA_SUBSCRIBE",
         0x00010032 to "CAR_DATA_SUBSCRIBE_DONE(C++)",
@@ -193,6 +207,7 @@ object Msg {
         0x00010057 to "VIDEO_ENCODER_JPEG_ACK",
         0x00010058 to "BT_HFP_CALL_STATUS_COVER",
         MD_EXIT to "MD_EXIT",
+        MD_MANUAL_DISCONNECT to "MD_MANUAL_DISCONNECT",
         MD_RSA_PUBLIC_KEY_REQUEST to "MD_RSA_PUBLIC_KEY_REQUEST",
         HU_RSA_PUBLIC_KEY_RESPONSE to "HU_RSA_PUBLIC_KEY_RESPONSE",
         MD_AES_KEY_SEND_REQUEST to "MD_AES_KEY_SEND_REQUEST",
@@ -210,6 +225,7 @@ object Msg {
         0x00018083 to "HU_CERTIFICATE",
         0x00018090 to "HU_PROJECTION_LIMIT",
         VEHICLE_FOREGROUND to "VEHICLE_FOREGROUND",
+        VEHICLE_BACKGROUND to "VEHICLE_BACKGROUND",
         VIDEO_DATA to "VIDEO_DATA",
         VIDEO_HEARTBEAT to "VIDEO_HEARTBEAT",
         MEDIA_INIT to "MEDIA_INIT",
@@ -255,7 +271,12 @@ class DataMsg(val type: Int, val time: Int, val declaredLen: Int, val data: Byte
 object Wire {
     /** Максимум одного куска bulk-записи (спека §1.4). */
     const val CHUNK = 16384
-    const val MAX_OUTER_LEN = 64 * 1024 * 1024
+    /**
+     * Upper bound of one inbound outer frame (USB AOA / debug TCP). The head unit only sends control messages,
+     * touch, heartbeats and microphone PCM, so 8 MiB leaves a wide margin while a corrupt or hostile length can no
+     * longer make the parser buffer tens of megabytes. Matches FT's AOA packet limit.
+     */
+    const val MAX_OUTER_LEN = 8 * 1024 * 1024
 
     fun u16(b: ByteArray, o: Int) = ((b[o].toInt() and 0xFF) shl 8) or (b[o + 1].toInt() and 0xFF)
 
@@ -512,7 +533,7 @@ class InnerAssembler {
     private fun headerOk(chan: Int, b: ByteArray, o: Int): Boolean {
         val cmd = Ch.isCmdStyle(chan)
         val declared = declared(chan, b, o)
-        val limit = if (cmd) MAX_CMD_DECLARED else Wire.MAX_OUTER_LEN
+        val limit = if (cmd) MAX_CMD_DECLARED else MAX_STREAM_DECLARED
         val type = Wire.u32(b, o + if (cmd) 4 else 8)
         return declared in 0..limit && type ushr 16 == chan
     }
@@ -522,6 +543,9 @@ class InnerAssembler {
 
     companion object {
         const val MAX_CMD_DECLARED = 1024 * 1024
+
+        /** Inbound VIDEO/MEDIA/TTS/VR inner body limit; HU streams are heartbeats and mic PCM (FT parity: 4 MiB). */
+        const val MAX_STREAM_DECLARED = 4 * 1024 * 1024
     }
 }
 

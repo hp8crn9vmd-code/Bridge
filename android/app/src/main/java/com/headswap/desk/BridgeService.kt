@@ -325,7 +325,9 @@ class BridgeService : Service() {
             cancelWirelessWaiting("стоп")
             val s = session
             if (s != null) {
-                s.close("остановлено пользователем")        // onSessionClosed увидит stopRequested: AA закрывается сразу
+                // onSessionClosed увидит stopRequested: AA закрывается сразу. Recovery restarts skip MD_MANUAL_DISCONNECT.
+                if (intent?.getBooleanExtra(EXTRA_USER_STOP, false) == true) s.closeByUser("остановлено пользователем")
+                else s.close("остановлено пользователем")
             } else {
                 val h = host
                 if (h != null) h.shutdown("стоп пользователем") else finish()
@@ -892,7 +894,7 @@ class BridgeService : Service() {
     private fun onWirelessDisabled() {
         AppLog.i("WIRELESS disabled: cancelling wireless output and startup", false)
         if (session?.transportKind == TransportCaps.TCP6.kind) {
-            command(Intent(this, BridgeService::class.java).setAction(ACTION_STOP))
+            command(Intent(this, BridgeService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_USER_STOP, true))
         } else {
             cancelWirelessWaiting("беспроводное подключение выключено")
             // A warm desktop, if any, retains its existing grace period and teardown ACK.
@@ -1432,6 +1434,8 @@ class BridgeService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.headswap.desk.STOP"
+        /** Boolean: the Stop came from the user, so the head unit is told with MD_MANUAL_DISCONNECT. */
+        const val EXTRA_USER_STOP = "com.headswap.desk.extra.USER_STOP"
         const val ACTION_PHONE_SCREEN_OFF = "com.headswap.desk.PHONE_SCREEN_OFF"
         const val ACTION_PHONE_SCREEN_ON = "com.headswap.desk.PHONE_SCREEN_ON"
         const val ACTION_DESKTOP_HOME = "com.headswap.desk.DESKTOP_HOME"

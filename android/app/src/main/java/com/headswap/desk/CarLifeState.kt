@@ -39,9 +39,11 @@ object CarLifeState {
         auth = "-"
         video = "-"
         touch = "-"
+        CarTelemetry.reset()
     }
 
     fun summary(): String =
         "статус: $status\nаксессуар: $accessory\nпротокол: $protocol\nauth: $auth\nвидео: $video\nтач: $touch" +
-            (wireless?.let { "\nбеспровод: $it" } ?: "")
+            (wireless?.let { "\nбеспровод: $it" } ?: "") +
+            (CarTelemetry.summary()?.let { "\nмашина: $it" } ?: "")
 }

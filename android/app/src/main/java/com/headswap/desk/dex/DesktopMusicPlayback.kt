@@ -76,6 +76,30 @@ internal object DesktopMusicPlayback {
         }
     }
 
+    /**
+     * The head unit asked the phone to pause (CarLife PAUSE_MEDIA). Pauses only Android's selected local media
+     * session if it is playing, and drops any pending automatic resume: the request is the driver's choice.
+     */
+    fun headUnitPause() = onMain {
+        val app = context ?: return@onMain
+        if (!allowed(app)) return@onMain
+        cancelPending("head unit PAUSE_MEDIA")
+        try {
+            val manager = app.getSystemService(MediaSessionManager::class.java)
+            val selected = manager.mediaKeyEventSession ?: return@onMain
+            val target = manager.getActiveSessions(null).firstOrNull {
+                it.sessionToken == selected && it.playbackState?.state == PlaybackState.STATE_PLAYING
+            } ?: return@onMain
+            val info = target.playbackInfo
+            if (info.playbackType != MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL ||
+                info.audioAttributes.usage != AudioAttributes.USAGE_MEDIA) return@onMain
+            target.transportControls.pause()
+            AppLog.i("DESKTOP MUSIC: paused current session on head unit PAUSE_MEDIA", false)
+        } catch (error: Exception) {
+            AppLog.i("DESKTOP MUSIC: head unit pause unavailable (${error.javaClass.simpleName})", false)
+        }
+    }
+
     /** An old session cannot retire a replacement session. Physical detach may be reported later. */
     fun linkClosed(owner: Any) = onMain {
         if (!link.close(owner, SystemClock.elapsedRealtime())) return@onMain
