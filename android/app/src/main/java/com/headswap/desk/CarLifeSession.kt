@@ -152,6 +152,7 @@ class CarLifeSession(
 
     // протокол
     @Volatile private var matchSent = false
+    private val contentCrypto = CarLifeCrypto()
     private val protocolHandshake = ProtocolHandshake(cfg.screenOn, ::deviceInfo)
     private val moduleStatus = SessionModuleStatus(::sendCmd)
     private var pendingW = 0
@@ -164,7 +165,7 @@ class CarLifeSession(
     private val mediaClock = com.headswap.desk.aa.DesktopMediaClock(System.currentTimeMillis(), System.nanoTime() / 1000)
     private val desktopAv = com.headswap.desk.link.DesktopAvTimeline({ System.nanoTime() / 1000 },
         { cfg.receiverAudio?.milliseconds() ?: 0 }, transport::sendTimed)
-    private var videoInited = false
+    @Volatile private var videoInited = false
     private var source: VideoSource? = null
     @Volatile private var csd: ByteArray? = null
     @Volatile private var stubCropped = false      // заглушка в кадре AA, её SPS режется как у AA (h529)
@@ -196,7 +197,7 @@ class CarLifeSession(
     private var huInfo: String? = null
     private var huStatistic: String? = null
     private var huFeature: String? = null
-    private var encryptionNeeded: Boolean? = null
+    @Volatile private var encryptionNeeded: Boolean? = null
     private var requested = "-"
     private var chosen = "-"
 
@@ -415,6 +416,7 @@ class CarLifeSession(
         }
         source = null
         transport.close()
+        contentCrypto.reset()
         AppLog.i("сессия: закрыта")
         onClosed(reason)
     }
@@ -422,12 +424,15 @@ class CarLifeSession(
     // ---------------- чтение ----------------
 
     private fun dispatch(chan: Int, inner: ByteArray) {
+        if (closed.get()) return
         if (Ch.isCmdStyle(chan)) {
-            val m = Wire.parseCmd(inner)
-            if (m == null) {
+            val parsed = Wire.parseCmd(inner)
+            if (parsed == null) {
                 AppLog.i("RX ${Ch.name(chan)} слишком короткое inner (${inner.size} байт)")
                 return
             }
+            val m = if (!parsed.truncated) CmdMsg(parsed.type, parsed.resv, parsed.declaredLen,
+                contentCrypto.decryptIn(parsed.body), false) else parsed
             rxByType.merge(m.type, 1, Int::plus)
             val decoded = if (m.body.isEmpty()) null else ProtocolLogPolicy.protobuf(m.body, Schemas.byType[m.type])
             val note = (if (m.truncated) " [TRUNCATED declared=${m.declaredLen}]" else "") +
@@ -499,6 +504,9 @@ class CarLifeSession(
                 for (c in reply.commands) sendCmd(c.type, c.body)
                 try {
                     sched.schedule({ moduleStatus.sendList(reply.major) }, Handshake.MODULE_STATUS_DELAY_MS, TimeUnit.MILLISECONDS)
+                    sched.schedule({
+                        if (!videoInited && !carlifeStarted && encryptionNeeded != false) requestContentEncryption()
+                    }, CONTENT_ENCRYPTION_PROBE_MS, TimeUnit.MILLISECONDS)
                 } catch (_: java.util.concurrent.RejectedExecutionException) {
                     // сессия уже закрывается
                 }
@@ -609,7 +617,38 @@ class CarLifeSession(
                 AppLog.i("== HU_AUTHEN_RESULT: $ok")
                 CarLifeState.auth += " -> HU_AUTHEN_RESULT=$ok"
             }
+            Msg.HU_RSA_PUBLIC_KEY_RESPONSE -> {
+                if (!m.truncated && contentCrypto.negotiating && !contentCrypto.hasPendingKey) {
+                    val publicKey = PbReader.parse(m.body)?.let { PbReader.str(it, 1) }
+                    val request = publicKey?.let(contentCrypto::aesKeyRequest)
+                    if (request == null) {
+                        AppLog.i("CarLife: invalid content-encryption public key")
+                    } else {
+                        contentCrypto.armIncoming()
+                        sendCmd(Msg.MD_AES_KEY_SEND_REQUEST, PbWriter().string(1, request).toByteArray())
+                    }
+                }
+            }
+            Msg.HU_AES_REC_RESPONSE -> {
+                if (!m.truncated && contentCrypto.enableOutgoing { sendCmd(Msg.MD_ENCRYPT_READY, null) }) {
+                    AppLog.i("CarLife: content encryption active")
+                    if (carlifeStarted) {
+                        synchronized(videoLock) { csdPending = true }
+                        source?.requestKeyFrame()
+                        bridge.onCarlifeKeyFrameRequest()
+                    }
+                }
+            }
             Msg.VIDEO_ENCODER_INIT -> onVideoInit(m)
+            Msg.GO_TO_FOREGROUND -> {
+                if (videoInited) {
+                    onVideoStart()
+                    sendCmd(Msg.FOREGROUND, null)
+                }
+            }
+            Msg.VEHICLE_FOREGROUND -> {
+                if (videoInited && paused) onVideoStart()
+            }
             Msg.VIDEO_ENCODER_START -> onVideoStart()
             Msg.VIDEO_ENCODER_PAUSE -> {
                 paused = true
@@ -822,12 +861,15 @@ class CarLifeSession(
         AppLog.i("== HU FEATURE_CONFIG (${fc.items.size} ключей), btAudio=${fc.huBtAudioSupport} btName=${fc.huBtName} btMAC=${fc.huBtMac}")
         for ((k, v) in fc.items) AppLog.i("   feature $k = $v")
         val enc = fc.value(FEATURE_CONTENT_ENCRYPTION)
-        encryptionNeeded = enc?.let { it == 1 }
+        if (enc != null) encryptionNeeded = enc == 1
         AppLog.i("== CONTENT_ENCRYPTION=${enc ?: "нет в списке"}, CONNECT_TYPE=${fc.value("CONNECT_TYPE") ?: "нет"}")
         WLog.ev(WLog.HS, "FEATURE_CONFIG", "keys" to fc.items.size, "CONNECT_TYPE" to fc.value("CONNECT_TYPE"), "CONTENT_ENCRYPTION" to enc)
-        if (enc == 1) {
-            AppLog.i("== !!! ГУ ТРЕБУЕТ ШИФРОВАНИЕ КАНАЛА (CONTENT_ENCRYPTION=1): нужна цепочка RSA/AES (0x1006A..0x1006E), пока не реализована")
-        }
+        if (enc == 1) requestContentEncryption()
+    }
+
+    private fun requestContentEncryption() {
+        if (closed.get() || !contentCrypto.beginNegotiation()) return
+        sendCmd(Msg.MD_RSA_PUBLIC_KEY_REQUEST, null)
     }
 
     /** START: гейт AA сбрасывается, заглушка (если активна) стартует с SPS+PPS+IDR. */
@@ -954,14 +996,17 @@ class CarLifeSession(
 
     /** The existing Mazda compatibility path keeps one timestamp across all fragments. */
     private fun sendVideoData(data: ByteArray, presentationUs: Long? = null): Boolean {
+        if (waitingForContentKey()) return false
         val frame = if (cfg.desktopVideo != null && presentationUs != null)
             desktopAv.frame(presentationUs, 5 in AnnexB.nalTypes(data), effectiveEncoderFps()) ?: return false else null
         fun fragment(bytes: ByteArray, last: Boolean) {
             if (frame != null) transport.sendVideoFragment(bytes, frame, last) else send(Ch.VIDEO, bytes)
         }
-        val max = AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET
+        val packetLimit = AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET
+        // Each encrypted fragment needs room for its own AES padding.
+        val max = if (contentCrypto.active) packetLimit / 16 * 16 - 1 else packetLimit
         if (!bridge.huMazda20622111 || data.size <= max) {
-            fragment(Wire.dataInner(Msg.VIDEO_DATA, videoTime(presentationUs), data), true)
+            fragment(mediaFrame(Msg.VIDEO_DATA, videoTime(presentationUs), data), true)
             return true
         }
         if (!splitLogged) {
@@ -972,7 +1017,7 @@ class CarLifeSession(
         var off = 0
         while (off < data.size) {
             val end = minOf(off + max, data.size)
-            fragment(Wire.dataInner(Msg.VIDEO_DATA, ts, data.copyOfRange(off, end)), end == data.size)
+            fragment(mediaFrame(Msg.VIDEO_DATA, ts, data.copyOfRange(off, end)), end == data.size)
             off = end
         }
         return true
@@ -1162,17 +1207,18 @@ class CarLifeSession(
         if (payload.isNotEmpty() && transport.queueSize(channel) > MAX_AUDIO_QUEUE) return false   // звук не должен душить видео в очереди
         if (cfg.desktopVideo != null && channel == Ch.MEDIA && type != CarlifeAudio.MEDIA_DATA) desktopAv.clearAudio()
         val isData = type == CarlifeAudio.MEDIA_DATA || type == CarlifeAudio.TTS_DATA || type == CarlifeAudio.VR_DATA
+        if (isData && waitingForContentKey()) return false
         val time = if (isData) (System.currentTimeMillis() and 0xFFFFFFFFL).toInt() else 0
-        send(channel, Wire.dataInner(type, time, payload))
+        send(channel, mediaFrame(type, time, payload))
         return true
     }
 
     override fun sendAudioAt(channel: Int, type: Int, payload: ByteArray, capturedAtUs: Long): Boolean {
         if (cfg.desktopVideo == null) return sendAudio(channel, type, payload)
-        if (closed.get()) return false
+        if (closed.get() || waitingForContentKey()) return false
         val nowUs = System.nanoTime() / 1000
         val time = mediaClock.wireAudioMillis(capturedAtUs, nowUs)
-        return desktopAv.pcm(channel, Wire.dataInner(type, time, payload), capturedAtUs)
+        return desktopAv.pcm(channel, mediaFrame(type, time, payload), capturedAtUs)
     }
 
     /** h425: хвост MEDIA_DATA, ещё не записанный в USB, выбрасываем (ГУ ушло в звонок и не читает). Очередь общая: другие каналы не трогаем. */
@@ -1417,7 +1463,18 @@ class CarLifeSession(
 
     // ---------------- запись ----------------
 
-    private fun sendCmd(type: Int, body: ByteArray?) = send(Ch.CMD, Wire.cmdInner(type, body))
+    private fun sendCmd(type: Int, body: ByteArray?) =
+        send(Ch.CMD, Wire.cmdInner(type, contentCrypto.encryptOut(body)))
+
+    private fun waitingForContentKey() = encryptionNeeded == true && !contentCrypto.active
+
+    private fun mediaFrame(type: Int, time: Int, body: ByteArray): ByteArray {
+        val payload = when (type) {
+            Msg.VIDEO_DATA, CarlifeAudio.MEDIA_DATA, CarlifeAudio.TTS_DATA -> contentCrypto.encryptOut(body)
+            else -> body
+        }
+        return Wire.dataInner(type, time, payload)
+    }
 
     private fun send(chan: Int, inner: ByteArray) {
         if (closed.get()) return
@@ -1459,9 +1516,9 @@ class CarLifeSession(
             vFrames++
             vBytes += m.data.size
             if (vFrames == 1L) WLog.ev(WLog.HS, "first-video", "bytes" to m.data.size)
-            val key = AnnexB.nalTypes(m.data).contains(5)
+            val nals = if (contentCrypto.active) emptyList() else AnnexB.nalTypes(m.data)
+            val key = 5 in nals
             if (key) vKeys++
-            val nals = AnnexB.nalTypes(m.data)
             if (vFrames <= 5 || key) {
                 AppLog.msg("TX", chan, inner.size, m.type, m.declaredLen, "nal=$nals", inner, ui = vFrames <= 5)
             }
@@ -1746,6 +1803,7 @@ class CarLifeSession(
         @Volatile @JvmStatic var PAUSE_KEEPALIVE_ENABLED = true
 
         private const val FEATURE_CONTENT_ENCRYPTION = "CONTENT_ENCRYPTION"
+        private const val CONTENT_ENCRYPTION_PROBE_MS = 2500L
 
         /** moduleID подписки CARLIFE_DATA_SUBSCRIBE на навигацию (CarlifeDataSubscribe: 0 навигация, 2 музыка). */
         private const val SUB_NAVI = 0
