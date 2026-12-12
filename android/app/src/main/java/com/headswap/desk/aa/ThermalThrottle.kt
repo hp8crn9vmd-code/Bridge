@@ -14,6 +14,9 @@ interface ThermalSource {
     /** CPU time of each of the app's processes, for session metrics (roadmap 2.5); empty = unknown. */
     fun processCpu(): List<com.headswap.desk.diag.ProcessCpu> = emptyList()
 
+    /** CPU ms of each thread of this process (tid -> name, ms), to find what uses the CPU (roadmap 2.5). */
+    fun threadCpu(): Map<Int, Pair<String, Long>> = emptyMap()
+
     object NONE : ThermalSource {
         override fun status() = 0
         override fun headroom() = Float.NaN
