@@ -29,6 +29,6 @@ internal object ReleaseFeed {
         instanceFollowRedirects = false
         connectTimeout = 15_000
         readTimeout = 30_000
-        setRequestProperty("User-Agent", "HeadSwap-Desktop/${BuildConfig.VERSION_NAME}")
+        setRequestProperty("User-Agent", "Bridge/${BuildConfig.VERSION_NAME}")
     }
 }
