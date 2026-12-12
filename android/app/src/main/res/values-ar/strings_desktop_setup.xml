@@ -174,7 +174,7 @@
     <string name="dex_closing_of_the_extra_network">لم يتأكد إغلاق تصحيح الأخطاء الشبكي الإضافي. </string>
     <string name="dex_stop_the_connection_first_then">أوقف الاتصال أولًا. بعدها يمكنك إصلاح الإعداد بتأكيد منفصل.</string>
     <string name="dex_resolution">الدقة: %1$s ▾</string>
-    <string name="dex_video_bitrate_mbps">معدل بت الفيديو: %1$s ميغابت/ث ▾</string>
+    <string name="dex_video_bitrate_mbps">معدل بت الفيديو: %1$d ميغابت/ث ▾</string>
     <string name="dex_in_dex_fallback_adb_mode">في وضع DeX الاحتياطي عبر ADB لا يتوفر معدل الإطارات التلقائي ولا معدل البت المختار. استخدم Shizuku لهذه الإعدادات في DeX.</string>
     <string name="dex_stop_the_connection_to_change_2">أوقف الاتصال لتغيير إعدادات الصورة.</string>
     <string name="dex_dex_over_adb_uses_1280">يستخدم DeX عبر ADB الدقة 1280 × 720. يُطبَّق DPI المختار من الاتصال القادم.</string>

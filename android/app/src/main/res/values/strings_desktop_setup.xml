@@ -175,7 +175,7 @@
     <string name="dex_closing_of_the_extra_network">Closing of the extra network debugging was not confirmed. </string>
     <string name="dex_stop_the_connection_first_then">Stop the connection first. Then you can fix the setup with separate confirmation.</string>
     <string name="dex_resolution">Resolution: %1$s ▾</string>
-    <string name="dex_video_bitrate_mbps">Video bitrate: %1$s Mbps ▾</string>
+    <string name="dex_video_bitrate_mbps">Video bitrate: %1$d Mbps ▾</string>
     <string name="dex_in_dex_fallback_adb_mode">In DeX fallback ADB mode, automatic FPS and the selected bitrate are unavailable. Use Shizuku for these settings in DeX.</string>
     <string name="dex_stop_the_connection_to_change_2">Stop the connection to change picture settings.</string>
     <string name="dex_dex_over_adb_uses_1280">DeX over ADB uses 1280 × 720. The selected DPI applies from the next connection.</string>
