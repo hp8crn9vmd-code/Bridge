@@ -92,9 +92,9 @@ internal class DesktopSetupViews(private val context: Context) {
         row.addView(control, LinearLayout.LayoutParams(0, -2, 1f))
         val info = button(row, "ⓘ") {
             AlertDialog.Builder(context).setTitle(title).setMessage(message())
-                .setPositiveButton("Понятно", null).show()
+                .setPositiveButton("Got it", null).show()
         }.apply {
-            contentDescription = "Справка: $title"
+            contentDescription = "Help: $title"
             tooltipText = title
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             background = RippleDrawable(ColorStateList.valueOf(Color.argb(45, 255, 255, 255)), null, null)
@@ -155,7 +155,7 @@ internal class DesktopSetupViews(private val context: Context) {
             mark.text = when (granted) { true -> "✓"; false -> "✕"; null -> "?" }
             mark.setTextColor(when (granted) { true -> Color.rgb(106, 230, 157); false -> Color.rgb(255, 119, 119); null -> Color.LTGRAY })
             row.updateSummary(detail)
-            view.stateDescription = (when (granted) { true -> "Доступ есть. "; false -> "Нет доступа. "; null -> "Проверьте в Android. " }) + detail
+            view.stateDescription = (when (granted) { true -> "Granted. "; false -> "Not granted. "; null -> "Check in Android. " }) + detail
         }
     }
 

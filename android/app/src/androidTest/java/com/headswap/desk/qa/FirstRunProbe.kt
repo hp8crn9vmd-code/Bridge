@@ -59,7 +59,7 @@ internal object FirstRunProbe {
             check(prefs.desktopMode == DesktopModePolicy.DRIVEDECK)
             check(prefs.initialSetupInProgress && !prefs.initialSetupAutoPending && !prefs.initialSetupCompleted)
             onUi(test) {
-                check(wizard.window.decorView.hasText("1. Компоненты"))
+                check(wizard.window.decorView.hasText("1. Components"))
                 check(wizard.window.decorView.hasText("Рабочий стол: DriveDeck"))
             }
             result.putString("firstLaunch", "MainActivity automatically opens Components; clean default is DriveDeck")
@@ -72,13 +72,13 @@ internal object FirstRunProbe {
             val componentPage = opened(componentMonitor)
             onUi(test) {
                 val root = componentPage.window.decorView
-                check(root.hasText("Разрешения DriveDeck"))
+                check(root.hasText("DriveDeck permissions"))
                 if (component.availability == DriveDeckPermissions.Availability.READY) {
-                    check(root.hasText("Приблизительное местоположение") && root.hasText("Контакты"))
-                    val row = root.nodes().first { it.contentDescription == "Доступ DriveDeck к музыкальным данным" }
+                    check(root.hasText("Approximate location") && root.hasText("Contacts"))
+                    val row = root.nodes().first { it.contentDescription == "DriveDeck access to music data" }
                     check(row.stateDescription.toString().startsWith(if (component.musicAccess == true) "Доступ есть." else "Нет доступа."))
-                } else check(root.button("Установить компоненты").isShown)
-                root.button("Назад").performClick()
+                } else check(root.button("Install components").isShown)
+                root.button("Back").performClick()
             }
             awaitWindow(test, wizard.window.decorView)
             check(Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") == listenersBefore) {
@@ -91,39 +91,39 @@ internal object FirstRunProbe {
             val activationMonitor = monitor(DesktopWizardActivationActivity::class.java)
             // Choose the built-in profile through the real picker so this probe works without a DD APK.
             onUi(test) {
-                wizard.window.decorView.button("Выбрать рабочий стол").performClick()
+                wizard.window.decorView.button("Choose desktop").performClick()
                 val list = android.view.inspector.WindowInspector.getGlobalWindowViews()
                     .flatMap { it.nodes().toList() }.filterIsInstance<ListView>().last()
                 val index = (0 until list.count).first { list.getItemAtPosition(it).toString() == "Android Desktop" }
                 list.performItemClick(null, index, list.getItemIdAtPosition(index))
                 check(prefs.desktopMode == DesktopModePolicy.ANDROID_DESKTOP)
-                check(wizard.window.decorView.button("Далее").isEnabled)
-                wizard.window.decorView.button("Далее").performClick()
+                check(wizard.window.decorView.button("Next").isEnabled)
+                wizard.window.decorView.button("Next").performClick()
                 val page = wizard.window.decorView
-                check(page.hasText("Разрешения Bridge") && page.hasText("Разрешения DriveDesk"))
-                check(page.hasText("Отладка по USB") && page.hasText("Беспроводная отладка (Wi-Fi)"))
-                check(!page.hasText("Доступ к рабочему столу") && !page.hasText("Открыть активацию"))
+                check(page.hasText("Bridge permissions") && page.hasText("DriveDeck permissions"))
+                check(page.hasText("USB debugging") && page.hasText("Wireless debugging (Wi-Fi)"))
+                check(!page.hasText("Desktop access") && !page.hasText("Open activation"))
                 if (component.availability == DriveDeckPermissions.Availability.READY) {
-                    for (name in listOf("Доступ DriveDeck к музыкальным данным", "Контакты", "Точное местоположение",
-                        "Приблизительное местоположение", "Состояние телефона", "Поиск устройств Bluetooth"))
+                    for (name in listOf("DriveDeck access to music data", "Contacts", "Precise location",
+                        "Approximate location", "Phone state", "Find Bluetooth devices"))
                         check(page.hasText(name)) { name }
                 }
-                page.button("Далее").performClick()
+                page.button("Next").performClick()
             }
             var activation = opened(activationMonitor)
             val backMonitor = monitor(DesktopOnboardingActivity::class.java)
             onUi(test) {
                 val page = activation.window.decorView
-                check(page.hasText("Первоначальная настройка · 3 из 3") && page.hasText("Активация"))
-                check(!page.button("Завершить настройку").isEnabled)
-                check(!page.hasText("Завершить доступ и закрыть Bridge"))
-                check(page.button("Активировать").isShown)
-                page.button("Назад").performClick()
+                check(page.hasText("Initial setup · 3 of 3") && page.hasText("Activation"))
+                check(!page.button("Finish setup").isEnabled)
+                check(!page.hasText("End access and close Bridge"))
+                check(page.button("Activate").isShown)
+                page.button("Back").performClick()
             }
             wizard = opened(backMonitor)
             check(prefs.initialSetupStep == 1 && !prefs.initialSetupCompleted)
             val again = monitor(DesktopWizardActivationActivity::class.java)
-            onUi(test) { wizard.window.decorView.button("Далее").performClick() }
+            onUi(test) { wizard.window.decorView.button("Next").performClick() }
             activation = opened(again)
             check(prefs.initialSetupStep == 2 && prefs.initialSetupReviewed && prefs.initialSetupInProgress)
             result.putString("flow", "Inline package permissions, both debugging settings, activation methods and finish on step 3; Back returns to step 2")
@@ -133,8 +133,8 @@ internal object FirstRunProbe {
             onUi(test) { main.startActivity(Intent(context, DesktopOnboardingActivity::class.java)) }
             activation = opened(resumed)
             onUi(test) {
-                check(!activation.window.decorView.button("Завершить настройку").isEnabled)
-                activation.window.decorView.button("Закрыть настройку").performClick()
+                check(!activation.window.decorView.button("Finish setup").isEnabled)
+                activation.window.decorView.button("Close setup").performClick()
             }
             check(!prefs.initialSetupInProgress && !prefs.initialSetupCompleted)
             result.putString("resume", "Activation step survives Activity replacement; explicit close does not claim completion")

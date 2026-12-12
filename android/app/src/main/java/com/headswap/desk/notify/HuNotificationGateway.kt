@@ -55,7 +55,7 @@ internal object HuNotificationGateway {
         return main.post {
             if (EmbeddedSessionRegistry.isCurrentParent(parentId, proof)) {
                 if (HuNotificationLaunch.open(context, parentId, key, packageName)) shade?.collapse()
-                else android.widget.Toast.makeText(context, "Уведомление недоступно. Проверьте блокировку телефона или откройте приложение из меню.", android.widget.Toast.LENGTH_SHORT).show()
+                else android.widget.Toast.makeText(context, "The notification is unavailable. Check the phone lock or open the app from the menu.", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }

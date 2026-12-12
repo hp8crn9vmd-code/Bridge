@@ -29,5 +29,5 @@ internal interface DesktopRuntimeAccess {
     fun internalPanelToken(): IBinder = unsupported()
     fun setPanelPower(token: IBinder, on: Boolean): Unit = unsupported()
 
-    private fun unsupported(): Nothing = throw UnsupportedOperationException("Операция недоступна для выбранной службы рабочего стола")
+    private fun unsupported(): Nothing = throw UnsupportedOperationException("The operation is not available for the selected desktop service")
 }

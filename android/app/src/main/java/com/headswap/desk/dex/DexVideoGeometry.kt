@@ -11,7 +11,7 @@ internal class DexVideoGeometry {
 
     fun acceptSession(width: Int, height: Int) {
         if (width != WIDTH || height != HEIGHT) {
-            throw IOException("DeX передаёт ${width}×${height}; требуется нативный экран ${WIDTH}×${HEIGHT}")
+            throw IOException("DeX is sending ${width}×${height}; a native ${WIDTH}×${HEIGHT} display is required")
         }
         sessionSeen = true
         spsVerified = false
@@ -19,15 +19,15 @@ internal class DexVideoGeometry {
 
     /** PPS-only config packets are allowed, but no frame is accepted before a valid SPS. */
     fun acceptConfig(annexB: ByteArray): List<SpsCrop.Info> {
-        if (!sessionSeen) throw IOException("scrcpy: конфигурация до описания экрана")
+        if (!sessionSeen) throw IOException("scrcpy: configuration arrived before the display description")
         val infos = try {
             IdrSplicer.nals(annexB).filter { it[0].toInt() and 0x1f == 7 }.map(SpsCrop::parse)
         } catch (e: Exception) {
-            throw IOException("Не удалось проверить размер H.264 DeX: повреждён SPS", e)
+            throw IOException("Could not verify the DeX H.264 size: the SPS is corrupted", e)
         }
         for (info in infos) {
             if (info.visibleW != WIDTH || info.visibleH != HEIGHT) {
-                throw IOException("H.264 DeX содержит ${info.visibleW}×${info.visibleH}; требуется ${WIDTH}×${HEIGHT}")
+                throw IOException("DeX H.264 contains ${info.visibleW}×${info.visibleH}; ${WIDTH}×${HEIGHT} is required")
             }
         }
         if (infos.isNotEmpty()) spsVerified = true
@@ -37,7 +37,7 @@ internal class DexVideoGeometry {
     /** Some encoders put their first SPS in the IDR. Parse only until geometry is verified. */
     fun beforeFrame(annexB: ByteArray): List<SpsCrop.Info> {
         val infos = if (!spsVerified) acceptConfig(annexB) else emptyList()
-        if (!spsVerified) throw IOException("Первый кадр DeX пришёл без SPS: размер изображения не подтверждён")
+        if (!spsVerified) throw IOException("The first DeX frame arrived without SPS: the picture size is not confirmed")
         return infos
     }
 

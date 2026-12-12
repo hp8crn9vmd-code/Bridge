@@ -8,7 +8,7 @@ import org.junit.Test
 class HomeLogicTest {
     private fun inp(
         running: Boolean = false,
-        status: String = "не запущено",
+        status: String = "not running",
         protocol: Boolean = false,
         serverRunning: Boolean? = null,
         ended: Boolean = false,
@@ -107,7 +107,7 @@ class HomeLogicTest {
 
     @Test
     fun shortRefusalIsConnectingWhenProbeSaysRunning() {
-        val status = "мост: жду сервер ГУ AA"
+        val status = "bridge: waiting for the AA head unit server"
         val up = HomeLogic.compute(inp(running = true, status = status, protocol = true, serverRunning = true))
         assertEquals(Phase.WAITING, up.phase)
         assertEquals(UiText.res(R.string.home_title_connecting), up.title)
@@ -119,7 +119,7 @@ class HomeLogicTest {
 
     @Test
     fun freshRefusalOnWorkedServerIsStartServerImmediately() {
-        val status = "мост: жду сервер ГУ AA"
+        val status = "bridge: waiting for the AA head unit server"
         // свежий старт моста: отказ не в окне после закрытия своей сессии - сервер не запущен, ждать нечего
         val fresh = HomeLogic.compute(inp(running = true, status = status, protocol = true, worked = true, refusedFresh = true, refusedMs = 500))
         assertEquals(Phase.OFF, fresh.phase)
@@ -140,12 +140,12 @@ class HomeLogicTest {
 
     @Test
     fun connectedFromBridgeStatus() {
-        val s = HomeLogic.compute(inp(running = true, status = "мост: AA -> CarLife (перекодирование)"))
+        val s = HomeLogic.compute(inp(running = true, status = "bridge: AA -> CarLife (transcoding)"))
         assertEquals(Phase.CONNECTED, s.phase)
         assertNull(s.outline)
         assertEquals(UiText.raw("USB"), s.stages[4].second.second)
         assertEquals(UiText.res(R.string.notif_video_usb), s.notifText)
-        val noAudio = HomeLogic.compute(inp(running = true, status = "мост: AA -> CarLife", usbAudio = false))
+        val noAudio = HomeLogic.compute(inp(running = true, status = "bridge: AA -> CarLife", usbAudio = false))
         assertEquals(StageState.PEND, noAudio.stages[4].second.first)
         assertEquals(UiText.res(R.string.notif_video), noAudio.notifText)
         assertEquals(HeroIcon.CAR_USB, s.icon)
@@ -153,21 +153,21 @@ class HomeLogicTest {
 
     @Test
     fun connectedOverWifiShowsWifi() {
-        val s = HomeLogic.compute(inp(running = true, status = "мост: AA -> CarLife (перекодирование)", wireless = true))
+        val s = HomeLogic.compute(inp(running = true, status = "bridge: AA -> CarLife (transcoding)", wireless = true))
         assertEquals(Phase.CONNECTED, s.phase)
         assertEquals(HeroIcon.CAR_WIFI, s.icon)
         assertEquals(UiText.res(R.string.home_sub_ok_wifi), s.sub)
         assertEquals(UiText.raw("CarLife 2.0 · Wi-Fi"), s.stages[1].second.second)
         assertEquals(UiText.raw("Wi-Fi"), s.stages[4].second.second)
         assertEquals(UiText.res(R.string.notif_video_wifi), s.notifText)
-        val noAudio = HomeLogic.compute(inp(running = true, status = "мост: AA -> CarLife", usbAudio = false, wireless = true))
+        val noAudio = HomeLogic.compute(inp(running = true, status = "bridge: AA -> CarLife", usbAudio = false, wireless = true))
         assertEquals(StageState.PEND, noAudio.stages[4].second.first)
         assertEquals(UiText.res(R.string.notif_video), noAudio.notifText)
     }
 
     @Test
     fun reconnectingShowsCountdown() {
-        val s = HomeLogic.compute(inp(running = true, status = "мост: USB потерян, AA жива 8 с", graceLeft = 5))
+        val s = HomeLogic.compute(inp(running = true, status = "bridge: USB lost, AA alive for 8 s", graceLeft = 5))
         assertEquals(Phase.RECONNECTING, s.phase)
         assertEquals(5, s.graceLeftS)
         assertEquals(UiText.res(R.string.notif_reconnecting, 5), s.notifText)
@@ -197,7 +197,7 @@ class HomeLogicTest {
 
     @Test
     fun serverDownWhenRefusedLongerThanFifteenSeconds() {
-        val status = "мост: жду сервер ГУ AA"
+        val status = "bridge: waiting for the AA head unit server"
         val s = HomeLogic.compute(inp(running = true, status = status, protocol = true, refusedMs = HomeLogic.REFUSED_DOWN_MS, worked = true))
         assertEquals(Phase.ERROR, s.phase)
         assertEquals(Tone.ERR, s.tone)
@@ -217,7 +217,7 @@ class HomeLogicTest {
 
     @Test
     fun serverDownWhenTwoAttemptsInARowHangWithoutVersionResponse() {
-        val status = "мост: AA отключился"
+        val status = "bridge: AA disconnected"
         val s = HomeLogic.compute(inp(running = true, status = status, protocol = true, hangs = HomeLogic.HANGS_DOWN, worked = true))
         assertEquals(Phase.ERROR, s.phase)
         assertEquals(UiText.res(R.string.home_title_server_down), s.title)
@@ -231,11 +231,11 @@ class HomeLogicTest {
     @Test
     fun serverDownNeedsEvidenceThatItWasUp() {
         // новичок: сервер ни разу не работал, длинный отказ и зависания не дают красного - прежнее «Запустите сервер ГУ»
-        val fresh = HomeLogic.compute(inp(running = true, status = "мост: жду сервер ГУ AA", refusedMs = 60_000))
+        val fresh = HomeLogic.compute(inp(running = true, status = "bridge: waiting for the AA head unit server", refusedMs = 60_000))
         assertEquals(Phase.OFF, fresh.phase)
         assertEquals(UiText.res(R.string.home_title_off), fresh.title)
         assertEquals(true, fresh.showChain)
-        assertEquals(Phase.WAITING, HomeLogic.compute(inp(running = true, status = "мост: AA отключился", hangs = 5)).phase)
+        assertEquals(Phase.WAITING, HomeLogic.compute(inp(running = true, status = "bridge: AA disconnected", hangs = 5)).phase)
     }
 
     @Test
@@ -243,16 +243,16 @@ class HomeLogicTest {
         // моста нет (кабеля нет): прошлые отказы ничего не значат
         assertEquals(Phase.OFF, HomeLogic.compute(inp(serverRunning = false, refusedMs = 60_000, hangs = 3, worked = true)).phase)
         // сессия идёт: обычное «Всё работает», даже если счётчики ещё не обнулились
-        val connected = HomeLogic.compute(inp(running = true, status = "мост: AA -> CarLife", refusedMs = 60_000, hangs = 3, worked = true))
+        val connected = HomeLogic.compute(inp(running = true, status = "bridge: AA -> CarLife", refusedMs = 60_000, hangs = 3, worked = true))
         assertEquals(Phase.CONNECTED, connected.phase)
         // обрыв USB: grace держит сессию, отказов нет
-        val grace = HomeLogic.compute(inp(running = true, status = "мост: USB потерян, AA жива 8 с", refusedMs = 60_000, worked = true))
+        val grace = HomeLogic.compute(inp(running = true, status = "bridge: USB lost, AA alive for 8 s", refusedMs = 60_000, worked = true))
         assertEquals(Phase.RECONNECTING, grace.phase)
     }
 
     @Test
     fun cableButServerRefusesIsOff() {
-        val s = HomeLogic.compute(inp(running = true, status = "мост: жду сервер ГУ AA", protocol = true))
+        val s = HomeLogic.compute(inp(running = true, status = "bridge: waiting for the AA head unit server", protocol = true))
         assertEquals(Phase.OFF, s.phase)
         assertEquals(Tone.PRI, s.tone)
         assertEquals(true, s.showChain)

@@ -2,8 +2,8 @@ package com.headswap.desk.dex
 
 /** Missing desktop ownership is distinct from losing the application's adopted permissions. */
 internal object VdmRecoveryPolicy {
-    const val OFFLINE_MESSAGE = "Права HeadSwap сохранены, но служба отладки недоступна. " +
-        "Включите беспроводную отладку и повторите подключение к CarLife. Заново выдавать права не нужно."
+    const val OFFLINE_MESSAGE = "Bridge permissions are kept, but the debugging service is unavailable. " +
+        "Turn on wireless debugging and connect to CarLife again. There is no need to grant permissions again."
 
     // This only suppresses discovery, never the cached loopback attempt. A missing/filtered
     // property is not proof of a disabled listener, and a local listener may outlast a network change.

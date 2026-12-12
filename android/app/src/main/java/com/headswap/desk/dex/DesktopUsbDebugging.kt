@@ -11,9 +11,9 @@ import com.headswap.desk.link.car.WirelessPrefs
 
 /** Observes settings only. Enabling debugging always remains an explicit action in Android Settings. */
 internal object DesktopUsbDebugging {
-    const val INSTRUCTION = "В параметрах разработчика включите «Отладку по USB» и оставьте её включённой. " +
-        "Она нужна для восстановления рабочего стола при подключении кабеля. «Беспроводная отладка» — отдельная настройка для активации по Wi-Fi."
-    const val MISSING = "Выключена «Отладка по USB». $INSTRUCTION Сопряжение и уже выданные права сохранены; удалять приложение и вводить новый код не нужно."
+    const val INSTRUCTION = "In Developer options, turn on “USB debugging” and leave it on. " +
+        "It is needed to recover the desktop when the cable is connected. “Wireless debugging” is a separate setting for Wi-Fi activation."
+    const val MISSING = "“USB debugging” is off. $INSTRUCTION Pairing and granted permissions are kept; there is no need to uninstall the app or enter a new code."
 
     @Volatile private var confirmation: DesktopUsbDebuggingPolicy.Confirmation? = null
 

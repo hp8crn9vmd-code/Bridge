@@ -94,14 +94,14 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                 // A callback already queued by Shizuku may arrive after removal. Repeat
                 // removal for this unique tag rather than leaving its new process alive.
                 if (stopping.get()) unbind()
-            } catch (e: Exception) { fail("Не удалось открыть службу Shizuku: ${e.message}") }
+            } catch (e: Exception) { fail("Could not open the Shizuku service: ${e.message}") }
             finally { connected.countDown() }
         }
         override fun onServiceDisconnected(name: ComponentName) {
             // A disconnect callback is not proof that the producer process died.
             fail(helperUnavailableMessage(), Failure.HELPER_UNAVAILABLE)
         }
-        override fun onNullBinding(name: ComponentName) { connected.countDown(); fail("Shizuku не запустил службу рабочего стола") }
+        override fun onNullBinding(name: ComponentName) { connected.countDown(); fail("Shizuku did not start the desktop service") }
     }
 
     override fun start() {
@@ -116,15 +116,15 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                 core.onAaConnecting()
                 core.peer = this
                 core.enableDesktopSurface(this)
-                status("Запускаю рабочий стол через Shizuku…")
-            } catch (e: Exception) { fail(e.message ?: "Не удалось подготовить рабочий стол"); return }
+                status("Starting the desktop through Shizuku…")
+            } catch (e: Exception) { fail(e.message ?: "Could not prepare the desktop"); return }
         }
         main.post {
             if (!stopping.get()) try {
-                check(DexPrivilegeAccess.isReady(context)) { "Откройте Shizuku, запустите службу и разрешите HeadSwap доступ" }
+                check(DexPrivilegeAccess.isReady(context)) { "Open Shizuku, start the service and allow Bridge access" }
                 bindRequested = true
                 Shizuku.bindUserService(args, connection)
-            } catch (e: Exception) { connected.countDown(); fail(e.message ?: "Shizuku недоступен") }
+            } catch (e: Exception) { connected.countDown(); fail(e.message ?: "Shizuku is unavailable") }
         }
         try { watchdog.scheduleWithFixedDelay({
             if (!stopping.get()) try {
@@ -132,9 +132,9 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                 core.desktopVideoError?.let { fail(it) }
                 if (generationStartedAt != 0L && !firstFrame &&
                     System.nanoTime() - generationStartedAt > TimeUnit.SECONDS.toNanos(30)) {
-                    fail("Рабочий стол не передал первый кадр за 30 секунд")
+                    fail("The desktop did not send its first frame within 30 seconds")
                 }
-            } catch (e: Exception) { fail(e.message ?: "Ошибка рабочего стола") }
+            } catch (e: Exception) { fail(e.message ?: "Desktop error") }
         }, 500, 500, TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) {
             // stop() raced with scheduling; its cleanup already owns the lifecycle.
         }
@@ -146,9 +146,9 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
         firstFrame = false
         generationStartedAt = System.nanoTime()
         try {
-            check(connected.await(12, TimeUnit.SECONDS)) { "Shizuku не ответил за 12 секунд" }
-            check(!stopping.get()) { "Подключение остановлено" }
-            val remote = checkNotNull(service) { "Служба Shizuku недоступна" }
+            check(connected.await(12, TimeUnit.SECONDS)) { "Shizuku did not respond within 12 seconds" }
+            check(!stopping.get()) { "Connection stopped" }
+            val remote = checkNotNull(service) { "The Shizuku service is unavailable" }
             val prefs = DexPrefs(context)
             val compactMapSymbols = prefs.compactMapSymbols
             val correctionPackages = prefs.dpiCorrectionPackages
@@ -160,17 +160,17 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                         ComponentName(DesktopModePolicy.DRIVEDECK_PACKAGE, DesktopModePolicy.DRIVEDECK_HOME_CLASS),
                         0)
                 } catch (_: PackageManager.NameNotFoundException) {
-                    error("Установите адаптированный DriveDeck для HeadSwap и подключитесь снова")
+                    error("Install the adapted DriveDeck for HeadSwap and connect again")
                 }
                 check(activity.exported && activity.enabled && activity.applicationInfo.enabled) {
-                    "Адаптированный DriveDeck отключён или недоступен"
+                    "The adapted DriveDeck is disabled or unavailable"
                 }
             }
             val id = bounded(25) {
-                check(remote.protocolVersion() == DexUserServicePolicy.PROTOCOL_VERSION) { "Версия службы Shizuku не совпадает с приложением. Остановите подключение и перезапустите службу Shizuku." }
+                check(remote.protocolVersion() == DexUserServicePolicy.PROTOCOL_VERSION) { "The Shizuku service version does not match the app. Stop the connection and restart the Shizuku service." }
                 remote.startDesktopSized(input.surface, lifetime, input.width, input.height, density, desktopMode)
             }
-            check(id > 0) { "Не удалось создать отдельный экран" }
+            check(id > 0) { "Could not create a separate display" }
             displayId = id
             DexState.independentPhoneLock = context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(id)?.let(DesktopDisplayIsolation::confirmedIndependence)
@@ -180,16 +180,16 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                 return
             }
             synchronized(stateLock) {
-                check(!stopping.get() && retiringGeneration != generation) { "Сеанс завершён" }
+                check(!stopping.get() && retiringGeneration != generation) { "Session ended" }
                 DexState.displayId = id
                 EmbeddedSessionRegistry.activate(this, remote, id, this.input, desktopMode, density, compactMapSymbols,
                     correctionPackages, shizuku = true)
             }
-            status("Рабочий стол ${input.width}×${input.height} готов, ожидаю видео…")
+            status("Desktop ${input.width}×${input.height} ready, waiting for video…")
             AppLog.i("DESKTOP mode=$desktopMode Shizuku display=$id generation=$generation native=${input.width}x${input.height} density=$density preview=false singleEncode=true", false)
         } catch (e: Exception) {
             if (!stopping.get()) {
-                val reason = e.cause?.message ?: e.message ?: "Ошибка создания экрана"
+                val reason = e.cause?.message ?: e.message ?: "Display creation error"
                 core.desktopSurfaceFailed(generation, reason)
                 fail(reason, failureKind(e))
             }
@@ -223,7 +223,7 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                 val confirmedDead = try { serviceDied.await(6, TimeUnit.SECONDS) || !binder.isBinderAlive }
                     catch (_: InterruptedException) { Thread.currentThread().interrupt(); !binder.isBinderAlive }
                 if (!confirmedDead) {
-                    val message = "Shizuku не подтвердил закрытие экрана. Остановите Shizuku, затем подключитесь снова"
+                    val message = "Shizuku did not confirm closing the display. Stop Shizuku, then connect again"
                     failure = message
                     DexState.error = message
                     fail(message)
@@ -237,7 +237,7 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
         this.generation = 0
         retiringGeneration = 0
         displayId = -1
-        if (!stopping.get()) status("Ожидаю повторного подключения USB CarLife…")
+        if (!stopping.get()) status("Waiting for USB CarLife to reconnect…")
     }
 
     override fun onFirstFrame(generation: Long) {
@@ -354,7 +354,7 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
             binderCalls.execute {
                 try {
                     if (!synchronized(stateLock) { canControlPhonePanel(token) }) return@execute
-                    checkNotNull(service) { "Служба Shizuku недоступна" }.setPhoneScreenOff(off)
+                    checkNotNull(service) { "The Shizuku service is unavailable" }.setPhoneScreenOff(off)
                     synchronized(stateLock) {
                         if (canControlPhonePanel(token)) {
                             DexState.phoneScreenOff = off
@@ -365,7 +365,7 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                     synchronized(stateLock) {
                         if (canControlPhonePanel(token)) {
                             val detail = e.cause?.message ?: e.message ?: e.javaClass.simpleName
-                            DexState.phoneScreenError = "Не удалось изменить состояние экрана телефона: $detail"
+                            DexState.phoneScreenError = "Could not change the phone screen state: $detail"
                             AppLog.i("DEX phone panel failed off=$off generation=$token type=${e.javaClass.simpleName}", false)
                         }
                     }
@@ -424,12 +424,12 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                     // An already dequeued input can overlap normal USB-detach cleanup.
                     // Its retired display is gone; this must not end a reconnectable session.
                     if (!stopping.get() && generation == token && retiringGeneration != token && firstFrame) {
-                        fail("Не удалось передать управление рабочему столу: ${e.message}", failureKind(e))
+                        fail("Could not pass input to the desktop: ${e.message}", failureKind(e))
                     }
                 }
             }
         } } catch (_: java.util.concurrent.RejectedExecutionException) {
-            if (!stopping.get()) fail("Очередь управления переполнена. Подключитесь снова")
+            if (!stopping.get()) fail("The input queue is full. Connect again")
         }
     }
 
@@ -439,8 +439,8 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
     }
 
     private fun helperUnavailableMessage(): String =
-        if (DexPrivilegeAccess.isReady(context)) "Служба рабочего стола завершилась; Shizuku доступен"
-        else "Сервер Shizuku недоступен. Запустите Shizuku и подключитесь снова"
+        if (DexPrivilegeAccess.isReady(context)) "The desktop service ended; Shizuku is available"
+        else "The Shizuku server is unavailable. Start Shizuku and connect again"
 
     private fun failureKind(error: Throwable): Failure =
         if (error is DeadObjectException || error.cause is DeadObjectException) Failure.HELPER_UNAVAILABLE else Failure.OTHER
@@ -478,7 +478,7 @@ class ShizukuDexConnector(context: Context, private val core: AaBridgeCore,
                 DexState.displayId = -1
                 DexState.independentPhoneLock = null
                 DexState.error = failure
-                status(failure?.let { "DeX: $it" } ?: "DeX остановлен")
+                status(failure?.let { "DeX: $it" } ?: "DeX stopped")
                 finished.countDown()
             }
         }

@@ -40,7 +40,7 @@ object VdmHostLink {
         runCatching { previous?.shutdown() }
     }
     @JvmStatic fun requestLaunch(): VdmHostRendezvous? = synchronized(lock) {
-        check(activationToken != null) { "Активируйте доступ HeadSwap" }
+        check(activationToken != null) { "Activate Bridge access" }
         clearDeadHostLocked()
         if (host?.asBinder()?.isBinderAlive == true) return@synchronized null
         val now = SystemClock.elapsedRealtime()
@@ -117,7 +117,7 @@ object VdmHostLink {
                     // Retire this host's proof before any successor can obtain a new ticket.
                     IndependentRecoveryAccess.invalidateLiveVerification()
                     host = null; session = null; currentHostPid = -1
-                    lastError = "Связь с независимым экраном прервалась"; lock.notifyAll()
+                    lastError = "The connection to the independent display was lost"; lock.notifyAll()
                     activationToken != null
                 } else null
             }

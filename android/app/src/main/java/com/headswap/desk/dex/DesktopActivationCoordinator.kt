@@ -80,9 +80,9 @@ internal object DesktopActivationCoordinator {
                         DesktopReadinessPolicy.Step.READY -> return Result.READY
                         DesktopReadinessPolicy.Step.USB_DEBUGGING_REQUIRED -> throw DexAccessException(
                             DexAccessStage.PROBE_SHELL, DexAccessReason.USB_DEBUGGING_DISABLED)
-                        DesktopReadinessPolicy.Step.USER_ACTIVATION_REQUIRED -> throw DesktopPreparationException("Активируйте HeadSwap на телефоне.")
+                        DesktopReadinessPolicy.Step.USER_ACTIVATION_REQUIRED -> throw DesktopPreparationException("Activate Bridge on the phone.")
                         DesktopReadinessPolicy.Step.RECONFIGURATION_REQUIRED -> throw DesktopPreparationException(
-                            "Изменены разрешения для звука или дисплея. Завершите текущий доступ HeadSwap и активируйте приложение снова.")
+                            "Sound or display permissions have changed. End the current Bridge access and activate the app again.")
                         DesktopReadinessPolicy.Step.RECOVER_HOST -> {
                             if (!DexPrefs(context).hasPaired) throw PairingRequired()
                             stage(Stage.RECOVERING_DESKTOP)
@@ -90,7 +90,7 @@ internal object DesktopActivationCoordinator {
                                 recovery = repair
                                 if (!repair.ensureReady()) {
                                     repair.failureReason?.let { throw DexAccessException(DexAccessStage.CONNECT, it) }
-                                    throw DesktopPreparationException(repair.failure ?: "Не удалось подготовить рабочий стол. Включите Wi-Fi и повторите активацию.")
+                                    throw DesktopPreparationException(repair.failure ?: "Could not prepare the desktop. Turn on Wi-Fi and activate again.")
                                 }
                             }
                             recovery = null
@@ -119,7 +119,7 @@ internal object DesktopActivationCoordinator {
                             checkActive()
                             if (next() != DesktopReadinessPolicy.Step.ACQUIRE_GRANTS) return@repeat
                             check(DexPrefs(context).persistActivationSelection(needs.audio, needs.panel)) {
-                                "Настройки активации изменились. Повторите запуск."
+                                "Activation settings have changed. Start again."
                             }
                             requireGrantAuthorization()
                             runBlocking {
@@ -137,7 +137,7 @@ internal object DesktopActivationCoordinator {
                         }
                     }
                 }
-                error("Настройки изменились во время подготовки. Повторите активацию.")
+                error("Settings changed during preparation. Activate again.")
             } finally { recovery = null; if (locked) lock.unlock() }
         }
         private fun requireIdleForModePreparation() {
@@ -148,13 +148,13 @@ internal object DesktopActivationCoordinator {
                 checkActive()
                 if (!BridgeService.alive && !DexState.running) return
                 if (SystemClock.elapsedRealtime() >= deadline) throw DesktopPreparationException(
-                    "Остановите подключение к CarLife, затем повторите активацию.", canPair = false)
+                    "Stop the CarLife connection, then activate again.", canPair = false)
                 Thread.sleep(50)
             }
         }
         private fun requireGrantAuthorization() {
             if (!allowAcquireGrants) throw DesktopPreparationException(
-                "Доступ завершён. Нажмите «Активировать», чтобы выдать его снова.")
+                "Access ended. Tap “Activate” to grant it again.")
         }
         override fun close() {
             if (!closed.compareAndSet(false, true)) return

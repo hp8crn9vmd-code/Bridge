@@ -18,7 +18,7 @@ object DesktopAudioAccess {
 }
 
 object DesktopAudioState {
-    @Volatile var status = "Звук CarLife выключен"
+    @Volatile var status = "CarLife sound is off"
     @Volatile var running = false
     @Volatile var error: String? = null
     @Volatile var pcmBytes = 0L
@@ -72,7 +72,7 @@ class DesktopAudioCapture(context: Context) {
         canCaptureOutput = null
         usb = false
         DesktopAudioState.running = false
-        DesktopAudioState.status = if (DexPrefs(context).usbPlaybackAudio) "Звук: ожидаю подключение CarLife" else "Звук CarLife выключен"
+        DesktopAudioState.status = if (DexPrefs(context).usbPlaybackAudio) "Sound: waiting for CarLife to connect" else "CarLife sound is off"
     }
 
     fun close() { detach(); closed = true }
@@ -96,15 +96,15 @@ class DesktopAudioCapture(context: Context) {
             failed = false // a user setting/access/session transition allows a fresh attempt
             DesktopAudioState.running = false
             DesktopAudioState.status = when {
-                !enabled -> "Звук CarLife выключен"
-                !delegated -> "Звук CarLife доступен в режиме «Доступ с компьютера»"
-                !ready -> "Для звука активируйте доступ HeadSwap"
-                !permission -> "Для звука повторно активируйте доступ с параметром --audio"
-                !usb -> "Звук: ожидаю подключение CarLife"
-                !current.isCarlifeStarted -> "Звук: ожидаю запуск CarLife"
-                !current.audioViaUsb -> "Магнитола запросила звук по Bluetooth"
-                !outputFresh -> "Звук приостановлен: магнитола не принимает поток"
-                else -> "Звук: соединение закрыто"
+                !enabled -> "CarLife sound is off"
+                !delegated -> "CarLife sound is available in “Access from a computer” mode"
+                !ready -> "Activate Bridge access for sound"
+                !permission -> "For sound, activate access again with the --audio option"
+                !usb -> "Sound: waiting for CarLife to connect"
+                !current.isCarlifeStarted -> "Sound: waiting for CarLife to start"
+                !current.audioViaUsb -> "The head unit requested sound over Bluetooth"
+                !outputFresh -> "Sound paused: the head unit is not accepting the stream"
+                else -> "Sound: connection closed"
             }
         } else if (worker == null && !failed) {
             val capture = Capture(current, generation)
@@ -112,7 +112,7 @@ class DesktopAudioCapture(context: Context) {
             DesktopAudioState.error = null
             DesktopAudioState.pcmBytes = 0
             DesktopAudioState.nonSilentBuffers = 0
-            DesktopAudioState.status = "Подключаю звук CarLife…"
+            DesktopAudioState.status = "Connecting CarLife sound…"
             Thread({ runCapture(capture) }, "headswap-playback-audio").start()
         }
     }
@@ -120,8 +120,8 @@ class DesktopAudioCapture(context: Context) {
     private fun updateSignalStatus(capture: Capture, hasSignal: Boolean) {
         main.post {
             if (worker === capture && !capture.cancelled.get()) {
-                DesktopAudioState.status = if (hasSignal) "Звук передаётся в CarLife"
-                    else "Звук CarLife подключён. Ожидаю музыку или подсказку"
+                DesktopAudioState.status = if (hasSignal) "Sound is being sent to CarLife"
+                    else "CarLife sound connected. Waiting for music or a prompt"
             }
         }
     }
@@ -140,14 +140,14 @@ class DesktopAudioCapture(context: Context) {
             val audio = checkNotNull(mix).record
             if (capture.cancelled.get()) return
             audio.startRecording()
-            check(audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Android не запустил передачу звука" }
+            check(audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Android did not start sound capture" }
             started = true
             sessions.runIfCurrent(capture.generation) {
                 if (!capture.cancelled.get()) capture.core.onAudioStart(DesktopAudioPolicy.MEDIA_CHANNEL)
             }
             main.post { if (worker === capture && !capture.cancelled.get()) {
                 DesktopAudioState.running = true
-                DesktopAudioState.status = "Звук CarLife подключён. Ожидаю музыку или подсказку"
+                DesktopAudioState.status = "CarLife sound connected. Waiting for music or a prompt"
             } }
             AppLog.i("DESKTOP AUDIO: registered AudioMix LOOP_BACK media/navigation/assistant; PCM 48000 Hz stereo16 started")
             var nextReport = SystemClock.elapsedRealtime() + 10_000L
@@ -160,7 +160,7 @@ class DesktopAudioCapture(context: Context) {
             val stamp = android.media.AudioTimestamp()
             while (!capture.cancelled.get()) {
                 val count = audio.read(input, 0, input.size, AudioRecord.READ_NON_BLOCKING)
-                check(count >= 0) { "Ошибка чтения звука Android: $count" }
+                check(count >= 0) { "Android sound read error: $count" }
                 val now = SystemClock.elapsedRealtime()
                 if (now >= nextReport) {
                     AppLog.i("DESKTOP AUDIO: PCM bytes=${DesktopAudioState.pcmBytes} " +
@@ -215,7 +215,7 @@ class DesktopAudioCapture(context: Context) {
                     if (error != null && core === capture.core && !capture.cancelled.get()) {
                         failed = true
                         DesktopAudioState.error = "${error.javaClass.simpleName}: ${error.message}"
-                        DesktopAudioState.status = "Android не открыл звук CarLife. Повторите активацию с включённым звуком и подключитесь снова."
+                        DesktopAudioState.status = "Android did not open CarLife sound. Activate again with sound enabled and connect again."
                     }
                 }
             }

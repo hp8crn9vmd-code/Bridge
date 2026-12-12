@@ -47,7 +47,7 @@ public final class VdmHostBootstrap {
             if (cause instanceof Exception) throw (Exception)cause;
             throw new IllegalStateException("VDM bootstrap unavailable", cause);
         } catch (TimeoutException timeout) {
-            throw new IllegalStateException("Не удалось запустить независимый экран Android 17 за 15 секунд. Повторите активацию при доступной отладке.");
+            throw new IllegalStateException("Could not start the Android 17 independent display within 15 seconds. Activate again while debugging is available.");
         } finally { if (!task.isDone()) task.cancel(true); }
     }
 
@@ -60,11 +60,11 @@ public final class VdmHostBootstrap {
         Bundle request = new Bundle(); request.putInt("appPid", pid);
         Bundle prepared = provider(uid, "prepare", token, request);
         if (prepared == null || prepared.getInt("protocol", -1) != 1 || prepared.getInt("appPid", -1) != pid)
-            throw new IllegalStateException("Активированный процесс не подтвердил запуск независимого экрана");
+            throw new IllegalStateException("The activated process did not confirm that the independent display started");
         if (prepared.getBoolean("ready")) return;
         String nonce = prepared.getString("launchNonce");
         if (!VdmHostBootstrapPolicy.validNonce(nonce) || (expectedNonce != null && !expectedNonce.equals(nonce)))
-            throw new IllegalStateException("Запрос независимого экрана уже изменился");
+            throw new IllegalStateException("The independent display request has already changed");
         String apk = installedApk();
         if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
         ProcessBuilder host = new ProcessBuilder("/system/bin/setsid", "/system/bin/nohup", "/system/bin/app_process", "/",
@@ -79,13 +79,13 @@ public final class VdmHostBootstrap {
             requireOwner(uid, pid);
             Bundle status = provider(uid, "status", token, request);
             if (status == null || status.getInt("appPid", -1) != pid || status.getInt("protocol", -1) != 1)
-                throw new IllegalStateException("Сеанс независимого экрана завершён");
+                throw new IllegalStateException("The independent display session has ended");
             if (status.getBoolean("ready")) return;
             String error = status.getString("error");
-            if (error != null && !error.isEmpty()) throw new IllegalStateException("Хост независимого экрана не подтвердил готовность");
+            if (error != null && !error.isEmpty()) throw new IllegalStateException("The independent display host did not confirm it is ready");
             Thread.sleep(100);
         }
-        throw new IllegalStateException("Не удалось запустить независимый экран Android 17. Повторите активацию при доступной отладке.");
+        throw new IllegalStateException("Could not start the Android 17 independent display. Activate again while debugging is available.");
     }
 
     private static String installedApk() throws Exception {

@@ -45,12 +45,12 @@ class DexExternalDisplay private constructor(
         // Only a token already recorded by this APK authorizes recovery of a stale lease.
         val previous = remoteOwner?.takeIf { it in priorJournal }
         if (remoteOwner != null && previous == null) {
-            throw IOException("Остался экран другой сессии HeadSwap. Дождитесь его завершения и подключитесь снова.")
+            throw IOException("A display from another Bridge session remains. Wait for it to close and connect again.")
         }
         val setting = adb.shell("settings get global overlay_display_devices")
-        checkResult(setting.exitCode == 0, "Не удалось проверить системные экраны")
+        checkResult(setting.exitCode == 0, "Could not check the system displays")
         if (!DexOverlayPolicy.isMissing(setting.output) && previous == null) {
-            throw IOException("Уже включён другой имитируемый экран. Отключите его в настройках разработчика и подключитесь снова.")
+            throw IOException("Another simulated display is already on. Turn it off in Developer options and connect again.")
         }
         val before = displays().mapTo(HashSet()) { it.id }
         ensureActive()
@@ -62,21 +62,21 @@ class DexExternalDisplay private constructor(
         Thread({ readWatcher(shell) }, "dex-display-lease-log").apply { isDaemon = true; start() }
         heartbeat.scheduleWithFixedDelay({
             if (!closed.get()) runCatching { send("PING") }.onFailure {
-                error.compareAndSet(null, "Потерян контроль системного экрана DeX")
+                error.compareAndSet(null, "Control of the DeX system display was lost")
             }
         }, 3, 3, TimeUnit.SECONDS)
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12)
         while (!ready.await(100, TimeUnit.MILLISECONDS)) {
             ensureActive()
-            checkResult(System.nanoTime() < deadline, "Системный экран DeX не ответил вовремя")
+            checkResult(System.nanoTime() < deadline, "The DeX system display did not respond in time")
         }
         checkAlive()
-        checkResult(acknowledged, "Не удалось создать системный экран DeX")
+        checkResult(acknowledged, "Could not create the DeX system display")
         while (System.nanoTime() < deadline) {
             ensureActive()
             checkAlive()
             val candidates = DexOverlayPolicy.selectNew(before, displays())
-            if (candidates.size > 1) throw IOException("Появилось несколько новых экранов. Подключение DeX остановлено.")
+            if (candidates.size > 1) throw IOException("Several new displays appeared. The DeX connection was stopped.")
             if (candidates.size == 1) {
                 val display = candidates.single()
                 displayId = display.id
@@ -85,13 +85,13 @@ class DexExternalDisplay private constructor(
             }
             Thread.sleep(100)
         }
-        throw IOException("Samsung не создал системный экран DeX 1280×720. Подключение остановлено.")
+        throw IOException("Samsung did not create the 1280×720 DeX system display. The connection was stopped.")
     }
 
     /** Call with the video watchdog; a lost cleanup guardian must stop the session. */
     fun checkAlive() {
         error.get()?.let { throw IOException(it) }
-        if (!closed.get() && terminated.count == 0L) throw IOException("Системный экран DeX завершился")
+        if (!closed.get() && terminated.count == 0L) throw IOException("The DeX system display ended")
     }
 
     private fun readWatcher(shell: AdbStream) {
@@ -100,16 +100,16 @@ class DexExternalDisplay private constructor(
                 when (val line = shell.source.readUtf8LineStrict(4096).trim()) {
                     "READY ${owner.token}" -> { acknowledged = true; ready.countDown() }
                     "CLEANED ${owner.token}", "PRESERVED ${owner.token}" -> cleaned = true
-                    "ERROR BUSY" -> error.compareAndSet(null, "Предыдущий экран DeX ещё завершается. Подождите 15 секунд и подключитесь снова.")
-                    "ERROR FOREIGN" -> error.compareAndSet(null, "Уже включён другой имитируемый экран. HeadSwap не изменил его настройки.")
-                    "ERROR RECOVERY" -> error.compareAndSet(null, "Не удалось завершить предыдущий системный экран DeX. Подключитесь снова.")
-                    "ERROR LOCK" -> error.compareAndSet(null, "Прошивка не поддерживает безопасное завершение системного экрана")
-                    "ERROR APPLY", "ERROR CLEANUP" -> error.compareAndSet(null, "Не удалось изменить настройку системного экрана DeX")
-                    else -> if (line.startsWith("ERROR")) error.compareAndSet(null, "Не удалось создать системный экран DeX")
+                    "ERROR BUSY" -> error.compareAndSet(null, "The previous DeX display is still closing. Wait 15 seconds and connect again.")
+                    "ERROR FOREIGN" -> error.compareAndSet(null, "Another simulated display is already on. Bridge did not change its settings.")
+                    "ERROR RECOVERY" -> error.compareAndSet(null, "Could not close the previous DeX system display. Connect again.")
+                    "ERROR LOCK" -> error.compareAndSet(null, "The firmware does not support safely closing the system display")
+                    "ERROR APPLY", "ERROR CLEANUP" -> error.compareAndSet(null, "Could not change the DeX system display setting")
+                    else -> if (line.startsWith("ERROR")) error.compareAndSet(null, "Could not create the DeX system display")
                 }
             }
         } catch (_: Exception) {
-            if (!closed.get() && !cleaned) error.compareAndSet(null, "Потерян контроль системного экрана DeX")
+            if (!closed.get() && !cleaned) error.compareAndSet(null, "Control of the DeX system display was lost")
         } finally {
             ready.countDown()
             terminated.countDown()
@@ -140,7 +140,7 @@ class DexExternalDisplay private constructor(
     }
 
     private fun ensureActive() {
-        if (closed.get() || isCancelled() || Thread.currentThread().isInterrupted) throw IOException("DeX остановлен")
+        if (closed.get() || isCancelled() || Thread.currentThread().isInterrupted) throw IOException("DeX stopped")
     }
 
     @Suppress("DEPRECATION")
@@ -172,7 +172,7 @@ class DexExternalDisplay private constructor(
             journal.finishWrite(out)
         } catch (e: Exception) {
             journal.failWrite(out)
-            throw IOException("Не удалось сохранить данные восстановления экрана DeX", e)
+            throw IOException("Could not save the DeX display recovery data", e)
         }
     }
 
@@ -184,7 +184,7 @@ class DexExternalDisplay private constructor(
         /** Blocking. Caller owns [adb] and must close this lease before closing that socket. */
         fun acquire(context: Context, adb: Kadb, isCancelled: () -> Boolean, spec: String = SPEC): DexExternalDisplay {
             require(spec in DexOverlayPolicy.ALLOWED_SPECS)
-            checkResult(ACTIVE.compareAndSet(false, true), "Системный экран DeX уже запускается")
+            checkResult(ACTIVE.compareAndSet(false, true), "The DeX system display is already starting")
             val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             val lease = DexExternalDisplay(context, adb, DexOverlayPolicy.Owner(token, spec), isCancelled)
             try { return lease.acquire() } catch (e: Exception) { lease.close(); throw e }

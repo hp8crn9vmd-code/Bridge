@@ -62,7 +62,7 @@ class DriveDeckFullscreenActivity : Activity() {
         pane = DesktopAppPane(this, onOpened = { message.visibility = View.GONE }, onHome = ::goHome,
             onError = { error ->
                 if (tryNativeLaunch()) {
-                    Toast.makeText(this, "Приложение открыто напрямую на магнитоле", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "The app is open directly on the head unit", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, error, Toast.LENGTH_SHORT).show()
                     goHome()
@@ -73,11 +73,11 @@ class DriveDeckFullscreenActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.BLACK)
-            text = "Открывается приложение…"
+            text = "Opening the app…"
         }
         root.addView(message, FrameLayout.LayoutParams(-1, -1))
-        back = button("Назад", R.drawable.desktop_back) { pane.back() }
-        home = button("Домой в DriveDeck", R.drawable.desktop_home) { goHome() }
+        back = button("Back", R.drawable.desktop_back) { pane.back() }
+        home = button("DriveDeck home", R.drawable.desktop_home) { goHome() }
         root.addView(back, buttonPosition(aboveHome = false))
         root.addView(home, buttonPosition(aboveHome = false))
         setContentView(root)

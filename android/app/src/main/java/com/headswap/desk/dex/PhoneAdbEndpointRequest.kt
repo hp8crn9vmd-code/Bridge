@@ -31,7 +31,7 @@ internal class PhoneAdbEndpointRequest(private val context: Context, private val
                 ensureActive()
                 if (obsolete()) return null
                 if (expired.get() || SystemClock.elapsedRealtime() >= deadline) {
-                    throw failure ?: DesktopPreparationException("Отладка не найдена. Включите Wi-Fi и беспроводную отладку.", canPair = true)
+                    throw failure ?: DesktopPreparationException("Debugging not found. Turn on Wi-Fi and wireless debugging.", canPair = true)
                 }
                 val allowed = discoveryAllowed(context)
                 if (allowed && !discoveryStarted) { discoveryStarted = true; startDiscovery() }
@@ -48,7 +48,7 @@ internal class PhoneAdbEndpointRequest(private val context: Context, private val
                 val endpoint = candidates.firstOrNull()
                 if (endpoint == null) {
                     if (!allowed) throw DesktopPreparationException(
-                        "Локальная отладка сейчас недоступна. Включите Wi-Fi и беспроводную отладку.", canPair = true)
+                        "Local debugging is unavailable right now. Turn on Wi-Fi and wireless debugging.", canPair = true)
                     Thread.sleep(80)
                     continue
                 }
@@ -63,7 +63,7 @@ internal class PhoneAdbEndpointRequest(private val context: Context, private val
                     active.set(adb); owned.set(adb)
                     try {
                         ensureActive()
-                        check(!expired.get()) { "Истекло время проверки отладки" }
+                        check(!expired.get()) { "The debugging check timed out" }
                         DexAccess.verifyShell(adb, endpoint.host, endpoint.port)
                         ensureActive()
                         if (obsolete()) return null

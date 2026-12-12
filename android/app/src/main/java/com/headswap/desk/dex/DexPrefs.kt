@@ -7,7 +7,7 @@ import com.headswap.desk.aa.DesktopVideoSelection
 import com.headswap.desk.aa.FpsSetting
 
 internal enum class PhoneIdleMode(val label: String) {
-    PANEL("Выключать экран"), CURTAIN("Затемнять экран"), DISABLED("Без таймера")
+    PANEL("Turn off the screen"), CURTAIN("Dim the screen"), DISABLED("No timeout")
 }
 
 /** Preferences are separate from upstream HeadSwap/Android Auto settings. */
@@ -62,7 +62,7 @@ class DexPrefs(context: Context) {
         get() = accessModeFor(desktopMode)
         set(value) {
             val profile = desktopMode
-            require(value in DesktopAccessMode.optionsFor(profile)) { "Этот способ доступа недоступен для выбранного профиля" }
+            require(value in DesktopAccessMode.optionsFor(profile)) { "This access method is not available for the selected profile" }
             prefs.edit().putString(backendKey(profile), value.name).apply()
         }
 
@@ -73,7 +73,7 @@ class DexPrefs(context: Context) {
         get() = ActivationMethod.restore(desktopMode, prefs.getString(activationMethodKey(desktopMode), null), accessMode)
         set(value) {
             val profile = desktopMode
-            val backend = requireNotNull(value.backend(profile)) { "Этот способ активации недоступен для выбранного профиля" }
+            val backend = requireNotNull(value.backend(profile)) { "This activation method is not available for the selected profile" }
             require(backend in DesktopAccessMode.optionsFor(profile))
             prefs.edit().putString(activationMethodKey(profile), value.name)
                 .putString(backendKey(profile), backend.name).apply()
@@ -210,7 +210,7 @@ class DexPrefs(context: Context) {
 }
 
 object DexState {
-    @Volatile var status: String = "DeX не запущен"
+    @Volatile var status: String = "DeX not running"
     @Volatile var error: String? = null
     @Volatile var running: Boolean = false
     @Volatile var displayId: Int = -1

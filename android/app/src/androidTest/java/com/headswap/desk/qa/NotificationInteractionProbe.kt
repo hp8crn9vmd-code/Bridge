@@ -115,7 +115,7 @@ internal object NotificationInteractionProbe {
             test.runOnMainSync { capturedBack = DesktopHardwareUi.captureBack(parent) }
             val beforeHome = checkNotNull(capturedBack)
             test.runOnMainSync {
-                val home = checkNotNull(findDescription(activity.window.decorView, "Домой"))
+                val home = checkNotNull(findDescription(activity.window.decorView, "Home"))
                 home.getLocationOnScreen(point); point[0] += home.width / 2; point[1] += home.height / 2
             }
             awaitInputPoint(ui, parent, "NotificationFullscreenActivity", point)

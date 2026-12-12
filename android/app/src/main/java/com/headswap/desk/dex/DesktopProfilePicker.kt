@@ -11,7 +11,7 @@ internal object DesktopProfilePicker {
     fun name(entry: DesktopComponentEntry) = when {
         entry.modeId != "carbridge" -> entry.label
         entry.packageName == "com.example.headswap.panel.carbridgepreview" ->
-            if (entry.dashboard) "CarBridge · панель HeadSwap" else "CarBridge · тест SDK"
+            if (entry.dashboard) "CarBridge · Bridge panel" else "CarBridge · SDK test"
         else -> "CarBridge"
     }
 
@@ -34,31 +34,31 @@ internal object DesktopProfilePicker {
             if (!unlocked()) return
             if (entry == selected && !entry.dashboard) return
             val media = if (entry.dashboard) CheckBox(activity).apply {
-                text = "Разрешить показывать текущий трек и обложку и управлять воспроизведением"
+                text = "Allow showing the current track and album art and controlling playback"
                 isChecked = DesktopComponents.mediaAllowed(activity, entry)
             } else null
-            val dialog = AlertDialog.Builder(activity).setTitle("Использовать профиль ${name(entry)}?")
-                .setMessage("Приложение: ${entry.appLabel}\nПакет: ${entry.packageName}\nActivity: ${entry.componentName.className}\nВерсия: ${entry.versionName} (${entry.versionCode})\nSHA-256 сертификата:\n${entry.signerSha256.sorted().joinToString("\n")}\n\nПрофиль сможет показывать свой интерфейс и запрашивать открытие обычных приложений в окне ГУ.")
-                .setPositiveButton("Использовать") { _, _ -> if (unlocked()) apply(DesktopModePolicy.ANDROID_DESKTOP, entry, media?.isChecked == true) }
-                .setNegativeButton("Отмена", null)
+            val dialog = AlertDialog.Builder(activity).setTitle("Use the ${name(entry)} profile?")
+                .setMessage("App: ${entry.appLabel}\nPackage: ${entry.packageName}\nActivity: ${entry.componentName.className}\nVersion: ${entry.versionName} (${entry.versionCode})\nCertificate SHA-256:\n${entry.signerSha256.sorted().joinToString("\n")}\n\nThe profile will be able to show its own interface and request opening regular apps in the head unit window.")
+                .setPositiveButton("Use") { _, _ -> if (unlocked()) apply(DesktopModePolicy.ANDROID_DESKTOP, entry, media?.isChecked == true) }
+                .setNegativeButton("Cancel", null)
             if (media != null) dialog.setView(media)
             dialog.show()
         }
         builtin("Android Desktop", DesktopModePolicy.ANDROID_DESKTOP)
         val carBridgeTitle = when (carBridge.size) {
-            0 -> "CarBridge · не установлен"
+            0 -> "CarBridge · not installed"
             1 -> name(carBridge.single())
             else -> "CarBridge"
         }
         row(carBridgeTitle, selected?.modeId == "carbridge") {
             when (carBridge.size) {
-                0 -> AlertDialog.Builder(activity).setTitle("Профиль CarBridge")
-                    .setMessage("Для этого профиля нужен совместимый APK панели от автора CarBridge. Самостоятельное приложение CarBridge Offline v0.43 не объявляет интерфейс панелей HeadSwap.")
-                    .setPositiveButton("Понятно", null).show()
+                0 -> AlertDialog.Builder(activity).setTitle("CarBridge profile")
+                    .setMessage("This profile needs a compatible panel APK from the CarBridge author. The standalone CarBridge Offline v0.43 app does not declare the HeadSwap panel interface.")
+                    .setPositiveButton("Got it", null).show()
                 1 -> choose(carBridge.single())
-                else -> AlertDialog.Builder(activity).setTitle("Профиль CarBridge · выбрать компонент")
+                else -> AlertDialog.Builder(activity).setTitle("CarBridge profile · choose a component")
                     .setItems(carBridge.map { "${it.appLabel}\n${it.componentName.flattenToShortString()}" }.toTypedArray()) { _, index -> choose(carBridge[index]) }
-                    .setNegativeButton("Отмена", null).show()
+                    .setNegativeButton("Cancel", null).show()
             }
         }
         builtin("DriveDeck", DesktopModePolicy.DRIVEDECK)
@@ -66,10 +66,10 @@ internal object DesktopProfilePicker {
         for (entry in installed.filterNot { it.modeId == "carbridge" }) {
             row("${name(entry)} · ${entry.packageName}", selected?.componentName == entry.componentName) { choose(entry) }
         }
-        AlertDialog.Builder(activity).setTitle("Профиль рабочего стола")
+        AlertDialog.Builder(activity).setTitle("Desktop profile")
             .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, index ->
                 dialog.dismiss()
                 if (unlocked()) actions[index]()
-            }.setNegativeButton("Отмена", null).show()
+            }.setNegativeButton("Cancel", null).show()
     }
 }

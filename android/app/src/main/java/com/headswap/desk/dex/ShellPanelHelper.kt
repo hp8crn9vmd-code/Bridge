@@ -179,7 +179,7 @@ object ShellPanelHelper {
                         acknowledge(reply)
                         continue
                     }
-                    check(allowPanel) { "Управление физической панелью не запрашивалось" }
+                    check(allowPanel) { "Physical panel control was not requested" }
                     when (op) {
                         RemotePanelWire.PREPARE -> {
                             check(deadline == 0L)
@@ -199,12 +199,12 @@ object ShellPanelHelper {
                         }
                         RemotePanelWire.RENEW -> {
                             val now = SystemClock.elapsedRealtime()
-                            check(deadline != 0L && now < deadline) { "Истёк запрос выключения" }
+                            check(deadline != 0L && now < deadline) { "The turn-off request expired" }
                             panel.requireCurrent()
                             deadline = now + RemotePanelWire.LEASE_MS
                         }
                         RemotePanelWire.RESTORE -> restore()
-                        else -> error("Неизвестный запрос панели")
+                        else -> error("Unknown panel request")
                     }
                     acknowledge(RemotePanelWire.OK)
                 } catch (error: Exception) {
@@ -238,18 +238,18 @@ object ShellPanelHelper {
         fun prepare(expected: Long) {
             check(expected != -1L)
             val (_, actual) = primary()
-            check(actual == expected) { "Изменилась внутренняя панель" }
-            val newToken = checkNotNull(getToken.invoke(null, actual) as? IBinder) { "Нет токена внутренней панели" }
+            check(actual == expected) { "The built-in panel has changed" }
+            val newToken = checkNotNull(getToken.invoke(null, actual) as? IBinder) { "No built-in panel token" }
             physical = actual
             token = newToken
         }
         fun requireCurrent(): Int {
             val (state, id) = primary()
-            check(id == physical && token != null) { "Изменилась внутренняя панель" }
+            check(id == physical && token != null) { "The built-in panel has changed" }
             return state
         }
         fun off() {
-            check(requireCurrent() == Display.STATE_ON) { "Внутренний дисплей не активен" }
+            check(requireCurrent() == Display.STATE_ON) { "The built-in display is not active" }
             power.invoke(null, token, 0)
         }
         fun restore() {
@@ -259,14 +259,14 @@ object ShellPanelHelper {
                 Display.STATE_DOZE -> 1
                 Display.STATE_DOZE_SUSPEND -> 3
                 Display.STATE_ON_SUSPEND -> 4
-                else -> error("Неизвестно системное состояние внутренней панели")
+                else -> error("The system state of the built-in panel is unknown")
             }
             power.invoke(null, token, mode)
         }
         private fun primary(): Pair<Int, Long> {
             val display = checkNotNull(info.invoke(manager, Display.DEFAULT_DISPLAY))
             val type = display.javaClass
-            check(type.getField("type").getInt(display) == 1) { "Дисплей 0 не является внутренним" }
+            check(type.getField("type").getInt(display) == 1) { "Display 0 is not built-in" }
             val addr = checkNotNull(type.getField("address").get(display))
             val id = physicalPanelIdFromAddress(addr)
             return type.getField("state").getInt(display) to id

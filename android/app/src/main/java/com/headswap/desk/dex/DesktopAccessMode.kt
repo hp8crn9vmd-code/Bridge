@@ -9,7 +9,7 @@ enum class DesktopAccessMode {
         fun optionsFor(profile: Int): List<DesktopAccessMode> = when (profile) {
             DesktopModePolicy.SAMSUNG_DEX -> listOf(SHIZUKU, LEGACY_ADB)
             DesktopModePolicy.ANDROID_DESKTOP, DesktopModePolicy.DRIVEDECK -> listOf(COMPUTER, SHIZUKU)
-            else -> error("Неизвестный профиль рабочего стола")
+            else -> error("Unknown desktop profile")
         }
 
         fun restore(profile: Int, saved: String?, legacyUseShizuku: Boolean?): DesktopAccessMode {

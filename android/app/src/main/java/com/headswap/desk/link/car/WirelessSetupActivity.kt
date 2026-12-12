@@ -36,33 +36,33 @@ class WirelessSetupActivity : Activity() {
         val content = ui.column().apply { setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24)) }
         val scroll = ScrollView(this).apply { setBackgroundColor(ui.background); addView(content) }
         setContentView(scroll)
-        ui.button(content, "‹ Подключение") { finish() }
-        ui.text(content, "CarLife по Wi-Fi", 26f, true)
-        ui.text(content, "Для магнитолы с беспроводным CarLife. Активация Bridge — отдельный шаг на главном экране.")
-        val connection = ui.section(content, "Подключение")
-        ui.toggle(connection, "Беспроводное подключение", WirelessPrefs(this).enabled) {
+        ui.button(content, "‹ Connection") { finish() }
+        ui.text(content, "CarLife over Wi-Fi", 26f, true)
+        ui.text(content, "For head units with wireless CarLife. Bridge activation is a separate step on the home screen.")
+        val connection = ui.section(content, "Connection")
+        ui.toggle(connection, "Wireless connection", WirelessPrefs(this).enabled) {
             WirelessPrefs(this).enabled = it
             updateStatus()
         }
         status = ui.text(connection, "")
-        ui.button(connection, "Разрешить подключение") { withPermissions { updateStatus() } }
-        ui.button(connection, "Подключить по Wi-Fi") { withPermissions { WirelessCarLife.startReady(this); updateStatus() } }
-        ui.text(connection, "Включите Wi-Fi и Bluetooth телефона. На магнитоле откройте беспроводной CarLife. Соединение, изображение и звук передаются по Wi-Fi.")
-        ui.button(connection, "Открыть Wi-Fi") { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
-        ui.button(connection, "Открыть Bluetooth") { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+        ui.button(connection, "Allow connection") { withPermissions { updateStatus() } }
+        ui.button(connection, "Connect over Wi-Fi") { withPermissions { WirelessCarLife.startReady(this); updateStatus() } }
+        ui.text(connection, "Turn on the phone’s Wi-Fi and Bluetooth. Open wireless CarLife on the head unit. The connection, picture and sound go over Wi-Fi.")
+        ui.button(connection, "Open Wi-Fi") { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
+        ui.button(connection, "Open Bluetooth") { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
 
-        val car = ui.section(content, "Моя магнитола")
+        val car = ui.section(content, "My head unit")
         selectedCar = ui.text(car, "")
-        ui.text(car, "Выберите сопряжённое Bluetooth-устройство магнитолы. При её появлении Bridge сможет начать соединение автоматически, если доступ к рабочему столу активен.")
-        ui.button(car, "Выбрать магнитолу") { withPermissions { CarPairing.start(this) } }
-        ui.button(car, "Забыть магнитолу") { CarPairing.forget(this); updateStatus() }
+        ui.text(car, "Choose the head unit’s paired Bluetooth device. When it appears, Bridge can start the connection automatically if desktop access is active.")
+        ui.button(car, "Choose head unit") { withPermissions { CarPairing.start(this) } }
+        ui.button(car, "Forget head unit") { CarPairing.forget(this); updateStatus() }
 
-        val wifi = ui.section(content, "Сеть магнитолы")
+        val wifi = ui.section(content, "Head unit network")
         network = ui.text(wifi, "")
-        ui.text(wifi, "Wi-Fi Direct настраивается через Bluetooth автоматически. Если магнитола использует собственную точку доступа, укажите её сеть. Если она подключается к точке доступа телефона, включите её в настройках Android.")
-        ui.button(wifi, "Указать сеть магнитолы") { editNetwork() }
-        ui.button(wifi, "Удалить сеть") { CarWifi(this).clear(); updateStatus() }
-        ui.text(content, "Режим требует поддержки беспроводного CarLife самой магнитолой. Одного наличия Bluetooth недостаточно.")
+        ui.text(wifi, "Wi-Fi Direct is set up over Bluetooth automatically. If the head unit uses its own hotspot, enter its network. If it connects to the phone’s hotspot, turn the hotspot on in Android settings.")
+        ui.button(wifi, "Set head unit network") { editNetwork() }
+        ui.button(wifi, "Remove network") { CarWifi(this).clear(); updateStatus() }
+        ui.text(content, "This mode requires the head unit itself to support wireless CarLife. Bluetooth alone is not enough.")
     }
 
     override fun onResume() { super.onResume(); main.removeCallbacks(refresh); main.post(refresh) }
@@ -71,17 +71,17 @@ class WirelessSetupActivity : Activity() {
     private fun updateStatus() {
         if (!::status.isInitialized) return
         status.text = WirelessCarLife.unavailableReason(this) ?: when {
-            CarLifeState.wirelessSession && CarLifeState.running -> "CarLife подключён по Wi-Fi"
+            CarLifeState.wirelessSession && CarLifeState.running -> "CarLife connected over Wi-Fi"
             CarLifeState.wireless != null -> CarLifeState.wireless
-            else -> "Готово к подключению"
+            else -> "Ready to connect"
         }
-        selectedCar.text = CarProfile(this).let { it.btName ?: if (it.isSet) "Магнитола выбрана" else "Магнитола пока не выбрана" }
-        network.text = CarWifi(this).ssid?.let { "Сохранённая сеть: $it" } ?: "Сеть вручную не задана"
+        selectedCar.text = CarProfile(this).let { it.btName ?: if (it.isSet) "Head unit selected" else "No head unit selected yet" }
+        network.text = CarWifi(this).ssid?.let { "Saved network: $it" } ?: "No network set manually"
     }
 
     private fun withPermissions(action: () -> Unit) {
         if (!WirelessPrefs(this).enabled) {
-            status.text = "Сначала включите беспроводное подключение"
+            status.text = "Turn on wireless connection first"
             return
         }
         val missing = WirelessCarLife.missingPermissions(this)
@@ -110,28 +110,28 @@ class WirelessSetupActivity : Activity() {
         val saved = CarWifi(this)
         val box = ui.column().apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0) }
         val name = EditText(this).apply {
-            hint = "Имя Wi-Fi сети магнитолы"
+            hint = "Head unit Wi-Fi network name"
             setSingleLine(true)
             setText(saved.ssid)
         }
         val password = EditText(this).apply {
-            hint = "Пароль, пусто для открытой сети"
+            hint = "Password, empty for an open network"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
             isSaveEnabled = false
             setText(saved.pass)
         }
         box.addView(name); box.addView(password)
-        val dialog = AlertDialog.Builder(this).setTitle("Сеть магнитолы").setView(box)
-            .setPositiveButton("Сохранить", null).setNegativeButton("Отмена", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle("Head unit network").setView(box)
+            .setPositiveButton("Save", null).setNegativeButton("Cancel", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val ssid = name.text.toString()
                 val pass = password.text.toString()
                 if (ssid.isBlank() || ssid.toByteArray(Charsets.UTF_8).size > 32) {
-                    name.error = "Введите имя сети до 32 байт"
+                    name.error = "Enter a network name up to 32 bytes"
                 } else if (pass.isNotEmpty() && pass.length !in 8..63) {
-                    password.error = "Пароль должен содержать 8–63 символа"
+                    password.error = "The password must be 8–63 characters"
                 } else {
                     saved.save(ssid, pass)
                     dialog.dismiss()

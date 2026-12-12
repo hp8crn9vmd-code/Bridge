@@ -5,7 +5,7 @@ import com.headswap.desk.aa.VideoGeometry
 
 /** Состояние для экрана; пишут сервис и сессия, читает activity (один процесс). */
 object CarLifeState {
-    @Volatile var status: String = "не запущено"
+    @Volatile var status: String = "not running"
     @Volatile var accessory: String = "-"
     @Volatile var protocol: String = "-"
     @Volatile var auth: String = "-"

@@ -22,15 +22,15 @@ internal object DexUserServicePolicy {
     const val MAX_CODE_BYTES = 4 * 1024 * 1024
 
     fun verifiedDex(archive: ByteArray, expectedHash: String = SERVER_SHA256): ByteArray {
-        require(archive.size in 1..MAX_CODE_BYTES) { "Неверный размер встроенного scrcpy" }
+        require(archive.size in 1..MAX_CODE_BYTES) { "Invalid size of the bundled scrcpy" }
         val hash = MessageDigest.getInstance("SHA-256").digest(archive).joinToString("") { "%02x".format(it) }
-        check(hash == expectedHash) { "Неверная контрольная сумма встроенного scrcpy" }
+        check(hash == expectedHash) { "Invalid checksum of the bundled scrcpy" }
         var dex: ByteArray? = null
         ZipInputStream(ByteArrayInputStream(archive)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (entry.name == "classes.dex") {
-                    check(dex == null) { "Неоднозначный DEX во встроенном scrcpy" }
+                    check(dex == null) { "Ambiguous DEX in the bundled scrcpy" }
                     val bytes = ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
                     while (bytes.size() <= MAX_CODE_BYTES) {
@@ -39,19 +39,19 @@ internal object DexUserServicePolicy {
                         if (count > 0) bytes.write(buffer, 0, count)
                     }
                     dex = bytes.toByteArray()
-                    check(dex!!.size in 1..MAX_CODE_BYTES) { "Неверный размер DEX встроенного scrcpy" }
-                } else check(!entry.name.matches(Regex("classes[0-9]+\\.dex"))) { "Неожиданный multidex scrcpy" }
+                    check(dex!!.size in 1..MAX_CODE_BYTES) { "Invalid DEX size of the bundled scrcpy" }
+                } else check(!entry.name.matches(Regex("classes[0-9]+\\.dex"))) { "Unexpected multidex scrcpy" }
                 zip.closeEntry()
             }
         }
-        return checkNotNull(dex) { "Встроенный scrcpy не содержит classes.dex" }
+        return checkNotNull(dex) { "The bundled scrcpy has no classes.dex" }
     }
 
     fun requireDimensions(width: Int, height: Int) = DesktopGeometryPolicy.requireDimensions(width, height)
 
     fun requireProjectionDensity(actual: Int, expected: Int) {
         requireDensity(expected)
-        check(actual == expected) { "Рабочий стол получил $actual DPI вместо выбранных $expected. Проверьте DPI в настройках." }
+        check(actual == expected) { "The desktop got $actual DPI instead of the selected $expected. Check DPI in Settings." }
     }
 
     fun requireDensity(density: Int) {
@@ -65,11 +65,11 @@ internal object DexUserServicePolicy {
         requireDensity(expectedDensity)
         requireDimensions(expectedWidth, expectedHeight)
         check(id > 0 && logicalW == expectedWidth && logicalH == expectedHeight && physicalW == expectedWidth && physicalH == expectedHeight && density == expectedDensity) {
-            "Android не предоставил отдельный экран ${expectedWidth}×${expectedHeight}/$expectedDensity без масштабирования"
+            "Android did not provide a separate ${expectedWidth}×${expectedHeight}/$expectedDensity display without scaling"
         }
-        check(flags and DISPLAY_TRUSTED != 0) { "Android не предоставил доверенный виртуальный экран" }
+        check(flags and DISPLAY_TRUSTED != 0) { "Android did not provide a trusted virtual display" }
         check(desktopMode != DesktopModePolicy.SAMSUNG_DEX || flags and DISPLAY_ALLOWS_CONTENT_MODE_SWITCH != 0) {
-            "One UI не разрешил системный оконный режим для виртуального экрана"
+            "One UI did not allow system windowed mode for the virtual display"
         }
     }
 }
@@ -82,9 +82,9 @@ internal class DexMouseState(private val width: Int = DexUserServicePolicy.WIDTH
         private set
 
     fun events(action: Int, x: Int, y: Int, buttons: Int): List<Event> {
-        require(action in setOf(0, 1, 2, 3, 7)) { "Недопустимое действие указателя" }
-        require(x in 0 until width && y in 0 until height) { "Координаты за пределами экрана DeX" }
-        require(buttons and 7 == buttons) { "Недопустимая кнопка мыши" }
+        require(action in setOf(0, 1, 2, 3, 7)) { "Invalid pointer action" }
+        require(x in 0 until width && y in 0 until height) { "Coordinates outside the DeX display" }
+        require(buttons and 7 == buttons) { "Invalid mouse button" }
         val result = ArrayList<Event>(6)
         fun emit(a: Int, b: Int, ab: Int = 0) { result += Event(a, x, y, b, ab) }
         when (action) {

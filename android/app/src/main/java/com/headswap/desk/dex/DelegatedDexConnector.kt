@@ -97,7 +97,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 if (nativeProducer === binder) {
                     EmbeddedSessionRegistry.producerStopped(this)
                     retiringGeneration.takeIf { it != 0L }?.let(core::desktopSurfaceProducerClosed)
-                    fail("Связь с независимым рабочим столом прервалась", Failure.HELPER_UNAVAILABLE)
+                    fail("Connection to the independent desktop was lost", Failure.HELPER_UNAVAILABLE)
                 }
             }
             nativeDeath = callback
@@ -122,7 +122,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 service = IDexUserService.Stub.asInterface(binder)
                 // A connection queued before a stop can arrive after the session ended.
                 if (stopping.get()) unbind()
-            } catch (e: Exception) { fail("Не удалось открыть службу рабочего стола: ${e.message}") }
+            } catch (e: Exception) { fail("Could not open the desktop service: ${e.message}") }
             finally { connected.countDown() }
         }
         override fun onServiceDisconnected(name: ComponentName) {
@@ -133,7 +133,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
             connected.countDown()
             fail(helperUnavailableMessage(), Failure.HELPER_UNAVAILABLE)
         }
-        override fun onNullBinding(name: ComponentName) { connected.countDown(); fail("Служба рабочего стола недоступна. Активируйте доступ с компьютера") }
+        override fun onNullBinding(name: ComponentName) { connected.countDown(); fail("The desktop service is unavailable. Activate access from a computer") }
     }
 
     override fun start() {
@@ -148,28 +148,28 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 core.onAaConnecting()
                 core.peer = this
                 core.enableDesktopSurface(this)
-                status("Запускаю рабочий стол…")
-            } catch (e: Exception) { fail(e.message ?: "Не удалось подготовить рабочий стол"); return }
+                status("Starting the desktop…")
+            } catch (e: Exception) { fail(e.message ?: "Could not prepare the desktop"); return }
         }
         main.post {
             if (!stopping.get()) try {
-                check(DelegatedDesktopAccess.isReady(context)) { "Активируйте доступ с компьютера" }
+                check(DelegatedDesktopAccess.isReady(context)) { "Activate access from a computer" }
                 val intent = Intent(context, DelegatedDesktopService::class.java).setAction(bindAction)
                     .putExtras(Bundle().apply { putBinder(DelegatedInputGateway.EXTRA_BINDER, inputGateway) })
                 bindRequested = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-                check(bindRequested) { "Android не запустил службу рабочего стола" }
-            } catch (e: Exception) { connected.countDown(); fail(e.message ?: "Доступ с компьютера недоступен") }
+                check(bindRequested) { "Android did not start the desktop service" }
+            } catch (e: Exception) { connected.countDown(); fail(e.message ?: "Access from a computer is unavailable") }
         }
         try { watchdog.scheduleWithFixedDelay({
             if (!stopping.get()) try {
-                check(DelegatedDesktopAccess.isReady(context)) { "Доступ завершён. Подключите телефон к компьютеру для повторной активации" }
+                check(DelegatedDesktopAccess.isReady(context)) { "Access ended. Connect the phone to a computer to activate again" }
                 core.tick()
                 core.desktopVideoError?.let { fail(it) }
                 if (generationStartedAt != 0L && !firstFrame &&
                     System.nanoTime() - generationStartedAt > TimeUnit.SECONDS.toNanos(30)) {
-                    fail("Рабочий стол не передал первый кадр за 30 секунд")
+                    fail("The desktop did not send its first frame within 30 seconds")
                 }
-            } catch (e: Exception) { fail(e.message ?: "Ошибка рабочего стола") }
+            } catch (e: Exception) { fail(e.message ?: "Desktop error") }
         }, 500, 500, TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) {
             // stop() raced with scheduling; its cleanup already owns the lifecycle.
         }
@@ -181,45 +181,45 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
         firstFrame = false
         generationStartedAt = System.nanoTime()
         try {
-            check(connected.await(12, TimeUnit.SECONDS)) { "Служба рабочего стола не ответила за 12 секунд" }
-            check(!stopping.get()) { "Подключение остановлено" }
-            val remote = checkNotNull(service) { "Служба рабочего стола недоступна" }
+            check(connected.await(12, TimeUnit.SECONDS)) { "The desktop service did not respond within 12 seconds" }
+            check(!stopping.get()) { "Connection stopped" }
+            val remote = checkNotNull(service) { "The desktop service is unavailable" }
             val prefs = DexPrefs(context)
             val compactMapSymbols = prefs.compactMapSymbols
             val correctionPackages = prefs.dpiCorrectionPackages
             val density = input.density
             desktopMode = prefs.desktopMode
-            check(desktopMode != DesktopModePolicy.SAMSUNG_DEX) { "Для доступа с компьютера выберите Android или DriveDeck" }
-            check(DelegatedDesktopAccess.isReady(context)) { "Активируйте доступ с компьютера" }
+            check(desktopMode != DesktopModePolicy.SAMSUNG_DEX) { "For access from a computer, choose Android or DriveDeck" }
+            check(DelegatedDesktopAccess.isReady(context)) { "Activate access from a computer" }
             if (desktopMode == DesktopModePolicy.DRIVEDECK) {
                 val activity = try {
                     context.packageManager.getActivityInfo(
                         ComponentName(DesktopModePolicy.DRIVEDECK_PACKAGE, DesktopModePolicy.DRIVEDECK_HOME_CLASS),
                         0)
                 } catch (_: PackageManager.NameNotFoundException) {
-                    error("Установите адаптированный DriveDeck для HeadSwap и подключитесь снова")
+                    error("Install the adapted DriveDeck for HeadSwap and connect again")
                 }
                 check(activity.exported && activity.enabled && activity.applicationInfo.enabled) {
-                    "Адаптированный DriveDeck отключён или недоступен"
+                    "The adapted DriveDeck is disabled or unavailable"
                 }
             }
             if (requiresIsolatedPhoneLock) {
                 val repair = VdmHostRecovery.create(context) { !stopping.get() && this.generation == generation }
                 vdmRecovery = repair
                 if (!repair.ensureReady(18_000)) throw VdmRecoveryException(
-                    repair.failure ?: "Служба независимого экрана недоступна. Повторите подключение к CarLife.",
+                    repair.failure ?: "The independent display service is unavailable. Connect to CarLife again.",
                     repair.failureReason)
             }
             val lifetime = Binder()
             synchronized(stateLock) {
-                check(!stopping.get()) { "Подключение остановлено" }
+                check(!stopping.get()) { "Connection stopped" }
                 inputGateway.beginGeneration(generation, lifetime, allowFullscreen = EmbeddedDisplayPolicy.supportsChildren(desktopMode))
             }
             val id = bounded(25) {
-                check(remote.protocolVersion() == DexUserServicePolicy.PROTOCOL_VERSION) { "Версия службы рабочего стола не совпадает с приложением. Завершите доступ и активируйте HeadSwap снова." }
+                check(remote.protocolVersion() == DexUserServicePolicy.PROTOCOL_VERSION) { "The desktop service version does not match the app. End access and activate Bridge again." }
                 remote.startDesktopSized(input.surface, lifetime, input.width, input.height, density, desktopMode)
             }
-            check(id > 0) { "Не удалось создать отдельный экран" }
+            check(id > 0) { "Could not create a separate display" }
             displayId = id
             hadIsolatedDesktop = hadIsolatedDesktop || context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(id)?.let(DesktopDisplayIsolation::confirmedIndependence) == true
@@ -228,19 +228,19 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 return
             }
             synchronized(stateLock) {
-                check(!stopping.get() && retiringGeneration != generation) { "Сеанс завершён" }
+                check(!stopping.get() && retiringGeneration != generation) { "Session ended" }
                 DexState.displayId = id
                 if (desktopMode != DesktopModePolicy.SAMSUNG_DEX) {
                     EmbeddedSessionRegistry.activate(this, remote, id, this.input, desktopMode, density, compactMapSymbols, correctionPackages,
                         nativeLifetime = nativeProducer ?: checkNotNull(serviceBinder))
                 }
             }
-            status("Рабочий стол ${input.width}×${input.height} готов, ожидаю видео…")
+            status("Desktop ${input.width}×${input.height} ready, waiting for video…")
             AppLog.i("DESKTOP mode=$desktopMode delegated display=$id generation=$generation native=${input.width}x${input.height} density=$density preview=false singleEncode=true", false)
         } catch (e: Exception) {
             if (!stopping.get()) {
                 AppLog.e("DESKTOP delegated: screen creation failed", e)
-                val reason = e.cause?.message ?: e.message ?: "Ошибка создания экрана"
+                val reason = e.cause?.message ?: e.message ?: "Display creation error"
                 core.desktopSurfaceFailed(generation, reason)
                 fail(reason, failureKind(e))
             }
@@ -281,7 +281,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 } catch (_: InterruptedException) { Thread.currentThread().interrupt(); nativeHasStopped() }
                 nativeClosed = closed || confirmedDead
                 if (!nativeClosed) {
-                    val message = "Служба не подтвердила закрытие экрана. Завершите HeadSwap перед повторным подключением"
+                    val message = "The service did not confirm closing the display. Close Bridge before connecting again"
                     failure = message
                     DexState.error = message
                     fail(message)
@@ -291,13 +291,13 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 }
             }
         }
-        check(nativeClosed || nativeHasStopped()) { "Производитель экрана ещё не подтвердил завершение" }
+        check(nativeClosed || nativeHasStopped()) { "The display producer has not confirmed it finished yet" }
         EmbeddedSessionRegistry.producerStopped(this)
         this.generation = 0
         retiringGeneration = 0
         forgetNativeProducer()
         displayId = -1
-        if (!stopping.get()) status("Ожидаю повторного подключения USB CarLife…")
+        if (!stopping.get()) status("Waiting for USB CarLife to reconnect…")
     }
 
     override fun onFirstFrame(generation: Long) {
@@ -419,7 +419,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 // The main-process panel owner updates state; a late ACK must not undo watchdog restoration.
             } catch (error: Exception) {
                 if (generation == token) DexState.phoneScreenError =
-                    "Не удалось изменить питание панели: ${error.cause?.message ?: error.message}"
+                    "Could not change panel power: ${error.cause?.message ?: error.message}"
                 AppLog.e("DESKTOP PANEL: request failed", error)
             } finally { if (generation == token) DexState.phoneScreenBusy = false }
         } } catch (_: java.util.concurrent.RejectedExecutionException) {
@@ -457,12 +457,12 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                     // An already dequeued input can overlap normal USB-detach cleanup.
                     // Its retired display is gone; this must not end a reconnectable session.
                     if (!stopping.get() && generation == token && retiringGeneration != token && firstFrame) {
-                        fail("Не удалось передать управление рабочему столу: ${e.message}", failureKind(e))
+                        fail("Could not pass input to the desktop: ${e.message}", failureKind(e))
                     }
                 }
             }
         } } catch (_: java.util.concurrent.RejectedExecutionException) {
-            if (!stopping.get()) fail("Очередь управления переполнена. Подключитесь снова")
+            if (!stopping.get()) fail("The input queue is full. Connect again")
         }
     }
 
@@ -472,8 +472,8 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
     }
 
     private fun helperUnavailableMessage(): String =
-        if (DelegatedDesktopAccess.isReady(context)) "Служба рабочего стола завершилась; права HeadSwap сохранены"
-        else "Доступ завершён. Откройте «Активация» в настройках HeadSwap"
+        if (DelegatedDesktopAccess.isReady(context)) "The desktop service ended; Bridge permissions are kept"
+        else "Access ended. Open “Activation” in Bridge settings"
 
     private fun failureKind(error: Throwable): Failure =
         if (error is DeadObjectException || error.cause is DeadObjectException ||
@@ -513,7 +513,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 DexState.running = false
                 DexState.displayId = -1
                 DexState.error = failure
-                status(failure ?: "Рабочий стол остановлен")
+                status(failure ?: "Desktop stopped")
                 finished.countDown()
             }
         }

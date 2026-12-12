@@ -264,7 +264,7 @@ internal class PhoneScreenIdleController(
             isClickable = true
             isFocusableInTouchMode = true
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-            contentDescription = "Чёрный экран Bridge. Дважды коснитесь, чтобы вернуться."
+            contentDescription = "Bridge black screen. Double-tap to return."
         }
 
         @SuppressLint("ClickableViewAccessibility") // Physical single taps are intentionally swallowed; accessibility ACTION_CLICK still works.
@@ -278,7 +278,7 @@ internal class PhoneScreenIdleController(
 
         override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(info)
-            info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "Вернуться в Bridge"))
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "Return to Bridge"))
         }
     }
 

@@ -11,10 +11,10 @@ object DesktopEncoderSupport {
 
     internal fun select(candidates: List<Candidate>, width: Int, height: Int, fps: Int, bitrate: Int): String {
         DesktopGeometryPolicy.requireDimensions(width, height)
-        require(fps in 1..DesktopVideoQuality.MAX_FPS) { "Частота рабочего стола должна быть от 1 до 60 кадров/с" }
+        require(fps in 1..DesktopVideoQuality.MAX_FPS) { "The desktop frame rate must be 1 to 60 fps" }
         require(bitrate > 0)
         return candidates.firstOrNull { runCatching { it.supports(width, height, fps, bitrate) }.getOrDefault(false) }?.name
-            ?: throw IllegalArgumentException("Телефон не поддерживает кодирование AVC ${width}×$height при $fps кадрах/с. Выберите меньший размер или частоту")
+            ?: throw IllegalArgumentException("The phone does not support AVC encoding at ${width}×$height and $fps fps. Choose a smaller size or frame rate")
     }
 
     fun requireSupported(width: Int, height: Int, fps: Int) {

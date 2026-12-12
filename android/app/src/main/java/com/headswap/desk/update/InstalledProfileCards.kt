@@ -68,27 +68,27 @@ internal class InstalledProfileCards(private val activity: Activity, private val
 
     private fun render() {
         group.removeAllViews()
-        if (loaded && cards.isEmpty()) ui.text(group, "Дополнительные компоненты не установлены.")
+        if (loaded && cards.isEmpty()) ui.text(group, "No extra components installed.")
         for (card in cards) {
             val row = ui.section(group, card.title)
             val entry = card.entry
-            ui.text(row, "Версия ${entry.versionName} (код ${entry.versionCode}) · ${entry.packageName}")
+            ui.text(row, "Version ${entry.versionName} (build ${entry.versionCode}) · ${entry.packageName}")
             if (card.description.isNotEmpty()) ui.text(row, card.description)
             card.page?.let { page ->
-                ui.button(row, "Страница обновлений разработчика") {
+                ui.button(row, "Developer’s update page") {
                     runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)).addCategory(Intent.CATEGORY_BROWSABLE)) }
-                        .onFailure { select(entry); message = "Не удалось открыть страницу разработчика."; render() }
+                        .onFailure { select(entry); message = "Could not open the developer’s page."; render() }
                 }.isEnabled = !busy
             }
-            ui.button(row, "Обновить из APK…") {
+            ui.button(row, "Update from APK…") {
                 select(entry)
                 open(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/vnd.android.package-archive"), PICK)
             }.isEnabled = !busy
-            ui.button(row, "Удалить компонент…") { select(entry); remove() }.isEnabled = !busy
+            ui.button(row, "Uninstall component…") { select(entry); remove() }.isEnabled = !busy
             if (entry.componentName == target && entry.signerSha256 == pins) {
                 if (message.isNotEmpty()) ui.text(row, message)
-                if (pending != null) ui.button(row, "Продолжить установку") { verifyPending() }.isEnabled = !busy
+                if (pending != null) ui.button(row, "Continue installation") { verifyPending() }.isEnabled = !busy
             }
         }
     }
@@ -100,9 +100,9 @@ internal class InstalledProfileCards(private val activity: Activity, private val
 
     private fun live(): DesktopComponentEntry {
         val entry = target?.let { DesktopComponents.installed(activity, it) }
-        check(entry != null && entry.signerSha256 == pins && entry.modeId == mode) { "Компонент изменился. Откройте его карточку заново." }
+        check(entry != null && entry.signerSha256 == pins && entry.modeId == mode) { "The component has changed. Reopen its card." }
         check(!CarLifeState.running || DesktopComponents.selected(activity)?.packageName != entry.packageName) {
-            "Остановите проекцию с этим компонентом и повторите действие."
+            "Stop projection with this component and try again."
         }
         return entry
     }
@@ -116,7 +116,7 @@ internal class InstalledProfileCards(private val activity: Activity, private val
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 busy = false
                 result.fold({ value -> runCatching { done(value) }.onFailure { message = it.message.orEmpty() } },
-                    { message = it.message ?: "Не удалось выполнить действие." })
+                    { message = it.message ?: "Could not complete the action." })
                 render()
             }
         }
@@ -124,46 +124,46 @@ internal class InstalledProfileCards(private val activity: Activity, private val
 
     private fun open(intent: Intent, code: Int) {
         try { activity.startActivityForResult(intent, code) }
-        catch (_: RuntimeException) { message = "Системное окно недоступно."; render() }
+        catch (_: RuntimeException) { message = "The system dialog is unavailable."; render() }
     }
 
-    private fun remove() = work("Проверяю установленный компонент…", ::live) { entry ->
+    private fun remove() = work("Checking the installed component…", ::live) { entry ->
         open(ComponentPackages.uninstallIntent(activity, entry.packageName), REMOVE)
     }
 
     private fun prepared(apk: PreparedComponent) {
         pending = apk.file
-        message = "Проверена версия ${apk.version} (код ${apk.code})."
+        message = "Verified version ${apk.version} (build ${apk.code})."
         if (!activity.hasWindowFocus()) return
         if (activity.packageManager.canRequestPackageInstalls()) {
             open(ComponentPackages.installerIntent(activity, apk), INSTALL)
         } else {
-            message = "Разрешите установку из источника Bridge."
+            message = "Allow installs from Bridge as a source."
             open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")), SOURCE)
         }
     }
 
     private fun verifyPending() {
         val file = pending ?: return
-        work("Проверяю APK…", { ComponentPackages.validateProfile(activity, live(), file) }, ::prepared)
+        work("Verifying the APK…", { ComponentPackages.validateProfile(activity, live(), file) }, ::prepared)
     }
 
     fun result(code: Int, result: Int, data: Intent?): Boolean {
         when (code) {
             PICK -> if (result == Activity.RESULT_OK) data?.data?.let { uri ->
-                work("Проверяю подпись и версию APK…", {
+                work("Checking the APK signature and version…", {
                     val entry = live()
-                    checkNotNull(activity.contentResolver.openInputStream(uri)) { "Не удалось открыть APK." }
+                    checkNotNull(activity.contentResolver.openInputStream(uri)) { "Could not open the APK." }
                         .use { ComponentPackages.stageProfile(activity, entry, it) }
                 }, ::prepared)
             }
             SOURCE -> if (activity.packageManager.canRequestPackageInstalls()) verifyPending()
-                else message = "Установка не разрешена."
-            INSTALL -> if (result == Activity.RESULT_OK) { pending = null; message = "Обновление установлено." }
-                else message = "Установка не завершена."
+                else message = "Installation not allowed."
+            INSTALL -> if (result == Activity.RESULT_OK) { pending = null; message = "Update installed." }
+                else message = "Installation not completed."
             REMOVE -> {
                 if (result == Activity.RESULT_OK) target?.let { DesktopComponents.clearIfRemoved(activity, it.packageName) }
-                else message = "Компонент остался установлен."
+                else message = "The component is still installed."
             }
             else -> return false
         }

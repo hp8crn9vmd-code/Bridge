@@ -31,7 +31,7 @@ object DexPrivilegeAccess {
     fun isReady(context: Context): Boolean = status(context) == Status.READY
 
     fun requestPermission(requestCode: Int) {
-        check(Shizuku.pingBinder() && !Shizuku.isPreV11()) { "Сначала запустите Shizuku" }
+        check(Shizuku.pingBinder() && !Shizuku.isPreV11()) { "Start Shizuku first" }
         Shizuku.requestPermission(requestCode)
     }
 }

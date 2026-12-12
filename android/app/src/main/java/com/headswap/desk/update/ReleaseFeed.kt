@@ -10,7 +10,7 @@ internal object ReleaseFeed {
         require(repository == UpdateLogic.REPO || DesktopComponent.entries.any { it.repository == repository })
         var page = 1
         while (true) {
-            check(page <= 20) { "Слишком много страниц выпусков." }
+            check(page <= 20) { "Too many release pages." }
             val conn = connection(URL("https://api.github.com/repos/$repository/releases?per_page=100&page=$page"))
             try {
                 conn.setRequestProperty("Accept", "application/vnd.github+json")

@@ -25,14 +25,14 @@ internal class LocalDesktopDisplay(private val native: VirtualDisplay,
 
 /** The caller must retire its producer process, retaining consumer surfaces until native death. */
 internal class NativeDisplayReleaseUnconfirmed(cause: Throwable) : IllegalStateException(
-    "Служба независимого экрана не подтвердила освобождение поверхности", cause)
+    "The independent display service did not confirm releasing the surface", cause)
 
 /** Session selection is immutable: children cannot silently escape to the phone's display group. */
 internal object DesktopDisplayBackendPolicy {
     fun requiresVdm(sdk: Int, mode: Int): Boolean = sdk >= 37 && mode != DesktopModePolicy.SAMSUNG_DEX
     fun requireGroup(parentGroup: Int?, group: Int) {
         check(group > 0 && (parentGroup == null || group == parentGroup)) {
-            "Android не подтвердил независимую группу рабочего стола"
+            "Android did not confirm the independent desktop group"
         }
     }
 }
@@ -40,27 +40,27 @@ internal object DesktopDisplayBackendPolicy {
 internal class VdmDisplayFamily(context: Context, private val session: IVdmDesktopSession) {
     private val displays = checkNotNull(context.getSystemService(DisplayManager::class.java))
     val lifetime: IBinder = checkNotNull(session.lifetime).also {
-        check(it.isBinderAlive) { "Служба независимого экрана завершена" }
+        check(it.isBinderAlive) { "The independent display service has ended" }
     }
     private var parentGroup: Int? = null
     private var closed = false
 
     fun create(name: String, surface: Surface, width: Int, height: Int, density: Int,
         flags: Int, parent: Boolean): OwnedDesktopDisplay {
-        check(!closed && lifetime.isBinderAlive) { "Сеанс независимого экрана завершён" }
-        check(parent == (parentGroup == null)) { "Неверный порядок создания экранов" }
+        check(!closed && lifetime.isBinderAlive) { "The independent display session has ended" }
+        check(parent == (parentGroup == null)) { "Wrong display creation order" }
         var id = -1
         try {
             id = session.createDisplay(surface, name, width, height, density, flags)
-            check(id > 0 && session.ownsDisplay(id)) { "Служба не подтвердила собственный экран" }
-            val display = checkNotNull(displays.getDisplay(id)) { "Созданный экран недоступен" }
-            check(display.isValid && display.flags and 128 != 0) { "Android отклонил доверие экрана" }
+            check(id > 0 && session.ownsDisplay(id)) { "The service did not confirm its own display" }
+            val display = checkNotNull(displays.getDisplay(id)) { "The created display is unavailable" }
+            check(display.isValid && display.flags and 128 != 0) { "Android rejected display trust" }
             val group = session.displayGroup(id)
             DesktopDisplayBackendPolicy.requireGroup(parentGroup, group)
             // The ordinary producer process cannot use hidden DisplayInfo APIs. The
             // authenticated native owner reports its actual group; main verifies it again.
             check(DesktopDisplayIsolation.independent(display.flags, group)) {
-                "Android не подтвердил независимую блокировку экрана"
+                "Android did not confirm the independent screen lock"
             }
             if (parent) parentGroup = group
             return RemoteDisplay(id, parent)
@@ -89,9 +89,9 @@ internal class VdmDisplayFamily(context: Context, private val session: IVdmDeskt
         private var released = false
         override val family: VdmDisplayFamily get() = this@VdmDisplayFamily
         override val nativeLifetime: IBinder get() = lifetime
-        override val display: Display get() = checkNotNull(displays.getDisplay(id)) { "Экран уже закрыт" }
+        override val display: Display get() = checkNotNull(displays.getDisplay(id)) { "The display is already closed" }
         override fun resize(width: Int, height: Int, density: Int) {
-            check(!released && !closed && lifetime.isBinderAlive && session.ownsDisplay(id)) { "Экран уже закрыт" }
+            check(!released && !closed && lifetime.isBinderAlive && session.ownsDisplay(id)) { "The display is already closed" }
             session.resizeDisplay(id, width, height, density)
             DesktopDisplayBackendPolicy.requireGroup(parentGroup, session.displayGroup(id))
         }

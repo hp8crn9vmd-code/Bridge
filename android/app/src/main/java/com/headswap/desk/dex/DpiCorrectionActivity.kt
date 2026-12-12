@@ -36,16 +36,16 @@ class DpiCorrectionActivity : Activity() {
             setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24))
         }
         setContentView(ScrollView(this).apply { setBackgroundColor(ui.background); addView(page) })
-        ui.button(page, "Назад") { finish() }
-        ui.text(page, "Исправить DPI приложения", 23f, true)
+        ui.button(page, "Back") { finish() }
+        ui.text(page, "Fix app DPI", 23f, true)
         val settings = ui.section(page)
-        val correction = ui.toggle(settings, "Включить исправление DPI", prefs.compactMapSymbols) { prefs.compactMapSymbols = it }
-        ui.help(correction.row, "Включить исправление DPI") {
-            "Для приложений в списке HeadSwap увеличивает внутреннее разрешение и выводит изображение в исходном размере окна ГУ. Выбор применяется при следующем подключении Android Desktop или DriveDeck."
+        val correction = ui.toggle(settings, "Enable DPI correction", prefs.compactMapSymbols) { prefs.compactMapSymbols = it }
+        ui.help(correction.row, "Enable DPI correction") {
+            "For apps in the list, Bridge raises the internal resolution and shows the picture at the original head unit window size. The selection applies from the next Android Desktop or DriveDeck connection."
         }
-        val apps = ui.section(page, "Приложения")
+        val apps = ui.section(page, "Apps")
         rows = ui.group(apps)
-        add = ui.button(apps, "Добавить приложение") { chooseApp() }
+        add = ui.button(apps, "Add app") { chooseApp() }
         renderRows()
     }
 
@@ -73,15 +73,15 @@ class DpiCorrectionActivity : Activity() {
     override fun onDestroy() { loader.shutdownNow(); super.onDestroy() }
 
     private fun label(pkg: String): String = installed[pkg] ?: when (pkg) {
-        "ru.yandex.yandexmaps" -> "Яндекс Карты"
-        "ru.yandex.yandexnavi" -> "Яндекс Навигатор"
+        "ru.yandex.yandexmaps" -> "Yandex Maps"
+        "ru.yandex.yandexnavi" -> "Yandex Navigator"
         else -> pkg
     }
 
     private fun renderRows() {
         rows.removeAllViews()
         val selected = prefs.dpiCorrectionPackages
-        if (selected.isEmpty()) ui.text(rows, "Список пуст. Добавьте приложение для коррекции DPI.")
+        if (selected.isEmpty()) ui.text(rows, "The list is empty. Add an app for DPI correction.")
         for (pkg in selected.sortedBy(::label)) {
             val row = LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -96,7 +96,7 @@ class DpiCorrectionActivity : Activity() {
             ui.text(labels, label(pkg), 16f, true)
             ui.text(labels, pkg, 12f)
             row.addView(ImageButton(this).apply {
-                contentDescription = "Убрать ${label(pkg)} из списка"
+                contentDescription = "Remove ${label(pkg)} from the list"
                 setImageResource(android.R.drawable.ic_menu_delete)
                 setOnClickListener {
                     prefs.dpiCorrectionPackages = prefs.dpiCorrectionPackages - pkg
@@ -109,9 +109,9 @@ class DpiCorrectionActivity : Activity() {
     private fun chooseApp() {
         val available = installed.keys.filterNot(prefs.dpiCorrectionPackages::contains)
         val content = ui.column().apply { setPadding(ui.dp(16), 0, ui.dp(16), 0) }
-        val search = EditText(this).apply { hint = "Поиск по названию или пакету"; setSingleLine(true) }
+        val search = EditText(this).apply { hint = "Search by name or package"; setSingleLine(true) }
         val list = ListView(this)
-        val empty = android.widget.TextView(this).apply { text = "Приложения не найдены"; gravity = Gravity.CENTER }
+        val empty = android.widget.TextView(this).apply { text = "No apps found"; gravity = Gravity.CENTER }
         content.addView(search)
         content.addView(list, LinearLayout.LayoutParams(-1, ui.dp(280)))
         content.addView(empty)
@@ -131,8 +131,8 @@ class DpiCorrectionActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         })
-        val dialog = AlertDialog.Builder(this).setTitle("Добавить приложение").setView(content)
-            .setNegativeButton("Отмена", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle("Add app").setView(content)
+            .setNegativeButton("Cancel", null).create()
         list.setOnItemClickListener { _, _, position, _ ->
             prefs.dpiCorrectionPackages = prefs.dpiCorrectionPackages + visible[position]
             renderRows()

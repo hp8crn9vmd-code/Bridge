@@ -2,7 +2,7 @@ package com.headswap.desk.dex
 
 /** A way to obtain access, independent of the process that supplies it. */
 enum class ActivationMethod(val label: String) {
-    WIFI("Wi-Fi"), SHIZUKU("Shizuku"), COMPUTER("С компьютера");
+    WIFI("Wi-Fi"), SHIZUKU("Shizuku"), COMPUTER("From a computer");
 
     fun backend(profile: Int): DesktopAccessMode? = when (this) {
         WIFI -> if (profile == DesktopModePolicy.SAMSUNG_DEX) DesktopAccessMode.LEGACY_ADB else DesktopAccessMode.COMPUTER

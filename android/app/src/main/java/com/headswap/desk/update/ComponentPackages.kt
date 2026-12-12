@@ -31,7 +31,7 @@ internal object ComponentPackages {
     /** A setup screen must not recommend sensitive access to an APK with an untrusted publisher. */
     fun trustedInstalled(ctx: Context, spec: DesktopComponent): PackageInfo? = installed(ctx, spec)?.also {
         checkPublisher(ctx, spec, it)
-        check(it.longVersionCode >= spec.minCode) { "Установлена несовместимая версия компонента." }
+        check(it.longVersionCode >= spec.minCode) { "An incompatible version of the component is installed." }
     }
 
     private fun dir(ctx: Context) = File(ctx.cacheDir, "verified-components").apply { mkdirs() }
@@ -42,7 +42,7 @@ internal object ComponentPackages {
         for (hop in 0..4) {
             require(url.protocol == "https" && url.userInfo == null && url.port in listOf(-1, 443) &&
                 url.host in setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")) {
-                "Неизвестный адрес файла компонента."
+                "Unknown component file address."
             }
             val conn = ReleaseFeed.connection(url)
             try {
@@ -53,7 +53,7 @@ internal object ComponentPackages {
                 }
             } finally { conn.disconnect() }
         }
-        error("Слишком много перенаправлений GitHub.")
+        error("Too many GitHub redirects.")
     }
 
     fun stage(ctx: Context, spec: DesktopComponent, input: InputStream, expected: ComponentAsset? = null): PreparedComponent {
@@ -72,21 +72,21 @@ internal object ComponentPackages {
             temp.outputStream().use { out ->
                 val buffer = ByteArray(32768)
                 while (true) {
-                    check(!Thread.currentThread().isInterrupted) { "Проверка прервана." }
+                    check(!Thread.currentThread().isInterrupted) { "Check interrupted." }
                     val size = input.read(buffer)
                     if (size < 0) break
                     count += size
-                    check(count <= (expected?.bytes ?: ComponentCatalog.MAX_BYTES)) { "APK превышает ожидаемый размер." }
+                    check(count <= (expected?.bytes ?: ComponentCatalog.MAX_BYTES)) { "The APK is larger than expected." }
                     out.write(buffer, 0, size)
                     hash.update(buffer, 0, size)
                 }
             }
             val sha = hash.digest().joinToString("") { "%02x".format(it) }
-            if (expected != null) check(expected.sha256 == sha && expected.bytes == count) { "Контрольная сумма APK не совпадает." }
+            if (expected != null) check(expected.sha256 == sha && expected.bytes == count) { "The APK checksum does not match." }
             val apk = validateFile(temp)
-            if (expected != null) check(apk.code == expected.code && apk.version == expected.version) { "Версия APK не совпадает с выпуском." }
+            if (expected != null) check(apk.code == expected.code && apk.version == expected.version) { "The APK version does not match the release." }
             val final = File(dir(ctx), "$sha.apk")
-            check(temp.renameTo(final)) { "Не удалось сохранить проверенный APK." }
+            check(temp.renameTo(final)) { "Could not save the verified APK." }
             // The installer can still hold a URI from another Activity instance.
             dir(ctx).listFiles()?.filter { it != final && it.lastModified() < System.currentTimeMillis() - 86_400_000 }
                 ?.forEach { it.delete() }
@@ -100,13 +100,13 @@ internal object ComponentPackages {
     @Suppress("DEPRECATION")
     fun validateProfile(ctx: Context, entry: DesktopComponentEntry, file: File): PreparedComponent {
         val installed = DesktopComponents.installed(ctx, entry.componentName)
-            ?: error("Установленный компонент изменился или недоступен.")
+            ?: error("The installed component has changed or is unavailable.")
         check(installed.signerSha256 == entry.signerSha256 && installed.modeId == entry.modeId) {
-            "Подпись или профиль установленного компонента изменились."
+            "The signature or profile of the installed component has changed."
         }
         val flags = PackageManager.PackageInfoFlags.of((PackageManager.GET_SIGNING_CERTIFICATES or
             PackageManager.GET_ACTIVITIES or PackageManager.GET_META_DATA).toLong())
-        val apk = ctx.packageManager.getPackageArchiveInfo(file.absolutePath, flags) ?: error("Не удалось прочитать APK.")
+        val apk = ctx.packageManager.getPackageArchiveInfo(file.absolutePath, flags) ?: error("Could not read the APK.")
         val sha = MessageDigest.getInstance("SHA-256")
         val pins = apk.signers().map { sha.digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }.toSet()
         val activity = apk.activities?.firstOrNull { it.name == entry.componentName.className }
@@ -119,7 +119,7 @@ internal object ComponentPackages {
                 activity.flags and android.content.pm.ActivityInfo.FLAG_ALLOW_TASK_REPARENTING != 0)
         ProfileUpdatePolicy.checkArchive(entry.packageName, entry.signerSha256, installed.versionCode,
             apk.packageName, pins, apk.longVersionCode, compatible)
-        check((apk.applicationInfo?.minSdkVersion ?: Int.MAX_VALUE) <= Build.VERSION.SDK_INT) { "Этой версии нужен более новый Android." }
+        check((apk.applicationInfo?.minSdkVersion ?: Int.MAX_VALUE) <= Build.VERSION.SDK_INT) { "This version needs a newer Android version." }
         return PreparedComponent(apk.versionName.orEmpty(), apk.longVersionCode, file)
     }
 
@@ -128,7 +128,7 @@ internal object ComponentPackages {
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra(Intent.EXTRA_RETURN_RESULT, true)
         val handler = ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DEFAULT_ONLY)
-            .firstOrNull()?.activityInfo ?: error("Системный установщик APK недоступен.")
+            .firstOrNull()?.activityInfo ?: error("The system APK installer is unavailable.")
         return intent.setComponent(ComponentName(handler.packageName, handler.name))
     }
 
@@ -137,12 +137,12 @@ internal object ComponentPackages {
         val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.fromParts("package", pkg, null))
             .putExtra(Intent.EXTRA_RETURN_RESULT, true)
         val handler = ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DEFAULT_ONLY)
-            .firstOrNull()?.activityInfo ?: error("Системное удаление недоступно.")
+            .firstOrNull()?.activityInfo ?: error("System uninstall is unavailable.")
         return intent.setComponent(ComponentName(handler.packageName, handler.name))
     }
 
     fun builtinRemoval(ctx: Context, spec: DesktopComponent): Intent {
-        val pkg = checkNotNull(installed(ctx, spec)) { "Компонент не установлен." }
+        val pkg = checkNotNull(installed(ctx, spec)) { "The component is not installed." }
         checkPublisher(ctx, spec, pkg)
         return uninstallIntent(ctx, spec.pkg)
     }
@@ -156,14 +156,14 @@ internal object ComponentPackages {
             val digest = MessageDigest.getInstance("SHA-256")
             signatures.map { signature -> digest.digest(signature.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet() == setOf(expected)
         }
-        check(trusted) { "Подпись компонента не совпадает с подтверждённым издателем." }
+        check(trusted) { "The component signature does not match the verified publisher." }
     }
 
     fun validate(ctx: Context, spec: DesktopComponent, file: File): PreparedComponent {
         val pm = ctx.packageManager
         val flags = PackageManager.PackageInfoFlags.of((PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_ACTIVITIES or PackageManager.GET_META_DATA).toLong())
-        val apk = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: error("Файл не является подписанным APK.")
-        check(apk.packageName == spec.pkg) { "Выберите адаптированный APK ${spec.title}, пакет ${spec.pkg}." }
+        val apk = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: error("The file is not a signed APK.")
+        check(apk.packageName == spec.pkg) { "Choose the adapted ${spec.title} APK, package ${spec.pkg}." }
         checkPublisher(ctx, spec, apk)
         val current = installed(ctx, spec)
         if (current != null) checkPublisher(ctx, spec, current)
@@ -175,12 +175,12 @@ internal object ComponentPackages {
                     activity.metaData?.get(DesktopComponentPolicy.MODE_ID)) &&
                     DesktopComponentPolicy.supportsIsolatedTask(activity.launchMode, activity.documentLaunchMode,
                         activity.flags and android.content.pm.ActivityInfo.FLAG_ALLOW_TASK_REPARENTING != 0)
-            }) { "В APK нет совместимого профиля HeadSwap Desktop." }
+            }) { "The APK has no compatible HeadSwap Desktop profile." }
         }
-        check((apk.applicationInfo?.minSdkVersion ?: Int.MAX_VALUE) <= Build.VERSION.SDK_INT) { "Этой версии нужен более новый Android." }
+        check((apk.applicationInfo?.minSdkVersion ?: Int.MAX_VALUE) <= Build.VERSION.SDK_INT) { "This version needs a newer Android version." }
         val code = apk.longVersionCode
-        check(code >= spec.minCode) { "Эта версия несовместима с HeadSwap." }
-        check(current == null || code > current.longVersionCode) { if (current?.longVersionCode == code) "Эта версия уже установлена." else "Установлена более новая версия." }
-        return PreparedComponent(apk.versionName ?: error("В APK нет номера версии."), code, file)
+        check(code >= spec.minCode) { "This version is not compatible with Bridge." }
+        check(current == null || code > current.longVersionCode) { if (current?.longVersionCode == code) "This version is already installed." else "A newer version is installed." }
+        return PreparedComponent(apk.versionName ?: error("The APK has no version number."), code, file)
     }
 }

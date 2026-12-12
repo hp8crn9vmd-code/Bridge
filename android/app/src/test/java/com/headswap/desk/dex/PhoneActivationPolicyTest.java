@@ -72,9 +72,9 @@ public final class PhoneActivationPolicyTest {
     }
 
     @Test public void onlyBoundedFailureLineIsPersisted() {
-        String text = "unrelated log\nАктивация не завершена: Включите USB-звук\nHEADSWAP_READY\n";
-        assertEquals("Включите USB-звук", PhoneActivationPolicy.failureMessage(text));
-        assertTrue(PhoneActivationPolicy.failureMessage("Активация не завершена: " + new String(new char[1000]).replace('\0', 'x')).length() <= 640);
-        assertFalse(PhoneActivationPolicy.failureMessage("Активация не завершена: -----BEGIN PRIVATE KEY-----").contains("PRIVATE KEY"));
+        String text = "unrelated log\nActivation not completed: Turn on USB sound\nHEADSWAP_READY\n";
+        assertEquals("Turn on USB sound", PhoneActivationPolicy.failureMessage(text));
+        assertTrue(PhoneActivationPolicy.failureMessage("Activation not completed: " + new String(new char[1000]).replace('\0', 'x')).length() <= 640);
+        assertFalse(PhoneActivationPolicy.failureMessage("Activation not completed: -----BEGIN PRIVATE KEY-----").contains("PRIVATE KEY"));
     }
 }
