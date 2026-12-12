@@ -32,6 +32,8 @@ class NotificationFullscreenActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The head-unit layout stays left-to-right in every language until it is checked in a car (UX roadmap 1.3).
+        window.decorView.layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
         val ticket = HuNotificationLaunch.consume(intent, parentId, this) ?: run { finish(); return }
         proof = ticket.parentProof
         mode = EmbeddedSessionRegistry.parentMode(parentId) ?: run { finish(); return }

@@ -216,6 +216,8 @@ class AndroidDesktopActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The head-unit layout stays left-to-right in every language until it is checked in a car (UX roadmap 1.3).
+        window.decorView.layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
         // Shell may launch this Activity before the connector receives start()'s display ID.
         // Render a neutral first frame; reveal the catalog only after the client confirms ownership.
         if (currentDisplayId() <= 0) { finish(); return }

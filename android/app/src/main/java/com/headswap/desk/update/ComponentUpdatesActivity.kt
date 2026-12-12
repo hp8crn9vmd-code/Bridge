@@ -51,7 +51,7 @@ class ComponentUpdatesActivity : Activity() {
         ui.button(header, getString(R.string.cu_back)) { finish() }.layoutParams = LinearLayout.LayoutParams(-2, -2)
         ui.text(header, getString(R.string.cu_bridge_components), 22f, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            setPadding(ui.dp(12), 0, 0, 0)
+            setPaddingRelative(ui.dp(12), 0, 0, 0)
         }
         val mainApp = ui.section(root, getString(R.string.app_name))
         ui.text(mainApp, getString(R.string.cu_main_app_build, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), 15f)
