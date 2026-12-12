@@ -15,7 +15,7 @@ class EmbeddedDisplayService : Service() {
         val uid = Binder.getCallingUid()
         val expected = packageManager.getApplicationInfo(DesktopModePolicy.DRIVEDECK_PACKAGE, 0).uid
         if (uid != expected || packageManager.checkSignatures(uid, Process.myUid()) != PackageManager.SIGNATURE_MATCH) {
-            throw SecurityException("Только адаптированный DriveDeck может использовать встроенные окна")
+            throw SecurityException("Only the adapted DriveDeck can use embedded windows")
         }
         val identity = Binder.clearCallingIdentity()
         try { return block(uid) } finally { Binder.restoreCallingIdentity(identity) }
@@ -57,19 +57,19 @@ class EmbeddedDisplayService : Service() {
         }
 
         override fun launch(handle: Int, packageName: String): Boolean = authorized { uid ->
-            require(EmbeddedGatewayPolicy.allowsLauncherPackage(packageName, this@EmbeddedDisplayService.packageName)) { "Приложение нельзя встроить" }
+            require(EmbeddedGatewayPolicy.allowsLauncherPackage(packageName, this@EmbeddedDisplayService.packageName)) { "The app cannot be embedded" }
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
             val candidates = packageManager.queryIntentActivities(launcher, 0)
                 .map { it.activityInfo }.filter { it.packageName == packageName && it.exported && it.enabled && it.applicationInfo.enabled }
             val preferred = packageManager.getLaunchIntentForPackage(packageName)?.component
             val selected = candidates.firstOrNull { it.name == preferred?.className }
-                ?: candidates.firstOrNull() ?: throw IllegalArgumentException("У приложения нет доступного главного экрана")
+                ?: candidates.firstOrNull() ?: throw IllegalArgumentException("The app has no available main screen")
             val component = android.content.ComponentName(selected.packageName, selected.name)
             EmbeddedGatewayPolicy.requireComponent(component.packageName, component.className)
             val activity = packageManager.getActivityInfo(component, 0)
-            require(activity.exported && activity.enabled && activity.applicationInfo.enabled) { "Приложение недоступно" }
+            require(activity.exported && activity.enabled && activity.applicationInfo.enabled) { "The app is unavailable" }
             require(activity.permission == null || packageManager.checkPermission(activity.permission,
-                this@EmbeddedDisplayService.packageName) == PackageManager.PERMISSION_GRANTED) { "Нет разрешения на запуск приложения" }
+                this@EmbeddedDisplayService.packageName) == PackageManager.PERMISSION_GRANTED) { "No permission to launch the app" }
             EmbeddedSessionRegistry.launch(uid, handle, component.packageName, component.className)
             true
         }

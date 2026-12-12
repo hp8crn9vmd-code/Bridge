@@ -3,7 +3,7 @@ package com.headswap.desk.embed
 import com.headswap.desk.dex.DesktopModePolicy
 import com.headswap.desk.dex.EmbeddedDisplayPolicy
 
-internal class FullscreenSlotBusyException : IllegalStateException("Предыдущее полноэкранное окно ещё открыто")
+internal class FullscreenSlotBusyException : IllegalStateException("The previous full-screen window is still open")
 
 /** Pure argument bounds; caller identity and live session generation are checked by the service. */
 object EmbeddedGatewayPolicy {
@@ -26,7 +26,7 @@ object EmbeddedGatewayPolicy {
 
     internal fun requireComponentChild(mode: Int, fullscreen: Boolean, activityDisplay: Int, parent: Int, child: Int) {
         requireParent(mode, activityDisplay, parent, ownDesktop = true)
-        check(!fullscreen) { "Окно DriveDeck не принадлежит рабочему столу HeadSwap" }
+        check(!fullscreen) { "The DriveDeck window does not belong to the Bridge desktop" }
         EmbeddedDisplayPolicy.requireChildId(child, parent)
     }
 
@@ -41,7 +41,7 @@ object EmbeddedGatewayPolicy {
 
     internal fun requireFullscreenCaller(mode: Int, uid: Int, appUid: Int) {
         if (uid != appUid || !EmbeddedDisplayPolicy.supportsChildren(mode)) {
-            throw SecurityException("Полноэкранное окно доступно только HeadSwap в профиле Android Desktop или DriveDeck")
+            throw SecurityException("The full-screen window is available only to Bridge in the Android Desktop or DriveDeck profile")
         }
     }
 

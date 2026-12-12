@@ -12,9 +12,9 @@ internal object ProfileUpdatePolicy {
 
     fun checkArchive(pkg: String, pins: Set<String>, currentCode: Long, archivePkg: String,
                      archivePins: Set<String>, archiveCode: Long, compatible: Boolean) {
-        check(pkg == archivePkg) { "Этот APK относится к другому приложению. Ожидается $pkg." }
-        check(pins.isNotEmpty() && archivePins == pins) { "Подпись APK отличается от подписи установленного компонента." }
-        check(archiveCode > currentCode) { "Выберите APK с кодом версии выше $currentCode." }
-        check(compatible) { "APK не содержит совместимой точки входа установленного профиля." }
+        check(pkg == archivePkg) { "This APK belongs to another app. Expected $pkg." }
+        check(pins.isNotEmpty() && archivePins == pins) { "The APK signature differs from the installed component’s signature." }
+        check(archiveCode > currentCode) { "Choose an APK with a version code above $currentCode." }
+        check(compatible) { "The APK does not contain a compatible entry point for the installed profile." }
     }
 }

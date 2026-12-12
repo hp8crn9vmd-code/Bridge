@@ -24,7 +24,7 @@ object PhoneActivationStatus {
         val token = request.optString("token")
         val started = request.optLong("startedElapsedMs", -1)
         if (!PhoneActivationPolicy.validToken(token) || request.optInt("protocol") != PhoneActivationPolicy.PROTOCOL)
-            return Snapshot(Phase.FAILED, "Сохранённая попытка запуска недействительна")
+            return Snapshot(Phase.FAILED, "The saved launch attempt is invalid")
         val binding = PhoneCommittedActivationPolicy.binding(token, DelegatedDesktopInstrumentation.activationIdentity)
         val result = readJson(context, PhoneActivationPolicy.statusPath(token))?.takeIf { it.optString("token") == token }
         val phase = result?.optString("phase")
@@ -34,14 +34,14 @@ object PhoneActivationStatus {
                 (!request.optBoolean("audio") || DesktopAudioAccess.hasPermission(context)) &&
                 (if (partial) request.optBoolean("screen") && DelegatedPanelAccess.unsupportedThisActivation
                  else !request.optBoolean("screen") || DelegatedPanelAccess.hasPermission(context))
-            return if (ready) Snapshot(Phase.READY, if (partial) PhoneActivationPolicy.PANEL_MESSAGE else "Доступ включён на телефоне", started, activationBinding = binding)
-            else Snapshot(Phase.FAILED, "Доступ завершён. Включите его снова на телефоне или с компьютера.", started, activationBinding = binding)
+            return if (ready) Snapshot(Phase.READY, if (partial) PhoneActivationPolicy.PANEL_MESSAGE else "Access enabled on the phone", started, activationBinding = binding)
+            else Snapshot(Phase.FAILED, "Access ended. Enable it again on the phone or from a computer.", started, activationBinding = binding)
         }
         if (result?.optString("phase") == "FAILED")
-            return Snapshot(Phase.FAILED, result.optString("message", "Активация не завершена").take(640), started, activationBinding = binding)
+            return Snapshot(Phase.FAILED, result.optString("message", "Activation not completed").take(640), started, activationBinding = binding)
         if (!PhoneActivationPolicy.isPending(started, SystemClock.elapsedRealtime()))
-            return Snapshot(Phase.FAILED, "Попытка запуска завершилась без подтверждения. Включите беспроводную отладку и повторите.", started, activationBinding = binding)
-        return Snapshot(Phase.PENDING, "Включаю доступ на телефоне… HeadSwap может открыться заново.",
+            return Snapshot(Phase.FAILED, "The launch attempt ended without confirmation. Turn on wireless debugging and try again.", started, activationBinding = binding)
+        return Snapshot(Phase.PENDING, "Enabling access on the phone… Bridge may reopen.",
             started, started + PhoneActivationPolicy.DEADLINE_MS, binding)
     }
 
@@ -64,7 +64,7 @@ object PhoneActivationStatus {
     }
 
     @Synchronized internal fun begin(context: Context, audio: Boolean, screen: Boolean): Request {
-        check(read(context).phase != Phase.PENDING) { "Предыдущая активация ещё выполняется" }
+        check(read(context).phase != Phase.PENDING) { "The previous activation is still running" }
         val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it.toInt() and 255) }
         val started = SystemClock.elapsedRealtime()
         val request = JSONObject().put("protocol", PhoneActivationPolicy.PROTOCOL).put("versionCode", BuildConfig.VERSION_CODE).put("token", token)

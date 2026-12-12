@@ -138,7 +138,7 @@ class BridgeHost(
         val owner = Any()
         graceOwner = owner
         log("BRIDGE USB закрыт: держу AA тёплой ${graceMs} мс", true)
-        AaState.status = "мост: USB потерян, AA жива ${graceMs / 1000} с"
+        AaState.status = "bridge: USB lost, AA alive for ${graceMs / 1000} s"
         grace = scheduler.schedule({ onGraceExpired(owner) }, graceMs, TimeUnit.MILLISECONDS)
     }
 

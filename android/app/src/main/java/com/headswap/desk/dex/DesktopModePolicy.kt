@@ -11,7 +11,7 @@ object DesktopModePolicy {
     private const val SAMSUNG_HOME = "com.sec.android.app.launcher/com.honeyspace.dexservice.SecondaryLauncher"
 
     fun requireMode(mode: Int) {
-        require(mode == SAMSUNG_DEX || mode == ANDROID_DESKTOP || mode == DRIVEDECK) { "Неизвестный режим рабочего стола" }
+        require(mode == SAMSUNG_DEX || mode == ANDROID_DESKTOP || mode == DRIVEDECK) { "Unknown desktop mode" }
     }
 
     fun label(mode: Int): String {
@@ -43,9 +43,9 @@ object DesktopModePolicy {
     /** Every launch names the owned secondary display; no default-display or phone-HOME fallback. */
     fun homeCommand(mode: Int, displayId: Int, appPackage: String): Array<String> {
         requireMode(mode)
-        require(displayId > 0) { "Запуск рабочего стола на основном экране запрещён" }
+        require(displayId > 0) { "Launching the desktop on the primary display is not allowed" }
         require(appPackage.matches(Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+"))) {
-            "Неверный пакет приложения"
+            "Invalid app package"
         }
         val common = arrayOf("/system/bin/am", "start", "--display", displayId.toString())
         return when (mode) {

@@ -35,7 +35,7 @@ internal object AndroidPanelPower {
         if (pending(context) != expected) return
         val reset = Class.forName("android.hardware.display.IDisplayManager").getMethod("requestDisplayPower",
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-        check(reset.returnType == Boolean::class.javaPrimitiveType) { "Нет совместимой службы восстановления панели" }
+        check(reset.returnType == Boolean::class.javaPrimitiveType) { "No compatible panel recovery service" }
         val changed = reset.invoke(systemDisplayManager(), Display.DEFAULT_DISPLAY, Display.STATE_UNKNOWN) == true
         if (!changed) {
             // DMS returns false if the panel already matches the power manager's state; no forced ON.
@@ -43,7 +43,7 @@ internal object AndroidPanelPower {
             val interactive = context.getSystemService(PowerManager::class.java).isInteractive
             check(display?.state == Display.STATE_ON ||
                 !interactive && display?.state in setOf(Display.STATE_OFF, Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND)) {
-                "Android не подтвердил сброс прежнего запроса питания панели"
+                "Android did not confirm resetting the previous panel power request"
             }
         }
         if (pending(context) == expected) {

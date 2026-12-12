@@ -269,7 +269,7 @@ class MainActivity : Activity() {
 
         /** Все поля аксессуара одной строкой. Серийник без разрешения на аксессуар бросает SecurityException. */
         fun describe(a: UsbAccessory): String {
-            val serial = try { "\"${a.serial}\"" } catch (_: SecurityException) { "(нет разрешения)" }
+            val serial = try { "\"${a.serial}\"" } catch (_: SecurityException) { "(no permission)" }
             return "manufacturer=\"${a.manufacturer}\" model=\"${a.model}\" description=\"${a.description}\" " +
                 "version=\"${a.version}\" uri=\"${a.uri}\" serial=$serial"
         }

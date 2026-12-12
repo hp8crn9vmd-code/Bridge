@@ -56,7 +56,7 @@ class VdmRecoveryPolicyTest {
             assertEquals(reason.name, expected, VdmRecoveryException("unavailable", reason).retryable)
         }
         assertFalse(VdmRecoveryException("missing pairing", null).retryable)
-        assertFalse(VdmRecoveryPolicy.OFFLINE_MESSAGE.contains("Повторная активация"))
+        assertFalse(VdmRecoveryPolicy.OFFLINE_MESSAGE.contains("Reactivate"))
     }
     @Test fun unsafeAuthenticationOrForeignPrivateProofNeverFallsBackToOtherAddresses() {
         assertTrue(VdmRecoveryPolicy.terminal(DexAccessReason.LOCAL_ADB_CONFIGURATION))

@@ -9,7 +9,7 @@ internal class DelegatedBootstrapState {
 
     @Synchronized
     fun begin(stop: () -> Unit): Lease {
-        check(current == null) { "Активация уже выполняется" }
+        check(current == null) { "Activation is already running" }
         return Lease(stop).also { current = it }
     }
 

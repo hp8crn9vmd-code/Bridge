@@ -15,7 +15,7 @@ class ReceiverAudioCalibration(context: Context, private val kind: String) {
         val route = if (kind == TransportCaps.TCP6.kind) "Wi-Fi" else "USB"
         val identity = listOf(route, maker, name).joinToString("\u0000").lowercase(Locale.ROOT)
         val id = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString("") { "%02x".format(it) }
-        val title = listOf(maker, name).filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { "Модель не указана" }
+        val title = listOf(maker, name).filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { "Model not specified" }
         key = id
         store.edit().putString("selected", id).putString("name", "$title · $route").apply()
     }

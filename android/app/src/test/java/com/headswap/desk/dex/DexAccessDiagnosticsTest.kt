@@ -44,10 +44,10 @@ class DexAccessDiagnosticsTest {
     @Test fun probeAdviceDoesNotTellUserToReopenThePairingSheet() {
         val pair = DexAccessException(DexAccessStage.PAIR_CONNECT, DexAccessReason.REFUSED).message!!
         val probe = DexAccessException(DexAccessStage.PROBE_CONNECT, DexAccessReason.REFUSED).message!!
-        assertTrue(pair.contains("Откройте окно сопряжения"))
-        assertTrue(probe.contains("основной порт"))
-        assertFalse(probe.contains("Откройте окно сопряжения"))
-        assertFalse(DexAccessException(DexAccessStage.PAIR_HANDSHAKE, DexAccessReason.TLS_PROTOCOL).message!!.contains("не соответствует"))
+        assertTrue(pair.contains("Reopen the pairing code window"))
+        assertTrue(probe.contains("main port"))
+        assertFalse(probe.contains("Reopen the pairing code window"))
+        assertFalse(DexAccessException(DexAccessStage.PAIR_HANDSHAKE, DexAccessReason.TLS_PROTOCOL).message!!.contains("does not match"))
     }
 
     @Test fun tlsAuthorizationAlertIsNotReportedAsWrongPortOrGenericProtocolFailure() {
@@ -61,8 +61,8 @@ class DexAccessDiagnosticsTest {
         assertFalse(DexAccessDiagnostics.isAdbAuthorizationFailure("unrelated.AdbPairAuthException"))
         assertFalse(DexAccessDiagnostics.isAdbAuthorizationFailure("com.flyfishxu.kadb.exception.AdbStreamClosed"))
         val message = DexAccessException(DexAccessStage.PROBE_CONNECT, DexAccessReason.AUTHORIZATION_REJECTED).message!!
-        assertTrue(message.contains("Сопрячь заново"))
-        assertFalse(message.contains("порт"))
+        assertTrue(message.contains("Pair again"))
+        assertFalse(message.contains("port"))
     }
 
     @Test fun tlsVersionAndNioTimeoutHaveDistinctCauses() {

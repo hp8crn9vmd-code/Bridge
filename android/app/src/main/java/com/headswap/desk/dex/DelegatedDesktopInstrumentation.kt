@@ -89,16 +89,16 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
             activationIdentity = activationToken ?: DisplayHelperRendezvous.newToken()
             AppLog.init(context)
             check(DexPrefs(context).desktopMode != DesktopModePolicy.SAMSUNG_DEX) {
-                "Для доступа HeadSwap выберите профиль Android Desktop или DriveDeck"
+                "For Bridge access, choose the Android Desktop or DriveDeck profile"
             }
             AppLog.i("ACTIVATION start: audio=$requestAudio screen=$requestScreen", false)
             automation = checkNotNull(getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY or
                 UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES))
             check(!requestAudio || DexPrefs(context).usbPlaybackAudio) {
-                "Сначала включите «Звук по USB» в HeadSwap; разрешение не добавлено"
+                "First turn on “Sound over USB” in Bridge; the permission was not added"
             }
             check(!requestScreen || DexPrefs(context).desktopPanelControl) {
-                "Сначала включите управление панелью в HeadSwap; разрешение не добавлено"
+                "First turn on panel control in Bridge; the permission was not added"
             }
             val permissions = mutableListOf(DelegatedDesktopAccess.ADD_TRUSTED_DISPLAY,
                 DelegatedDesktopAccess.INJECT_EVENTS, DelegatedDesktopAccess.REAL_GET_TASKS,
@@ -117,8 +117,8 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
             }
             automation.adoptShellPermissionIdentity(*permissions.toTypedArray())
             adoptedHere = true
-            check(DelegatedDesktopAccess.hasPermissions(context)) { "Android не предоставил все права рабочего стола и управления музыкой. Повторите явную активацию HeadSwap." }
-            check(!requestAudio || DesktopAudioAccess.hasPermission(context)) { "Android не разрешил захват звука приложений" }
+            check(DelegatedDesktopAccess.hasPermissions(context)) { "Android did not grant all desktop and music control permissions. Activate Bridge explicitly again." }
+            check(!requestAudio || DesktopAudioAccess.hasPermission(context)) { "Android did not allow capturing app audio" }
             // Some ROMs retire the helper together with the ADB process group on USB handoff.
             // The gateway can still set LOCAL using the live activation and its own display leases.
             activationToken?.let { token ->
@@ -139,7 +139,7 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
                         }
                     }
                     check(context.checkSelfPermission(PhonePowerActivity.PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        "Нет права чтения таймера экрана"
+                        "No permission to read the screen timeout"
                     }
                     DelegatedPanelAccess.preflight(context)
                     panelReady = true
@@ -154,7 +154,7 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
                     permissions.remove(PhonePowerActivity.PERMISSION)
                     automation.adoptShellPermissionIdentity(*permissions.toTypedArray())
                     check(DelegatedDesktopAccess.hasPermissions(context) &&
-                        (!requestAudio || DesktopAudioAccess.hasPermission(context))) { "Не удалось сохранить основной доступ HeadSwap" }
+                        (!requestAudio || DesktopAudioAccess.hasPermission(context))) { "Could not save the main Bridge access" }
                     DelegatedPanelAccess.unsupportedThisActivation = true
                 }
             }

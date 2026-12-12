@@ -71,12 +71,12 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
         var established = false
         try {
             check(Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT >= 36) {
-                "Этот прототип рассчитан на Samsung с One UI 8/9 (Android 16+)."
+                "This prototype is for Samsung with One UI 8/9 (Android 16+)."
             }
-            check(core.videoMode.marginW == 0 && core.videoMode.marginH == 0) { "Для DeX нужен видеорежим без полей Android Auto" }
+            check(core.videoMode.marginW == 0 && core.videoMode.marginH == 0) { "DeX needs a video mode without Android Auto margins" }
             core.onAaConnecting()
             core.peer = this
-            setStatus("Подключение к беспроводной отладке…")
+            setStatus("Connecting to wireless debugging…")
             val startAt = System.nanoTime()
             scheduler.scheduleWithFixedDelay({
                 if (stopping.get()) return@scheduleWithFixedDelay
@@ -85,9 +85,9 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
                     core.desktopVideoError?.let { fail(it); return@scheduleWithFixedDelay }
                     val silent = System.nanoTime() - if (streaming) lastVideoAt.get() else startAt
                     if (silent > TimeUnit.SECONDS.toNanos(if (streaming) 15 else 35)) {
-                        fail("DeX не передаёт видео. Проверьте беспроводную отладку и перезапустите мост.")
+                        fail("DeX is not sending video. Check wireless debugging and restart the bridge.")
                     }
-                } catch (e: Exception) { fail(e.message ?: "Ошибка контроля DeX") }
+                } catch (e: Exception) { fail(e.message ?: "DeX control error") }
             }, 500, 500, TimeUnit.MILLISECONDS)
             val prefs = DexPrefs(context)
             val adb = own(DexAccess.connect(context, prefs.connectPort))
@@ -101,13 +101,13 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
                 val apk = DexOverlayPolicy.quote(context.applicationInfo.sourceDir)
                 val repaired = adb.shell("CLASSPATH=$apk /system/bin/app_process / " +
                     "${LegacyDensityRecovery::class.java.name} ${context.applicationInfo.uid}")
-                check(repaired.exitCode == 0) { "Не удалось восстановить прежний DPI из сохранённой записи HeadSwap 0.4.1" }
+                check(repaired.exitCode == 0) { "Could not restore the previous DPI from the saved HeadSwap 0.4.1 record" }
             }
             ensureActive()
 
             val bytes = context.assets.open(ASSET).use { it.readBytes() }
             val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-            check(hash == SERVER_SHA256) { "Неверная контрольная сумма scrcpy-server" }
+            check(hash == SERVER_SHA256) { "Invalid scrcpy-server checksum" }
             // Fixed destination in shell's private directory, no downloaded code at runtime.
             bytes.inputStream().source().use { adb.push(it, REMOTE, 0x180, 0L) } // 0600
             ensureActive()
@@ -123,36 +123,36 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
                 "video_bit_rate=${DexVideoGeometry.SOURCE_BITRATE} max_fps=30 " +
                 "video_codec_options=i-frame-interval=1,profile=1,max-bframes=0 " +
                 "clipboard_autosync=false power_on=false cleanup=true vd_destroy_content=true"
-            setStatus("Создание экрана DeX…")
+            setStatus("Creating the DeX display…")
             val logStream = own(adb.open("shell:$command"))
             Thread({ readServerLog(logStream) }, "dex-server-log").apply { isDaemon = true; start() }
             val endpoint = "localabstract:scrcpy_$scid"
             val video = connectStream(adb, endpoint)
             val control = connectStream(adb, endpoint)
-            check(displayReady.await(12, TimeUnit.SECONDS)) { "scrcpy не сообщил ID виртуального дисплея" }
+            check(displayReady.await(12, TimeUnit.SECONDS)) { "scrcpy did not report the virtual display ID" }
             ensureActive()
-            check(displayId > 0) { "Нельзя использовать основной экран вместо DeX" }
+            check(displayId > 0) { "The primary display cannot be used instead of DeX" }
             // scrcpy owns this secondary display. Verify that Android applied the requested DPI.
             val displays = context.getSystemService(android.hardware.display.DisplayManager::class.java)
-            val external = checkNotNull(displays.getDisplay(displayId)) { "Созданный дисплей DeX недоступен" }
+            val external = checkNotNull(displays.getDisplay(displayId)) { "The created DeX display is unavailable" }
             @Suppress("DEPRECATION")
             val actual = android.util.DisplayMetrics().also(external::getRealMetrics).densityDpi
             DexUserServicePolicy.requireProjectionDensity(actual, density)
             // One UI 8.5/9 may default new displays to fullscreen. This only changes our display.
             val freeform = adb.shell("wm set-display-windowing-mode -d $displayId 5")
-            check(freeform.exitCode == 0) { "Прошивка не разрешила оконный режим DeX: ${freeform.allOutput.take(250)}" }
+            check(freeform.exitCode == 0) { "The firmware did not allow DeX windowed mode: ${freeform.allOutput.take(250)}" }
             val checkMode = adb.shell("wm get-display-windowing-mode -d $displayId")
             check(checkMode.exitCode == 0 && (checkMode.allOutput.contains("freeform", true) || checkMode.allOutput.trim() == "5")) {
-                "Не удалось подтвердить оконный режим: ${checkMode.allOutput.take(250)}"
+                "Could not confirm windowed mode: ${checkMode.allOutput.take(250)}"
             }
             // One UI 9 can leave a new decorated display empty until its desktop HOME
             // is launched explicitly. Target only the display created by this session.
-            setStatus("Открываю рабочий стол DeX…")
+            setStatus("Opening the DeX desktop…")
             val desktopHome = adb.shell("am start --display $displayId -a android.intent.action.MAIN " +
                 "-c android.intent.category.SECONDARY_HOME -n $DESKTOP_HOME")
             check(desktopHome.exitCode == 0 && desktopHome.allOutput.lineSequence().none {
                 it.trimStart().startsWith("Error", ignoreCase = true) || it.contains("Exception")
-            }) { "Не удалось открыть рабочий стол Samsung DeX: ${desktopHome.allOutput.take(250)}" }
+            }) { "Could not open the Samsung DeX desktop: ${desktopHome.allOutput.take(250)}" }
             startControl(control)
             established = true
             val reader = ScrcpyProtocol.VideoReader(video.source.inputStream())
@@ -182,7 +182,7 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
                                 streaming = true
                                 DexState.running = true
                                 DexState.displayId = displayId
-                                setStatus("DeX → CarLife · ${mode.aaW}×${mode.aaH} · звук через Bluetooth", placeholder = false)
+                                setStatus("DeX → CarLife · ${mode.aaW}×${mode.aaH} · sound over Bluetooth", placeholder = false)
                             }
                         }
                     }
@@ -205,7 +205,7 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
             DexState.displayId = -1
             DexState.independentPhoneLock = null
             DexState.error = failure
-            setStatus(failure?.let { "DeX: $it. Нажмите «Остановить DeX», дождитесь остановки и подключите USB CarLife снова." } ?: "DeX остановлен")
+            setStatus(failure?.let { "DeX: $it. Tap “Stop DeX”, wait for it to stop and connect USB CarLife again." } ?: "DeX stopped")
             finished.countDown()
         }
     }
@@ -226,7 +226,7 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
                 AppLog.i("scrcpy: ${line.take(1000)}", ui = false)
             }
         } catch (e: Exception) {
-            if (!stopping.get()) fail("Процесс DeX завершился: ${e.message.orEmpty().take(200)}")
+            if (!stopping.get()) fail("The DeX process ended: ${e.message.orEmpty().take(200)}")
         }
     }
 
@@ -237,7 +237,7 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
             try { return own(adb.open(endpoint)) } catch (e: Exception) { error = e }
             Thread.sleep(200)
         }
-        throw IOException("Не удалось подключиться к scrcpy на телефоне", error)
+        throw IOException("Could not connect to scrcpy on the phone", error)
     }
 
     private fun startControl(stream: AdbStream) {
@@ -249,12 +249,12 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
                     stream.sink.write(packet)
                     stream.sink.flush()
                 }
-            } catch (e: Exception) { if (!stopping.get()) fail("Потерян канал управления DeX") }
+            } catch (e: Exception) { if (!stopping.get()) fail("The DeX control channel was lost") }
         }, "dex-input").apply { isDaemon = true; start() }
         // Even with clipboard disabled, drain server messages so its sender never blocks.
         Thread({
             try { while (!stopping.get()) stream.source.readByte() }
-            catch (e: Exception) { if (!stopping.get()) fail("Канал управления DeX закрылся") }
+            catch (e: Exception) { if (!stopping.get()) fail("The DeX control channel closed") }
         }, "dex-control-drain").apply { isDaemon = true; start() }
     }
 
@@ -323,14 +323,14 @@ class DexConnector(context: Context, private val core: AaBridgeCore) : AaLifecyc
 
     private fun enqueue(packet: ByteArray) {
         if (!controlReady || stopping.get()) return
-        if (!controlQueue.offer(packet)) fail("Очередь управления DeX переполнена; соединение остановлено")
+        if (!controlQueue.offer(packet)) fail("The DeX control queue is full; the connection was stopped")
     }
 
-    private fun ensureActive() { check(!stopping.get()) { "DeX остановлен" } }
+    private fun ensureActive() { check(!stopping.get()) { "DeX stopped" } }
 
     private fun <T : AutoCloseable> own(resource: T): T {
         resources.add(resource)
-        if (stopping.get()) { resource.close(); resources.remove(resource); throw IOException("DeX остановлен") }
+        if (stopping.get()) { resource.close(); resources.remove(resource); throw IOException("DeX stopped") }
         return resource
     }
 

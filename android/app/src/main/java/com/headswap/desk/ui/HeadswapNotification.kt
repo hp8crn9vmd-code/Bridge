@@ -51,7 +51,7 @@ object HeadswapNotification {
             .setCategory(Notification.CATEGORY_SERVICE)
             .setShowWhen(false)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_stop), "Остановить", stop).build())
+            .addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_stop), "Stop", stop).build())
         if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         return builder.build()
     }

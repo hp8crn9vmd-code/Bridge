@@ -31,7 +31,7 @@ public final class ManualAccessLauncherEntryTest {
             System.setErr(new PrintStream(output, true, "UTF-8"));
             assertEquals(1, ManualAccessLauncher.run(new String[]{"--unknown"}));
         } finally { System.setErr(previous); }
-        assertTrue(output.toString("UTF-8").contains("Активация не завершена"));
+        assertTrue(output.toString("UTF-8").contains("Activation not completed"));
         assertFalse(output.toString("UTF-8").contains("HEADSWAP_READY"));
     }
 }

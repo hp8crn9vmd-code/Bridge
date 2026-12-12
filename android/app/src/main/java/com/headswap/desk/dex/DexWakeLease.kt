@@ -7,7 +7,7 @@ internal class DexWakeLease(private val acquireRemote: () -> Unit, private val r
     private var needsRelease = false
 
     @Synchronized fun acquire() {
-        check(!needsRelease) { "Удержание активности уже запрошено" }
+        check(!needsRelease) { "Keeping the device awake is already requested" }
         needsRelease = true
         try {
             acquireRemote()

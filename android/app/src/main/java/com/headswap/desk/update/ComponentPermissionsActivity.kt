@@ -28,8 +28,8 @@ class ComponentPermissionsActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         setContentView(scroll)
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; root.addView(this) }
-        ui.button(header, "Назад") { finish() }
-        ui.text(root, "Разрешения DriveDeck", 25f, true)
+        ui.button(header, "Back") { finish() }
+        ui.text(root, "DriveDeck permissions", 25f, true)
         DesktopPermissionList(this, ui).drivedeck(ui.section(root))
     }
 }

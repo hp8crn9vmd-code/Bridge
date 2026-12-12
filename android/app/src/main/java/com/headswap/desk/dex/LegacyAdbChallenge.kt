@@ -36,7 +36,7 @@ internal object LegacyAdbChallenge {
             decoded.int
             val magic = decoded.int
             check(response == 0x48545541 && type == 1 && length == 20 && magic == (response xor -1)) {
-                "Сетевая отладка не подтвердила проверку ключа. Режим не применён."
+                "Network debugging did not confirm key verification. The mode was not applied."
             }
             } finally { expiry.cancel(false) }
         }

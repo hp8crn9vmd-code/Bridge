@@ -3,9 +3,9 @@ package com.headswap.desk.dex
 /** A ready access grant or a running helper alone is not a connected CarLife desktop. */
 internal object DesktopConnectionButtonPolicy {
     enum class State(val label: String, val stopsSession: Boolean) {
-        IDLE("Подключить", false),
-        CONNECTING("Остановить ожидание", true),
-        CONNECTED("Отключить", true),
+        IDLE("Connect", false),
+        CONNECTING("Stop waiting", true),
+        CONNECTED("Disconnect", true),
     }
 
     fun state(stopped: Boolean, detached: Boolean, serviceAlive: Boolean,

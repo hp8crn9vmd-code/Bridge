@@ -95,9 +95,9 @@ internal class DelegatedPanelController(private val context: Context) {
             }
             return
         }
-        check(DexPrefs(context).phoneScreenMode == PhoneIdleMode.PANEL) { "Выбран режим затемнения экрана" }
+        check(DexPrefs(context).phoneScreenMode == PhoneIdleMode.PANEL) { "Screen dimming mode is selected" }
         check(id > 0 && stillOwned() && DelegatedPanelAccess.isAvailable(context) && DelegatedPanelAccess.outputIsFresh()) {
-            "Для выключения панели нужен активный USB-сеанс и отдельная активация с --screen"
+            "Turning the panel off requires an active USB session and separate activation with --screen"
         }
         val platform = PanelPlatform(context)
         lateinit var window: PhonePanelWakeWindow
@@ -114,13 +114,13 @@ internal class DelegatedPanelController(private val context: Context) {
         }
         try {
             platform.prepare()
-            check(stillOwned() && platform.mayBlank()) { "Сеанс управления панелью завершён" }
+            check(stillOwned() && platform.mayBlank()) { "The panel control session has ended" }
             // The Activity must be able to run on the main thread; neither gateway nor panel
             // monitors are held while waiting. A detach or display release cancels this window.
             AppLog.i("DESKTOP PANEL: physical blank requested; ${phoneDisplayStatus(context)}", false)
             window.show()
             synchronized(this) {
-                check(touchWindow === window && stillOwned()) { "Сеанс управления панелью завершён" }
+                check(touchWindow === window && stillOwned()) { "The panel control session has ended" }
                 val value = PhonePanelLease({ stillOwned() && platform.mayBlank() }, platform::mayRestore,
                     acquire = platform::acquire, release = { try { window.close() } finally { platform.release() } },
                     power = platform::power, refresh = platform::refresh)
@@ -166,7 +166,7 @@ internal class DelegatedPanelController(private val context: Context) {
     }
     private fun report(error: Throwable) {
         restoreFailures++
-        DexState.phoneScreenError = "Не удалось восстановить панель: ${error.cause?.message ?: error.message}"
+        DexState.phoneScreenError = "Could not restore the panel: ${error.cause?.message ?: error.message}"
         AppLog.e("DESKTOP PANEL: restore failed", error)
     }
 }
@@ -183,7 +183,7 @@ internal class PanelPlatform(private val context: Context) {
     private fun physical() = physicalPanelId(primary())
 
     fun prepare() {
-        check(DelegatedPanelAccess.hasPermission(context)) { "Активация не разрешает управление панелью; используйте --screen" }
+        check(DelegatedPanelAccess.hasPermission(context)) { "Activation does not allow panel control; use --screen" }
         physicalId = physical()
         if (samsung == null) {
             ShellPanelClient.prepare(checkNotNull(physicalId))
@@ -196,10 +196,10 @@ internal class PanelPlatform(private val context: Context) {
         !keyguard.isKeyguardLocked && !keyguard.isDeviceLocked && physical() == physicalId
     // Samsung releases its override; the shell restores to Android's current logical state.
     fun mayRestore(): Boolean = physical() == physicalId
-    fun acquire() { wake.acquire(); check(wake.isHeld) { "Не удалось сохранить активность рабочего стола" } }
+    fun acquire() { wake.acquire(); check(wake.isHeld) { "Could not keep the desktop active" } }
     fun release() { if (wake.isHeld) wake.release() }
     fun power(on: Boolean) {
-        check(physical() == physicalId) { "Внутренняя панель изменилась" }
+        check(physical() == physicalId) { "The built-in panel has changed" }
         if (samsung != null) samsung.setOff(!on)
         else ShellPanelClient.power(on)
     }
@@ -212,7 +212,7 @@ internal class PanelPlatform(private val context: Context) {
 @SuppressLint("PrivateApi", "BlockedPrivateApi")
 internal fun primaryPanel(context: Context): Display =
     checkNotNull(context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).also {
-        check(it.isValid && Display::class.java.getMethod("getType").invoke(it) == 1) { "Основной экран не является внутренней панелью" }
+        check(it.isValid && Display::class.java.getMethod("getType").invoke(it) == 1) { "The primary display is not the built-in panel" }
     }
 
 @SuppressLint("PrivateApi", "BlockedPrivateApi")
@@ -224,11 +224,11 @@ internal fun physicalPanelId(display: Display): Long {
 /** Framework versions use distinct Physical and StablePhysical classes. Require a framework
  * DisplayAddress with the actual physical-ID API, not an arbitrary class or a port number. */
 internal fun physicalPanelIdFromAddress(address: Any, base: Class<*> = Class.forName("android.view.DisplayAddress")): Long {
-    check(base.isInstance(address)) { "Неизвестный адрес панели" }
+    check(base.isInstance(address)) { "Unknown panel address" }
     val method = address.javaClass.getMethod("getPhysicalDisplayId")
-    check(method.returnType == Long::class.javaPrimitiveType) { "Неизвестный тип физического ID панели" }
+    check(method.returnType == Long::class.javaPrimitiveType) { "Unknown panel physical ID type" }
     return (method.invoke(address) as Long).also {
-        check(it != -1L) { "У внутренней панели нет физического ID" }
+        check(it != -1L) { "The built-in panel has no physical ID" }
     }
 }
 
@@ -245,7 +245,7 @@ internal fun physicalPanelTokenMethod(surface: Class<*>, displayControl: () -> C
 internal fun systemDisplayManager(): Any = checkNotNull(Class.forName("android.hardware.display.IDisplayManager\$Stub")
     .getMethod("asInterface", IBinder::class.java).invoke(null,
         Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
-            .invoke(null, Context.DISPLAY_SERVICE) as? IBinder)) { "DisplayManager недоступен" }
+            .invoke(null, Context.DISPLAY_SERVICE) as? IBinder)) { "DisplayManager is unavailable" }
 
 /** Samsung DMS owns the timeout/death cleanup. No guessed Binder transactions or global sleep. */
 @SuppressLint("PrivateApi", "BlockedPrivateApi")
@@ -260,7 +260,7 @@ private class SamsungPanelOverride {
             lastRenewedAt = null // An explicit restore can never be renewed, even when its IPC fails.
             method.invoke(service, token, Display.STATE_UNKNOWN, Display.DEFAULT_DISPLAY, 0)
         } else {
-            check(lastRenewedAt == null) { "Таймер панели уже запущен" }
+            check(lastRenewedAt == null) { "The panel timer is already running" }
             lastRenewedAt = SystemClock.elapsedRealtime()
             method.invoke(service, token, Display.STATE_OFF, Display.DEFAULT_DISPLAY, SERVER_TIMEOUT_MS)
         }
@@ -271,7 +271,7 @@ private class SamsungPanelOverride {
         val elapsed = now - then
         // Leave a full second before the system timeout. A stalled client must release,
         // never create a fresh OFF override after the server has already restored it.
-        check(elapsed in 0 until RENEW_DEADLINE_MS) { "Истёк безопасный срок управления панелью" }
+        check(elapsed in 0 until RENEW_DEADLINE_MS) { "The safe panel control period has expired" }
         if (elapsed < RENEW_INTERVAL_MS) return
         method.invoke(service, token, Display.STATE_OFF, Display.DEFAULT_DISPLAY, SERVER_TIMEOUT_MS)
         lastRenewedAt = now

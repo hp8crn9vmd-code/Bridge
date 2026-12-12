@@ -24,8 +24,8 @@ internal class DesktopPermissionList(private val activity: Activity, private val
             try { activity.startActivity(intent); return } catch (_: android.content.ActivityNotFoundException) { }
             catch (_: SecurityException) { }
         }
-        AlertDialog.Builder(activity).setMessage("На этом телефоне откройте нужный пункт вручную в настройках Android.")
-            .setPositiveButton("Понятно", null).show()
+        AlertDialog.Builder(activity).setMessage("On this phone, open the setting manually in Android Settings.")
+            .setPositiveButton("Got it", null).show()
     }
     private fun row(parent: LinearLayout, name: String, granted: Boolean?, reason: String, action: () -> Unit) {
         ui.permission(parent, name, action).update(granted, reason)
@@ -42,9 +42,9 @@ internal class DesktopPermissionList(private val activity: Activity, private val
             val granted = pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
             val label = labels[permission] ?: declared.loadLabel(pm).toString()
             row(parent, label, granted, when {
-                mine && permission == "android.permission.ACCESS_LOCAL_NETWORK" -> "Поиск телефона и подключение к устройствам локальной сети."
-                mine -> "Для беспроводного подключения к совместимой магнитоле."
-                else -> if (granted) "Разрешено для DriveDeck." else "Не выдано. Можно настроить в разрешениях DriveDeck."
+                mine && permission == "android.permission.ACCESS_LOCAL_NETWORK" -> "Finding the phone and connecting to devices on the local network."
+                mine -> "For wireless connection to a compatible head unit."
+                else -> if (granted) "Allowed for DriveDeck." else "Not granted. You can set it in DriveDeck permissions."
             }) {
                 if (!mine) DriveDeckPermissions.openAppSettings(activity)
                 else if (granted) settings(details(pkg))
@@ -56,41 +56,41 @@ internal class DesktopPermissionList(private val activity: Activity, private val
         val pkg = activity.packageName
         val debug = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
         val usb = DesktopUsbDebugging.state(activity)
-        row(parent, "Отладка по USB", when (usb) {
+        row(parent, "USB debugging", when (usb) {
             DesktopUsbDebuggingPolicy.State.ENABLED -> true
             DesktopUsbDebuggingPolicy.State.DISABLED -> false
             else -> null
-        }, "Для активации с компьютера и восстановления независимого экрана по кабелю на Android 17.") { settings(debug, Intent(Settings.ACTION_SETTINGS)) }
+        }, "For activation from a computer and for recovering the independent display over the cable on Android 17.") { settings(debug, Intent(Settings.ACTION_SETTINGS)) }
         val wifi = runCatching { Settings.Global.getString(activity.contentResolver, "adb_wifi_enabled") }.getOrNull()
-        row(parent, "Беспроводная отладка (Wi-Fi)", when (wifi) { "1" -> true; "0" -> false; else -> null },
-            "Для активации с телефона по коду. Для передачи рабочего стола по USB Wi-Fi не нужен.") { settings(debug, Intent(Settings.ACTION_SETTINGS)) }
+        row(parent, "Wireless debugging (Wi-Fi)", when (wifi) { "1" -> true; "0" -> false; else -> null },
+            "For activation on the phone with a code. Wi-Fi is not needed to send the desktop over USB.") { settings(debug, Intent(Settings.ACTION_SETTINGS)) }
         val blocked = PhonePairingService.notificationBlock(activity, needsCode = true)
-        row(parent, "Уведомления Bridge", blocked == null, when (blocked) {
-            PairingNotificationBlock.CODE_CHANNEL -> "Включите канал «Ввод кода сопряжения»."
-            PairingNotificationBlock.PROGRESS_CHANNEL -> "Включите канал «Активация Bridge»."
-            else -> "Состояние активации и ввод кода прямо в уведомлении."
+        row(parent, "Bridge notifications", blocked == null, when (blocked) {
+            PairingNotificationBlock.CODE_CHANNEL -> "Turn on the “Pairing code entry” channel."
+            PairingNotificationBlock.PROGRESS_CHANNEL -> "Turn on the “Bridge activation” channel."
+            else -> "Activation status and code entry right in the notification."
         }) {
             if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST)
             else settings(PhonePairingService.notificationSettings(activity, blocked ?: PairingNotificationBlock.APP), details(pkg))
         }
         val component = ComponentName(activity, ClusterNavigationListener::class.java)
-        row(parent, "Доступ Bridge к уведомлениям",
+        row(parent, "Bridge notification access",
             activity.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component),
-            "Для подсказок навигации на приборной панели и HUD.") {
+            "For navigation hints on the instrument cluster and HUD.") {
             settings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                 .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString()), Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        row(parent, "Показ поверх приложений", Settings.canDrawOverlays(activity),
-            "Для шторки на экране ГУ. Шторка отключена; этот доступ можно не выдавать.") {
+        row(parent, "Display over other apps", Settings.canDrawOverlays(activity),
+            "For the notification shade on the head unit. The shade is disabled, so you do not need to grant this.") {
             settings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(pkg)), details(pkg))
         }
         val battery = DesktopOnboardingActivity.batteryExempt(activity)
-        row(parent, "Работа без ограничений батареи", battery, "Помогает сохранить соединение с магнитолой в фоне.") {
+        row(parent, "Unrestricted battery usage", battery, "Helps keep the connection to the head unit in the background.") {
             if (battery) settings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), details(pkg))
             else DesktopOnboardingActivity.requestBatteryExemption(activity)
         }
-        row(parent, "Установка компонентов", pm.canRequestPackageInstalls(), "Нужно только для установки APK из каталога компонентов.") {
+        row(parent, "Component installation", pm.canRequestPackageInstalls(), "Needed only to install APKs from the component catalog.") {
             settings(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkgUri(pkg)), details(pkg))
         }
         runtime(parent, pkg)
@@ -99,26 +99,26 @@ internal class DesktopPermissionList(private val activity: Activity, private val
         val state = DriveDeckPermissions.snapshot(activity)
         if (state.availability != DriveDeckPermissions.Availability.READY) {
             ui.text(parent, state.description)
-            ui.button(parent, "Установить компоненты") { activity.startActivity(Intent(activity, ComponentUpdatesActivity::class.java)) }
+            ui.button(parent, "Install components") { activity.startActivity(Intent(activity, ComponentUpdatesActivity::class.java)) }
             return
         }
-        row(parent, "Доступ DriveDeck к музыкальным данным", state.musicAccess,
-            "Для названия трека и обложки. Android выдаёт DriveDeck доступ к уведомлениям.") { DriveDeckPermissions.openMusicAccess(activity) }
+        row(parent, "DriveDeck access to music data", state.musicAccess,
+            "For the track title and album art. Android grants DriveDeck notification access.") { DriveDeckPermissions.openMusicAccess(activity) }
         try { runtime(parent, DriveDeckPermissionPolicy.PACKAGE) }
-        catch (_: PackageManager.NameNotFoundException) { ui.text(parent, "Компонент удалён.") }
+        catch (_: PackageManager.NameNotFoundException) { ui.text(parent, "Component uninstalled.") }
     }
     companion object {
         const val REQUEST = 1307
         private val labels = mapOf(
-            Manifest.permission.ACCESS_COARSE_LOCATION to "Приблизительное местоположение",
-            Manifest.permission.ACCESS_FINE_LOCATION to "Точное местоположение",
-            Manifest.permission.READ_CONTACTS to "Контакты",
-            Manifest.permission.READ_PHONE_STATE to "Состояние телефона",
-            Manifest.permission.BLUETOOTH_CONNECT to "Подключение устройств Bluetooth",
-            Manifest.permission.BLUETOOTH_SCAN to "Поиск устройств Bluetooth",
-            Manifest.permission.NEARBY_WIFI_DEVICES to "Устройства Wi-Fi поблизости",
-            Manifest.permission.POST_NOTIFICATIONS to "Показывать уведомления DriveDeck",
-            "android.permission.ACCESS_LOCAL_NETWORK" to "Доступ к локальной сети",
+            Manifest.permission.ACCESS_COARSE_LOCATION to "Approximate location",
+            Manifest.permission.ACCESS_FINE_LOCATION to "Precise location",
+            Manifest.permission.READ_CONTACTS to "Contacts",
+            Manifest.permission.READ_PHONE_STATE to "Phone state",
+            Manifest.permission.BLUETOOTH_CONNECT to "Connect to Bluetooth devices",
+            Manifest.permission.BLUETOOTH_SCAN to "Find Bluetooth devices",
+            Manifest.permission.NEARBY_WIFI_DEVICES to "Nearby Wi-Fi devices",
+            Manifest.permission.POST_NOTIFICATIONS to "Show DriveDeck notifications",
+            "android.permission.ACCESS_LOCAL_NETWORK" to "Local network access",
         )
     }
 }

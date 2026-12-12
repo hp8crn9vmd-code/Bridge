@@ -115,7 +115,7 @@ object DexAccess {
             DexPrefs(context).hasPaired = true
             readiness.verified(attempt, DexEndpoint(address, port))
             operation.success()
-            return "Android shell доступен (UID 2000)"
+            return "Android shell available (UID 2000)"
         } catch (e: Exception) {
             readiness.failed(attempt)
             throw operation.failure(e)
@@ -134,7 +134,7 @@ object DexAccess {
         fun ensureActive() {
             coroutine.ensureActive()
             checkRequest()
-            check(PhoneActivationStatus.isCurrentPending(context, request)) { "Запрос активации изменился или истёк" }
+            check(PhoneActivationStatus.isCurrentPending(context, request)) { "The activation request changed or expired" }
         }
         try {
             ensureActive()
@@ -147,17 +147,17 @@ object DexAccess {
                 // The nonce exists only in this installation's private data. A service name,
                 // local-looking address or an identical package on another device is insufficient.
                 val proof = adb.shell("run-as ${ManualAccessPolicy.PACKAGE} --user ${uid / 100000} cat ${PhoneActivationPolicy.REQUEST}")
-                check(proof.exitCode == 0 && proof.output.length <= 4096) { "Не удалось подтвердить этот телефон" }
+                check(proof.exitCode == 0 && proof.output.length <= 4096) { "Could not verify this phone" }
                 val owned = JSONObject(proof.output)
-                check(owned.optString("token") == request.token && owned.optInt("uid") == uid) { "ADB относится к другой установке приложения" }
+                check(owned.optString("token") == request.token && owned.optInt("uid") == uid) { "ADB belongs to another installation of the app" }
                 val path = context.applicationInfo.sourceDir
                 val installed = adb.shell("pm path ${ManualAccessPolicy.PACKAGE}")
                 check(installed.exitCode == 0 && installed.output.lineSequence().any { it.trim() == "package:$path" }) {
-                    "Установленная версия HeadSwap изменилась; откройте приложение заново"
+                    "The installed Bridge version has changed; open the app again"
                 }
                 DesktopUsbDebugging.requireEnabled(context, adb)
                 val commands = adb.shell("test -x /system/bin/setsid && test -x /system/bin/nohup && test -x /system/bin/app_process")
-                check(commands.exitCode == 0) { "Прошивка не поддерживает безопасный запуск на телефоне" }
+                check(commands.exitCode == 0) { "The firmware does not support a safe launch on the phone" }
 
             }
             fun dispatch(adb: Kadb) {
@@ -169,7 +169,7 @@ object DexAccess {
                 submitted = true
                 val result = adb.shell(command)
                 check(result.exitCode == 0 && result.output.lineSequence().any { it.trim() == "HEADSWAP_PHONE_DISPATCHED=${request.token}" }) {
-                    "Запуск ещё не подтверждён"
+                    "The launch is not confirmed yet"
                 }
             }
             var localEndpoint: DexEndpoint? = null
@@ -204,7 +204,7 @@ object DexAccess {
                 val failure = operation.failure(error)
                 PhoneActivationStatus.failed(context, request, if (failure.reason in setOf(DexAccessReason.LOCAL_ADB_CONFIGURATION,
                     DexAccessReason.LOCAL_ADB_RESTORE_REQUIRED, DexAccessReason.USB_DEBUGGING_DISABLED)) failure.message.orEmpty()
-                    else "Не удалось подключиться к беспроводной отладке. Проверьте Wi-Fi, отладку и сопряжение.")
+                    else "Could not connect to wireless debugging. Check Wi-Fi, debugging and pairing.")
                 throw failure
             }
         }
@@ -321,7 +321,7 @@ object DexAccess {
         @Synchronized override fun readPrivateKeyPem(): ByteArray? {
             if (!file.exists()) return null
             val data = file.readBytes()
-            require(data.size in 30..16_384 && data[0] == 1.toByte()) { "Повреждена сохранённая ADB-идентичность" }
+            require(data.size in 30..16_384 && data[0] == 1.toByte()) { "The saved ADB identity is corrupted" }
             return Cipher.getInstance("AES/GCM/NoPadding").run {
                 init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, data.copyOfRange(1, 13)))
                 doFinal(data.copyOfRange(13, data.size))
@@ -334,7 +334,7 @@ object DexAccess {
                 out.write(byteArrayOf(1) + cipher.iv + cipher.doFinal(privateKeyPem))
                 out.fd.sync()
             }
-            check(tmp.renameTo(file)) { "Не удалось сохранить ADB-идентичность" }
+            check(tmp.renameTo(file)) { "Could not save the ADB identity" }
         }
         @Synchronized override fun clear() {
             file.delete()

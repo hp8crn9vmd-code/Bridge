@@ -39,13 +39,13 @@ internal class RegisteredPlaybackMix private constructor(
             val unregisterMethod = AudioManager::class.java.getMethod("unregisterAudioPolicy", policyClass)
             val createSink = policyClass.getMethod("createAudioRecordSink", mixClass)
             val result = AudioManager::class.java.getMethod("registerAudioPolicy", policyClass).invoke(manager, policy)
-            check(result == 0) { "Android отклонил регистрацию маршрута USB-звука (код $result)" }
+            check(result == 0) { "Android rejected registering the USB audio route (code $result)" }
             val unregister: () -> Unit = { unregisterMethod.invoke(manager, policy) }
             var record: AudioRecord? = null
             try {
                 record = createSink.invoke(policy, mix) as? AudioRecord
                 check(record != null && record.state == AudioRecord.STATE_INITIALIZED) {
-                    "Android не создал источник звука для зарегистрированного маршрута"
+                    "Android did not create an audio source for the registered route"
                 }
                 return RegisteredPlaybackMix(record, unregister)
             } catch (error: Throwable) {

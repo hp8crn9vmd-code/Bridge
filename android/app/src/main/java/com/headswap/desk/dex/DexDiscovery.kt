@@ -86,7 +86,7 @@ internal class DexDiscovery(
             } catch (e: RuntimeException) {
                 discoveries.remove(listener)
                 AppLog.i("DEX discovery start failed ${e.javaClass.simpleName}")
-                error = "Автопоиск недоступен. Проверьте разрешение локальной сети или введите IP и порты вручную."
+                error = "Auto-discovery is unavailable. Check the local network permission or enter the IP and ports manually."
             }
         }
         publish()
@@ -156,7 +156,7 @@ internal class DexDiscovery(
             val request = ticket.value
             val timeout = Runnable {
                 if (queue.expire(ticket) && current(request.session)) {
-                    error = "Автопоиск порта не ответил. Введите IP и порты из настроек отладки вручную."
+                    error = "Port auto-discovery did not respond. Enter the IP and ports from the debugging settings manually."
                     publish()
                 }
                 // Keep the slot until its terminal callback: another concurrent resolve
@@ -205,7 +205,7 @@ internal class DexDiscovery(
     }
     private fun resolveException(error: RuntimeException) {
         AppLog.i("DEX discovery resolve failed ${error.javaClass.simpleName}")
-        this.error = "Не удалось определить порт автоматически. Введите данные из настроек отладки вручную."
+        this.error = "Could not detect the port automatically. Enter the details from the debugging settings manually."
         publish()
     }
     private fun key(kind: DexService, info: NsdServiceInfo): String {
@@ -216,7 +216,7 @@ internal class DexDiscovery(
     private fun current(session: Int) = active && generation == session
     private fun failed(stage: String, code: Int) {
         AppLog.i("DEX discovery $stage failed code=$code")
-        error = "Автопоиск не завершён (код $code). Можно ввести IP и порты вручную."
+        error = "Auto-discovery did not finish (code $code). You can enter the IP and ports manually."
         publish()
     }
     private fun publish() {

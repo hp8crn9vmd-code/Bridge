@@ -254,15 +254,15 @@ open class DexSetupActivity : Activity() {
                     stopped -> {
                         observedStop = true
                         cancelContinuation()
-                        showState("Остановлено", "Нажмите «Подключить», чтобы начать беспроводное соединение.")
+                        showState("Stopped", "Tap “Connect” to start the wireless connection.")
                     }
-                    desktopConnectionReady() -> showState("$desktopName подключён", "Изображение передаётся в CarLife. ${DesktopAudioState.status}" + lockIsolationHint())
-                    BridgeService.alive -> showState("Подключение по Wi-Fi…", CarLifeState.status, busy = true)
+                    desktopConnectionReady() -> showState("$desktopName connected", "The picture is being sent to CarLife. ${DesktopAudioState.status}" + lockIsolationHint())
+                    BridgeService.alive -> showState("Connecting over Wi-Fi…", CarLifeState.status, busy = true)
                     workerBusy.get() || permissionAction != null || shizukuPermissionToken != null ||
                         flow.phase in setOf(DexSetupFlow.Phase.FIND_PAIRING, DexSetupFlow.Phase.PAIRING,
                             DexSetupFlow.Phase.FIND_CONNECT, DexSetupFlow.Phase.PROBING, DexSetupFlow.Phase.ACTIVATING) -> Unit
                     !DesktopAccess.isReadyForProjection(this@DexSetupActivity) -> showAccessSetup()
-                    else -> { armed = false; monitorBridge = false; showState("Готов к Wi-Fi CarLife", CarLifeState.status) }
+                    else -> { armed = false; monitorBridge = false; showState("Ready for Wi-Fi CarLife", CarLifeState.status) }
                 }
                 renderAccessControls()
                 main.postDelayed(this, 500)
@@ -272,7 +272,7 @@ open class DexSetupActivity : Activity() {
             if (stopped) {
                 observedStop = true
                 cancelContinuation()
-                showState("Остановлено", "Подключите USB заново или нажмите «Подключить».")
+                showState("Stopped", "Reconnect USB or tap “Connect”.")
                 main.postDelayed(this, 500)
                 return
             }
@@ -294,26 +294,26 @@ open class DexSetupActivity : Activity() {
                     DexState.error != null -> {
                         lastError = DexState.error.orEmpty()
                         armed = false
-                        showState("Рабочий стол не запустился", "$lastError\n\nНажмите «Подключить», чтобы повторить. Если ошибка повторится, отправьте журнал.")
+                        showState("The desktop did not start", "$lastError\n\nTap “Connect” to try again. If the error persists, send the log.")
                     }
-                    desktopConnectionReady() -> showState("$desktopName подключён",
-                        "Изображение рабочего стола передаётся в CarLife. " + (if (prefs.usbPlaybackAudio)
-                            DesktopAudioState.status else "Звук остаётся на обычном выходе телефона.") + lockIsolationHint())
-                    DexState.running && CarLifeState.running -> showState("Ожидаю CarLife…",
-                        "Магнитола пока не принимает изображение. Откройте CarLife или остановите подключение.", busy = true)
+                    desktopConnectionReady() -> showState("$desktopName connected",
+                        "The desktop picture is being sent to CarLife. " + (if (prefs.usbPlaybackAudio)
+                            DesktopAudioState.status else "Sound stays on the phone’s regular output.") + lockIsolationHint())
+                    DexState.running && CarLifeState.running -> showState("Waiting for CarLife…",
+                        "The head unit is not accepting the picture yet. Open CarLife or stop the connection.", busy = true)
                     Actions.lastUsbResult.state == Actions.UsbScanState.FAILED && !BridgeService.alive -> {
                         armed = false
                         lastError = Actions.lastUsbResult.detail.orEmpty()
-                        showState("USB не подключился", "Переподключите кабель и нажмите «Подключить».")
+                        showState("USB did not connect", "Reconnect the cable and tap “Connect”.")
                     }
                     Actions.lastUsbResult.state == Actions.UsbScanState.WAITING_FOR_ACCESSORY -> {
                         showUsbResult(Actions.lastUsbResult)
                     }
                     bridgeStartedAt != 0L && now - bridgeStartedAt > 40_000 -> {
                         armed = false
-                        showState("Изображение рабочего стола не появилось", "Нажмите «Подключить», чтобы повторить, или отправьте журнал.")
+                        showState("The desktop picture did not appear", "Tap “Connect” to try again, or send the log.")
                     }
-                    BridgeService.alive -> showState("Запускаю $desktopName…", "Ожидаю соединение CarLife и изображение телефона.", busy = true)
+                    BridgeService.alive -> showState("Starting $desktopName…", "Waiting for the CarLife connection and the phone picture.", busy = true)
                 }
             }
             // This only checks USB, never ADB. The USB gate deduplicates permission dialogs/starts.
@@ -323,7 +323,7 @@ open class DexSetupActivity : Activity() {
             detail.updateText(buildString {
                 if (lastDiscovery.isNotBlank()) append(lastDiscovery).append('\n')
                 if (lastError.isNotBlank()) append(lastError).append('\n')
-                append("Рабочий стол: ").append(DexState.status)
+                append("Desktop: ").append(DexState.status)
                 append("\nCarLife: ").append(CarLifeState.status)
             })
             renderAccessControls()
@@ -444,13 +444,13 @@ open class DexSetupActivity : Activity() {
         if (observePhoneActivation(force = true)) return
         when {
             setupRequested && prefs.useDelegated && !DelegatedDesktopAccess.isReady(this) -> showDelegatedSetup()
-            stopped -> showState("Остановлено", "Подключите USB заново или нажмите «Подключить».")
+            stopped -> showState("Stopped", "Reconnect USB or tap “Connect”.")
             WirelessPrefs(this).mode == CarLifeConnectionMode.USB && Actions.isUsbDetachedIdle() -> showUsbDetached()
             BridgeService.alive && CarLifeState.running -> { armed = true; monitorBridge = true; bridgeStartedAt = SystemClock.elapsedRealtime() }
             prefs.useDesktopService -> beginConnect(explicit = false)
             workerBusy.get() -> {
                 deferredConnect = true
-                showState("Завершаю предыдущую проверку…", "Подключение продолжится автоматически.", busy = true)
+                showState("Finishing the previous check…", "The connection will continue automatically.", busy = true)
             }
             prefs.hasPaired -> beginConnect(explicit = false)
             else -> showSetup()
@@ -543,129 +543,129 @@ open class DexSetupActivity : Activity() {
         }
         ui.brand(header, 48)
         ui.text(header, getString(R.string.app_name), 23f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        ui.button(header, "Настройки") { openSettings(true) }.layoutParams = LinearLayout.LayoutParams(-2, -2)
+        ui.button(header, "Settings") { openSettings(true) }.layoutParams = LinearLayout.LayoutParams(-2, -2)
         installedVersions = ui.text(home, "", 12f)
         renderInstalledVersions()
         initialSetupSection = ui.section(home)
-        ui.text(initialSetupSection, "Первоначальная настройка", 18f, true)
+        ui.text(initialSetupSection, "Initial setup", 18f, true)
         initialSetupIntro = ui.group(initialSetupSection)
-        ui.text(initialSetupIntro, "Три коротких шага: DriveDeck, разрешения и активация. Пройдите настройку перед первым подключением к магнитоле.", 14f)
-        ui.button(initialSetupIntro, "Настроить приложение") {
+        ui.text(initialSetupIntro, "Three short steps: DriveDeck, permissions and activation. Complete setup before connecting to the head unit for the first time.", 14f)
+        ui.button(initialSetupIntro, "Set up the app") {
             startActivity(Intent(this, DesktopOnboardingActivity::class.java))
         }
         settingsNavigator = DesktopSettingsNavigator(ui, settingsPage, settings) {
             if (wizardStep) returnToWizardPermissions() else if (intent.getBooleanExtra(EXTRA_RETURN_TO_SETUP, false)) finish() else openSettings(false)
         }
-        val activation = settingsNavigator.subpage("activation", "Активация", "")
-        if (wizardStep) ui.text(activation, "Первоначальная настройка · 3 из 3", 14f)
+        val activation = settingsNavigator.subpage("activation", "Activation", "")
+        if (wizardStep) ui.text(activation, "Initial setup · 3 of 3", 14f)
         activationStatus = ui.text(activation, "", 20f, true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         activationStatusHint = ui.text(activation, "", 14f)
         activationProgress = ProgressBar(this).apply {
             visibility = View.GONE
             activation.addView(this, LinearLayout.LayoutParams(dp(28), dp(28)))
         }
-        val connection = ui.section(home, "Подключение")
-        title = ui.text(connection, "Готов к настройке", 22f, true)
+        val connection = ui.section(home, "Connection")
+        title = ui.text(connection, "Ready to set up", 22f, true)
         hint = ui.text(connection, "", 15f)
         accessHint = ui.text(connection, "", 13f)
         progress = ProgressBar(this).apply {
             visibility = View.GONE
             connection.addView(this, LinearLayout.LayoutParams(dp(28), dp(28)))
         }
-        connectButton = ui.button(connection, "Подключить") {
+        connectButton = ui.button(connection, "Connect") {
             // Honor the action the user saw, even if USB disconnected since the last refresh.
             if (connectionButtonState.stopsSession) stop() else beginConnect(explicit = true)
         }
-        connectButtonHint = ui.text(connection, "Нажмите ещё раз, чтобы отменить подключение.", 13f).apply { visibility = View.GONE }
-        phoneScreenButton = ui.button(connection, "Выключить панель телефона") { togglePhoneScreen() }
-        phoneCurtainButton = ui.button(connection, "Погасить экран телефона") {
+        connectButtonHint = ui.text(connection, "Tap again to cancel the connection.", 13f).apply { visibility = View.GONE }
+        phoneScreenButton = ui.button(connection, "Turn off the phone panel") { togglePhoneScreen() }
+        phoneCurtainButton = ui.button(connection, "Turn off the phone screen") {
             phoneIdle.showNow(manualCurtain = true)
         }
         phoneScreenHint = ui.text(connection, "", 13f)
-        setupAccessButton = ui.button(connection, "Активировать") { openActivationSetup() }
+        setupAccessButton = ui.button(connection, "Activate") { openActivationSetup() }
 
-        val profile = ui.section(home, "Профиль")
-        desktopChoice = ui.button(profile, "Профиль: $desktopProfileName ▾") {
+        val profile = ui.section(home, "Profile")
+        desktopChoice = ui.button(profile, "Profile: $desktopProfileName ▾") {
             if (!accessChoiceLocked()) DesktopProfilePicker.show(this, prefs.desktopMode, { !accessChoiceLocked() }, ::selectDesktopProfile)
         }.apply { setTextColor(Color.WHITE) }
         desktopChoiceHint = ui.text(profile, "", 13f)
-        installProfileButton = ui.button(profile, "Установить DriveDeck · HeadSwap") {
+        installProfileButton = ui.button(profile, "Install DriveDeck · HeadSwap") {
             startActivity(Intent(this, ComponentUpdatesActivity::class.java))
         }
-        val transport = ui.section(home, "Тип подключения")
+        val transport = ui.section(home, "Connection type")
         connectionModeChoice = ui.button(transport, "") {
             if (!accessChoiceLocked()) {
                 val wireless = WirelessPrefs(this)
                 val choices = CarLifeConnectionMode.entries.toTypedArray()
-                AlertDialog.Builder(this).setTitle("Тип подключения")
-                    .setSingleChoiceItems(arrayOf("USB", "Wi-Fi", "Автоматически"), choices.indexOf(wireless.mode)) { dialog, index ->
+                AlertDialog.Builder(this).setTitle("Connection type")
+                    .setSingleChoiceItems(arrayOf("USB", "Wi-Fi", "Automatic"), choices.indexOf(wireless.mode)) { dialog, index ->
                         dialog.dismiss()
                         if (!accessChoiceLocked()) wireless.mode = choices[index]
                         renderAccessControls()
-                    }.setNegativeButton("Отмена", null).show()
+                    }.setNegativeButton("Cancel", null).show()
             }
         }
-        wirelessSetupButton = ui.button(transport, "Настроить беспроводную магнитолу") {
+        wirelessSetupButton = ui.button(transport, "Set up a wireless head unit") {
             startActivity(Intent(this, WirelessSetupActivity::class.java))
         }
-        ui.text(transport, "Автоматически: USB при подключённом кабеле, иначе настроенная беспроводная магнитола.", 13f)
+        ui.text(transport, "Automatic: USB when the cable is connected, otherwise the configured wireless head unit.", 13f)
         accessChoice = ui.button(activation, "") { chooseAccessMode() }
         accessChangeHint = ui.text(activation, "", 13f)
         phoneActivationSection = ui.group(activation)
         ui.text(phoneActivationSection,
-            "Подключите телефон к Wi-Fi и включите «Беспроводную отладку» в параметрах разработчика. При первом запуске откройте «Подключить устройство с помощью кода сопряжения». Введите 6 цифр здесь или в уведомлении Bridge; окно с кодом оставьте открытым.", 14f)
+            "Connect the phone to Wi-Fi and turn on “Wireless debugging” in Developer options. The first time, open “Pair device with pairing code”. Enter the 6 digits here or in the Bridge notification, and keep the code window open.", 14f)
         phoneActivationHint = ui.text(phoneActivationSection, "", 14f)
         phonePairSection = ui.group(phoneActivationSection).apply { visibility = View.GONE }
-        ui.text(phonePairSection, "Код показывает Android: «Беспроводная отладка» → «Подключить устройство с помощью кода сопряжения». Оставьте это окно открытым и ответьте в уведомлении Bridge. Для ввода здесь используйте разделённый экран. Одного подключения к Wi-Fi недостаточно.", 13f)
-        phonePairCode = field(phonePairSection, "Код из 6 цифр", "", 1005, secret = true, legacyBusyControl = false)
-        phoneActivationButton = ui.button(phoneActivationSection, "Активировать") {
+        ui.text(phonePairSection, "Android shows the code in “Wireless debugging” → “Pair device with pairing code”. Keep that window open and reply in the Bridge notification. To enter the code here, use split screen. Being connected to Wi-Fi alone is not enough.", 13f)
+        phonePairCode = field(phonePairSection, "6-digit code", "", 1005, secret = true, legacyBusyControl = false)
+        phoneActivationButton = ui.button(phoneActivationSection, "Activate") {
             if (PhonePairingService.replyAttempt() != null) beginPhonePair() else beginPhoneActivation()
         }
-        cancelPhoneActivationButton = ui.button(phoneActivationSection, "Отменить активацию") {
+        cancelPhoneActivationButton = ui.button(phoneActivationSection, "Cancel activation") {
             PhonePairingService.snapshot.attempt?.let { PhonePairingService.cancel(this, it) }
             renderAccessControls()
         }
         computerActivationSection = ui.group(activation)
         computerActivationInstructions = ui.text(computerActivationSection, "", 14f).apply { setTextIsSelectable(true) }
         ui.text(computerActivationSection,
-            "Команды выдают доступ приложению. На Android 17 для автоматического восстановления после переподключения USB дополнительно нужна активация способом Wi-Fi: ключ компьютера не заменяет сопряжение самого Bridge.", 13f)
+            "The commands grant the app access. On Android 17, automatic recovery after USB reconnection also requires Wi-Fi activation: the computer’s key does not replace pairing Bridge itself.", 13f)
         if (wizardStep) {
-            ui.text(computerActivationSection, "Кнопка ниже копирует команды для компьютера. Выполните их в терминале и завершите настройку здесь.", 13f)
-            wizardComputerAction = ui.button(computerActivationSection, "Активировать") {
+            ui.text(computerActivationSection, "The button below copies the commands for your computer. Run them in a terminal, then finish setup here.", 13f)
+            wizardComputerAction = ui.button(computerActivationSection, "Activate") {
                 val guide = DesktopActivationGuide.instructions(prefs.usbPlaybackAudio, prefs.desktopPanelControl)
                 getSystemService(android.content.ClipboardManager::class.java)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("Активация Bridge", guide))
-                android.widget.Toast.makeText(this, "Инструкция с командами скопирована", android.widget.Toast.LENGTH_SHORT).show()
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Bridge activation", guide))
+                android.widget.Toast.makeText(this, "Instructions with commands copied", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
-        ui.button(computerActivationSection, "Скачать Android Platform Tools") {
+        ui.button(computerActivationSection, "Download Android Platform Tools") {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DesktopActivationGuide.PLATFORM_TOOLS_URL))) }
-                .onFailure { android.widget.Toast.makeText(this, "Откройте developer.android.com/tools/releases/platform-tools", android.widget.Toast.LENGTH_LONG).show() }
+                .onFailure { android.widget.Toast.makeText(this, "Open developer.android.com/tools/releases/platform-tools", android.widget.Toast.LENGTH_LONG).show() }
         }
         shizukuSetup = ui.group(activation).apply { visibility = View.GONE }
 
-        shizukuHelp = ui.text(shizukuSetup, "Запустите Shizuku и один раз разрешите доступ для Bridge. Пока Shizuku работает, подключайте CarLife выбранным способом. После перезагрузки телефона службу нужно запустить снова.")
-        shizukuManagerButton = ui.button(shizukuSetup, "Открыть Shizuku") { openShizuku() }
-        shizukuGrantButton = ui.button(shizukuSetup, "Разрешить доступ Shizuku") { beginShizuku(explicit = true) }
+        shizukuHelp = ui.text(shizukuSetup, "Start Shizuku and allow access for Bridge once. While Shizuku is running, connect CarLife the way you selected. After the phone restarts, start the service again.")
+        shizukuManagerButton = ui.button(shizukuSetup, "Open Shizuku") { openShizuku() }
+        shizukuGrantButton = ui.button(shizukuSetup, "Allow Shizuku access") { beginShizuku(explicit = true) }
 
         setup = ui.group(activation)
-        ui.text(setup, "Сопряжение DeX по ADB", 16f, true)
-        ui.text(setup, "Включите Wi-Fi и беспроводную отладку. Откройте Настройки и Bridge в разделённом экране, затем выберите в отладке «Подключить устройство с помощью кода сопряжения».")
-        ui.text(setup, "Оставьте окно с кодом открытым до завершения. Здесь нужен только код — приложение найдёт телефон само.", 14f, true)
-        ui.button(setup, "Открыть настройки отладки") { withNetworkPermission { openDebugSettings() } }
-        code = field(setup, "Код из 6 цифр", "", 1003, secret = true)
-        ui.button(setup, "Сопрячь и подключить") { beginPair(manual = false) }.also(inputViews::add)
+        ui.text(setup, "DeX pairing over ADB", 16f, true)
+        ui.text(setup, "Turn on Wi-Fi and wireless debugging. Open Settings and Bridge in split screen, then choose “Pair device with pairing code” in debugging.")
+        ui.text(setup, "Keep the code window open until pairing finishes. Only the code is needed here: the app finds the phone by itself.", 14f, true)
+        ui.button(setup, "Open debugging settings") { withNetworkPermission { openDebugSettings() } }
+        code = field(setup, "6-digit code", "", 1003, secret = true)
+        ui.button(setup, "Pair and connect") { beginPair(manual = false) }.also(inputViews::add)
 
-        adbOptions = ui.button(activation, "Ввести адрес и порты вручную") {
+        adbOptions = ui.button(activation, "Enter the address and ports manually") {
             manualAdbOpen = !manualAdbOpen
             renderAccessControls()
         }
         adbAdvanced = ui.group(activation)
-        ui.text(adbAdvanced, "Обычно эти поля не нужны. Здесь можно вручную указать данные этого телефона из настроек отладки.", 13f)
-        host = field(adbAdvanced, "IP этого телефона", prefs.host, 1004, address = true)
-        pairPort = field(adbAdvanced, "Порт из окна с кодом", "", 1002).apply { isSaveEnabled = false }
-        connectPort = field(adbAdvanced, "Порт из основного окна отладки", prefs.connectPort.takeIf { it > 0 }?.toString().orEmpty(), 1001)
-        ui.button(adbAdvanced, "Проверить вручную") {
+        ui.text(adbAdvanced, "These fields are usually not needed. Here you can manually enter this phone’s details from the debugging settings.", 13f)
+        host = field(adbAdvanced, "This phone’s IP", prefs.host, 1004, address = true)
+        pairPort = field(adbAdvanced, "Port from the code window", "", 1002).apply { isSaveEnabled = false }
+        connectPort = field(adbAdvanced, "Port from the main debugging screen", prefs.connectPort.takeIf { it > 0 }?.toString().orEmpty(), 1001)
+        ui.button(adbAdvanced, "Check manually") {
             val endpoint = manualEndpoint(connectPort) ?: return@button
             withNetworkPermission(endpoint.host) {
                 if (!canBeginWork()) return@withNetworkPermission
@@ -673,17 +673,17 @@ open class DexSetupActivity : Activity() {
                 execute(flow.beginConnect(manual = endpoint))
             }
         }.also(inputViews::add)
-        ui.button(adbAdvanced, "Сопряжение с указанным портом") {
+        ui.button(adbAdvanced, "Pair with the specified port") {
             setup.visibility = View.VISIBLE
             beginPair(manual = true)
         }.also(inputViews::add)
-        ui.button(adbAdvanced, "Настроить сопряжение заново") {
+        ui.button(adbAdvanced, "Set up pairing again") {
             cancelContinuation()
             showSetup()
         }.also(inputViews::add)
-        ui.button(adbAdvanced, "Открыть настройки отладки") { withNetworkPermission { openDebugSettings() } }
+        ui.button(adbAdvanced, "Open debugging settings") { withNetworkPermission { openDebugSettings() } }
 
-        setupDoneButton = ui.button(activation, "На главный экран") {
+        setupDoneButton = ui.button(activation, "Back to home") {
             if (wizardStep) {
                 wizardProfileAvailable = DesktopOnboardingActivity.profileAvailable(this, prefs)
                 if (wizardCanFinish()) {
@@ -702,16 +702,16 @@ open class DexSetupActivity : Activity() {
             openSettings(false)
             renderAccessControls()
         }
-        if (wizardStep) ui.button(activation, "Закрыть настройку") {
+        if (wizardStep) ui.button(activation, "Close setup") {
             prefs.initialSetupInProgress = false
             finish()
         }
-        finishComputerAccess = ui.button(activation, "Завершить доступ и закрыть Bridge") {
+        finishComputerAccess = ui.button(activation, "End access and close Bridge") {
             finishActivationForBackendChange()
         }
-        activationRepairSection = ui.section(activation, "Настройка активации не завершена").apply { visibility = View.GONE }
+        activationRepairSection = ui.section(activation, "Activation setup is not finished").apply { visibility = View.GONE }
         activationRepairHint = ui.text(activationRepairSection, "")
-        activationRepairButton = ui.button(activationRepairSection, "Исправить настройку активации") { confirmRestoreDebugMode() }
+        activationRepairButton = ui.button(activationRepairSection, "Fix activation setup") { confirmRestoreDebugMode() }
         detail = ui.text(adbAdvanced, "", 12f).apply { setTextIsSelectable(true) }
         watch(host) { hostEdited = true }
         watch(pairPort) { pairPortEdited = true }
@@ -721,26 +721,26 @@ open class DexSetupActivity : Activity() {
         buildDisplaySettings()
         buildOutputSettings()
         buildPermissionSettings()
-        val components = settingsNavigator.block("Компоненты Bridge")
-        ui.button(components, "Установить и обновить компоненты") {
+        val components = settingsNavigator.block("Bridge components")
+        ui.button(components, "Install and update components") {
             startActivity(Intent(this, com.headswap.desk.update.ComponentUpdatesActivity::class.java))
         }
-        val maintenance = settingsNavigator.block("Обслуживание")
-        ui.button(maintenance, "Повторить заново первоначальную настройку") {
+        val maintenance = settingsNavigator.block("Maintenance")
+        ui.button(maintenance, "Run initial setup again") {
             prefs.initialSetupInProgress = false
             setupResumeScheduled = false
             startActivity(Intent(this, DesktopOnboardingActivity::class.java))
         }
-        ui.button(maintenance, "Отправить журнал") { LogShare.shareLog(this) }
+        ui.button(maintenance, "Send log") { LogShare.shareLog(this) }
         renderAccessControls()
     }
 
     private fun buildDisplaySettings() {
-        imageSettings = settingsNavigator.block("Параметры изображения")
+        imageSettings = settingsNavigator.block("Picture settings")
         resolutionChoice = ui.button(imageSettings, "") {
             if (!accessChoiceLocked()) {
                 val values = DesktopResolution.entries
-                android.app.AlertDialog.Builder(this).setTitle("Разрешение экрана магнитолы")
+                android.app.AlertDialog.Builder(this).setTitle("Head unit screen resolution")
                     .setSingleChoiceItems(values.map { it.title }.toTypedArray(), values.indexOf(prefs.desktopResolution)) { dialog, index ->
                         dialog.dismiss()
                         if (!accessChoiceLocked()) {
@@ -748,14 +748,14 @@ open class DexSetupActivity : Activity() {
                             else prefs.desktopResolution = values[index]
                         }
                         renderAccessControls()
-                    }.setNegativeButton("Отмена", null).show()
+                    }.setNegativeButton("Cancel", null).show()
             }
         }
         densityChoice = ui.button(imageSettings, "") {
             if (!accessChoiceLocked()) {
                 val densityValues = (densityPresets + prefs.desktopDensity).distinct()
-                android.app.AlertDialog.Builder(this).setTitle("Размер интерфейса на магнитоле")
-                    .setSingleChoiceItems((densityValues.map { if (it == 0) "Авто — под выбранное разрешение" else "$it DPI" } + "Свой размер…").toTypedArray(),
+                android.app.AlertDialog.Builder(this).setTitle("Interface size on the head unit")
+                    .setSingleChoiceItems((densityValues.map { if (it == 0) "Auto: matches the selected resolution" else "$it DPI" } + "Custom size…").toTypedArray(),
                         densityValues.indexOf(prefs.desktopDensity)) { dialog, index ->
                         dialog.dismiss()
                         if (!accessChoiceLocked()) {
@@ -763,14 +763,14 @@ open class DexSetupActivity : Activity() {
                             else prefs.desktopDensity = densityValues[index]
                         }
                         renderAccessControls()
-                    }.setNegativeButton("Отмена", null).show()
+                    }.setNegativeButton("Cancel", null).show()
             }
         }
         fpsChoice = ui.button(imageSettings, "") {
             if (!accessChoiceLocked()) {
                 val values = (listOf(1, 2, 4, 6, 8, 12, 16, 20) + prefs.desktopBitrateMbps).distinct().sorted()
-                AlertDialog.Builder(this).setTitle("Скорость видеопотока")
-                    .setSingleChoiceItems((values.map { "$it Мбит/с" } + "Своя скорость…").toTypedArray(),
+                AlertDialog.Builder(this).setTitle("Video bitrate")
+                    .setSingleChoiceItems((values.map { "$it Mbps" } + "Custom bitrate…").toTypedArray(),
                         values.indexOf(prefs.desktopBitrateMbps)) { dialog, index ->
                         dialog.dismiss()
                         if (!accessChoiceLocked()) {
@@ -778,19 +778,19 @@ open class DexSetupActivity : Activity() {
                             else prefs.desktopBitrateMbps = values[index]
                         }
                         renderAccessControls()
-                    }.setNegativeButton("Отмена", null).show()
+                    }.setNegativeButton("Cancel", null).show()
             }
         }
-        ui.help(resolutionChoice, "Разрешение экрана магнитолы") { densityHelp }
-        ui.help(densityChoice, "Размер интерфейса на магнитоле") {
-            "Выбранный DPI задаёт размер интерфейса на магнитоле. Масштаб экрана телефона сохраняется.\n\n$densityHelp"
+        ui.help(resolutionChoice, "Head unit screen resolution") { densityHelp }
+        ui.help(densityChoice, "Interface size on the head unit") {
+            "The selected DPI sets the interface size on the head unit. The phone screen keeps its own scaling.\n\n$densityHelp"
         }
-        ui.help(fpsChoice, "Скорость видеопотока") { videoTuningHelp }
-        dpiAppsButton = ui.button(imageSettings, "Исправить DPI приложения") {
+        ui.help(fpsChoice, "Video bitrate") { videoTuningHelp }
+        dpiAppsButton = ui.button(imageSettings, "Fix app DPI") {
             startActivity(Intent(this, DpiCorrectionActivity::class.java))
         }
-        ui.help(dpiAppsButton, "Исправить DPI приложения") {
-            "Выберите приложения, которым требуется отдельная коррекция масштаба. Она применяется в Android Desktop и DriveDeck при следующем подключении. Масштаб экрана телефона сохраняется."
+        ui.help(dpiAppsButton, "Fix app DPI") {
+            "Choose apps that need their own scaling correction. It applies in Android Desktop and DriveDeck from the next connection. The phone screen keeps its own scaling."
         }
     }
 
@@ -802,123 +802,123 @@ open class DexSetupActivity : Activity() {
                 catch (_: SecurityException) { null }
             info?.let {
                 val version = it.versionName?.takeIf(String::isNotBlank)?.let { name -> "$name (${it.longVersionCode})" }
-                    ?: "код ${it.longVersionCode}"
+                    ?: "build ${it.longVersionCode}"
                 "${spec.title.substringBefore(" · ")} $version"
             }
         }
-        installedVersions.updateText((listOf("Версия ${BuildConfig.VERSION_NAME}") + components).joinToString("  ·  "))
+        installedVersions.updateText((listOf("Version ${BuildConfig.VERSION_NAME}") + components).joinToString("  ·  "))
     }
 
     private fun buildOutputSettings() {
-        audioSettings = settingsNavigator.block("Звук")
-        usbAudioChoice = ui.toggle(audioSettings, "Передавать звук по USB (CarLife)", prefs.usbPlaybackAudio) { checked ->
+        audioSettings = settingsNavigator.block("Sound")
+        usbAudioChoice = ui.toggle(audioSettings, "Send sound over USB (CarLife)", prefs.usbPlaybackAudio) { checked ->
             if (!applyingAccessChoice && !accessChoiceLocked() && prefs.useDelegated) {
                 prefs.usbPlaybackAudio = checked
                 renderAccessControls()
             }
         }
-        ui.help(usbAudioChoice.row, "Передавать звук по USB (CarLife)") { usbAudioHelp }
+        ui.help(usbAudioChoice.row, "Send sound over USB (CarLife)") { usbAudioHelp }
         usbAudioStatus = ui.text(audioSettings, "", 13f)
-        ui.button(audioSettings, "Синхронизация звука") { showReceiverAudioTiming() }
-        autoMusicChoice = ui.toggle(audioSettings, "Автоматически продолжать музыку при подключении", prefs.autoMusicPlayback) {
+        ui.button(audioSettings, "Audio sync") { showReceiverAudioTiming() }
+        autoMusicChoice = ui.toggle(audioSettings, "Resume music automatically on connection", prefs.autoMusicPlayback) {
             prefs.autoMusicPlayback = it
         }
-        ui.help(autoMusicChoice.row, "Автоматически продолжать музыку при подключении") {
-            "В режиме «Доступ Bridge» музыка продолжается после готовности изображения и звука. Сначала откройте плеер и включите трек: функция возобновляет существующее воспроизведение. В режиме Shizuku автопродолжение пока недоступно."
+        ui.help(autoMusicChoice.row, "Resume music automatically on connection") {
+            "In “Bridge access” mode, music resumes once picture and sound are ready. Open the player and start a track first: this resumes existing playback. Auto-resume is not available in Shizuku mode yet."
         }
-        phoneSettings = settingsNavigator.subpage("phone-display", "Управление экраном телефона", "")
-        ui.text(phoneSettings, "Когда управление выключено, экраном управляет сам телефон. Когда включено, Bridge управляет гашением экрана при подключении к CarLife.")
-        panelControlChoice = ui.toggle(phoneSettings, "Управление дисплеем телефона", prefs.desktopPanelControl) { checked ->
+        phoneSettings = settingsNavigator.subpage("phone-display", "Phone screen control", "")
+        ui.text(phoneSettings, "When this is off, the phone manages its own screen. When it is on, Bridge turns the screen off while connected to CarLife.")
+        panelControlChoice = ui.toggle(phoneSettings, "Phone display control", prefs.desktopPanelControl) { checked ->
             if (!applyingAccessChoice && !accessChoiceLocked()) {
                 prefs.desktopPanelControl = checked
                 phoneIdle.refresh()
                 renderAccessControls()
             }
         }
-        ui.help(panelControlChoice.row, "Управление дисплеем телефона") { panelControlHelp }
+        ui.help(panelControlChoice.row, "Phone display control") { panelControlHelp }
         phoneControlDetails = ui.group(phoneSettings)
         panelControlStatus = ui.text(phoneControlDetails, "", 13f)
-        idleModeChoice = ui.button(phoneControlDetails, "Способ отключения экрана") {
+        idleModeChoice = ui.button(phoneControlDetails, "Screen-off method") {
             val modes = listOf(PhoneIdleMode.PANEL, PhoneIdleMode.CURTAIN)
-            android.app.AlertDialog.Builder(this).setTitle("Способ отключения экрана телефона")
+            android.app.AlertDialog.Builder(this).setTitle("Phone screen-off method")
                 .setSingleChoiceItems(modes.map { it.label }.toTypedArray(), modes.indexOf(prefs.phoneScreenMode)) { dialog, index ->
                     prefs.phoneScreenMode = modes[index]
                     dialog.dismiss()
                     phoneIdle.refresh()
                     renderAccessControls()
-                }.setNegativeButton("Отмена", null).show()
+                }.setNegativeButton("Cancel", null).show()
         }
-        ui.help(idleModeChoice, "Способ отключения экрана телефона") { idleModeHelp }
-        idleTimeoutChoice = ui.button(phoneControlDetails, "Гасить через ▾") {
+        ui.help(idleModeChoice, "Phone screen-off method") { idleModeHelp }
+        idleTimeoutChoice = ui.button(phoneControlDetails, "Turn off after ▾") {
             val choices = PhoneIdleTimeout.entries
-            android.app.AlertDialog.Builder(this).setTitle("Гасить экран при подключении к CarLife")
-                .setSingleChoiceItems((choices.map { it.label } + "Без таймера").toTypedArray(),
+            android.app.AlertDialog.Builder(this).setTitle("Turn off the screen while connected to CarLife")
+                .setSingleChoiceItems((choices.map { it.label } + "No timeout").toTypedArray(),
                     if (prefs.phoneTimerEnabled) prefs.phoneIdleTimeout.ordinal else choices.size) { dialog, index ->
                     prefs.phoneTimerEnabled = index < choices.size
                     if (index < choices.size) prefs.phoneIdleTimeout = choices[index]
                     dialog.dismiss()
                     phoneIdle.refresh()
                     renderPhoneScreenControl()
-                }.setNegativeButton("Отмена", null).show()
+                }.setNegativeButton("Cancel", null).show()
         }
-        ui.help(idleTimeoutChoice, "Таймер экрана телефона") {
-            "Выберите время бездействия при подключении к CarLife. Вариант «Как в телефоне» использует системный таймер, «Без таймера» отключает автоматическое гашение.\n\n$idleModeHelp"
+        ui.help(idleTimeoutChoice, "Phone screen timeout") {
+            "Choose the idle time while connected to CarLife. “Same as phone” uses the system timeout; “No timeout” turns off automatic screen-off.\n\n$idleModeHelp"
         }
-        val notices = settingsNavigator.block("Уведомления на экране ГУ")
-        val shade = ui.toggle(notices, "Показывать шторку уведомлений", false) {}
+        val notices = settingsNavigator.block("Notifications on the head unit screen")
+        val shade = ui.toggle(notices, "Show the notification shade", false) {}
         shade.setEnabled(false)
-        ui.help(shade.row, "Показывать шторку уведомлений") {
-            "Шторка временно отключена — её интерфейс будет переработан. Уведомление сопряжения на телефоне и подсказки приборной панели работают независимо."
+        ui.help(shade.row, "Show the notification shade") {
+            "The notification shade is temporarily disabled while its interface is being reworked. The pairing notification on the phone and instrument cluster hints work independently."
         }
-        noticesHint = ui.text(notices, "Временно отключена", 13f)
-        val hud = settingsNavigator.block("Приборная панель и HUD")
-        ui.help(hud.getChildAt(0), "Приборная панель и HUD") {
-            "Название трека и доступная обложка передаются из медиасессии Android. Их отображение зависит от возможностей приборной панели."
+        noticesHint = ui.text(notices, "Temporarily disabled", 13f)
+        val hud = settingsNavigator.block("Instrument cluster and HUD")
+        ui.help(hud.getChildAt(0), "Instrument cluster and HUD") {
+            "The track title and available album art come from the Android media session. Whether they appear depends on the instrument cluster."
         }
-        navigationChoice = ui.toggle(hud, "Подсказки навигации на приборной панели и HUD", clusterPrefs.metaNavi) {
+        navigationChoice = ui.toggle(hud, "Navigation hints on the instrument cluster and HUD", clusterPrefs.metaNavi) {
             clusterPrefs.metaNavi = it
             renderSettingsOverview()
         }
-        ui.help(navigationChoice.row, "Подсказки навигации на приборной панели и HUD") {
-            "Разрешите Bridge доступ к уведомлениям и начните ведение по маршруту. На Android 16 и новее Bridge также может взять поворот и расстояние из карточки Навигатора или Карт в открытом окне ГУ. Подсказки отображаются, если магнитола подписана на навигацию."
+        ui.help(navigationChoice.row, "Navigation hints on the instrument cluster and HUD") {
+            "Allow Bridge notification access and start route guidance. On Android 16 and later, Bridge can also read the turn and distance from the Navigator or Maps card in the open head unit window. Hints appear if the head unit subscribes to navigation."
         }
-        streetNamesChoice = ui.toggle(hud, "Выводить подсказки улиц", clusterPrefs.metaNaviStreetNames) {
+        streetNamesChoice = ui.toggle(hud, "Show street hints", clusterPrefs.metaNaviStreetNames) {
             clusterPrefs.metaNaviStreetNames = it
         }
-        ui.help(streetNamesChoice.row, "Выводить подсказки улиц") {
-            "Передаёт название улицы следующего манёвра в совместимую приборную панель или HUD. Отображение и выбор экрана зависят от автомобиля. Экспериментальная функция."
+        ui.help(streetNamesChoice.row, "Show street hints") {
+            "Sends the street name of the next manoeuvre to a compatible instrument cluster or HUD. Display and screen selection depend on the car. Experimental."
         }
-        val appNotifications = ui.button(hud, "Настройка уведомлений приложений") {
+        val appNotifications = ui.button(hud, "App notification settings") {
             openNotificationSettings(Intent(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS),
                 Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS,
-                "Откройте настройки уведомлений приложений на телефоне и разрешите уведомления навигатору.")
+                "Open the app notification settings on the phone and allow notifications for your navigation app.")
         }
-        ui.help(appNotifications, "Настройка уведомлений приложений") {
-            "Откроет системные настройки Android. Разрешите навигатору уведомления о ведении по маршруту, чтобы Bridge мог передавать подсказки."
+        ui.help(appNotifications, "App notification settings") {
+            "Opens Android system settings. Allow route guidance notifications for your navigation app so Bridge can pass on hints."
         }
 
     }
 
     private fun showReceiverAudioTiming() {
         val selected = ReceiverAudioCalibration.selected(this)
-        val dialog = AlertDialog.Builder(this).setTitle("Синхронизация звука")
+        val dialog = AlertDialog.Builder(this).setTitle("Audio sync")
         if (selected == null) {
-            dialog.setMessage("Синхронизация работает автоматически. После первого подключения CarLife здесь можно будет задать поправку для своей магнитолы.")
-                .setPositiveButton("Понятно", null).show()
+            dialog.setMessage("Sync works automatically. After the first CarLife connection you can set an offset for your head unit here.")
+                .setPositiveButton("Got it", null).show()
             return
         }
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             filters = arrayOf(InputFilter.LengthFilter(4))
             setSingleLine(); setText(selected.ms.toString()); selectAll()
-            contentDescription = "Дополнительная задержка звука, миллисекунды"
+            contentDescription = "Extra audio delay, milliseconds"
         }
-        val alert = dialog.setMessage("${selected.name}\n\nHeadSwap синхронизирует потоки автоматически. Если звук из динамиков CarLife всё ещё опережает изображение, укажите на сколько: от 0 до 2000 мс. 0 — только автоматически. На Bluetooth эта поправка не действует.")
-            .setView(input).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create()
+        val alert = dialog.setMessage("${selected.name}\n\nBridge synchronizes the streams automatically. If sound from the CarLife speakers is still ahead of the picture, enter by how much: 0 to 2000 ms. 0 means automatic only. This offset does not apply to Bluetooth.")
+            .setView(input).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create()
         alert.setOnShowListener {
             alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val ms = input.text.toString().toIntOrNull()
-                if (ms == null || ms !in 0..ReceiverAudioCalibration.MAX_MS) input.error = "Введите от 0 до 2000 мс"
+                if (ms == null || ms !in 0..ReceiverAudioCalibration.MAX_MS) input.error = "Enter 0 to 2000 ms"
                 else { ReceiverAudioCalibration.set(this, selected, ms); alert.dismiss() }
             }
         }
@@ -926,11 +926,11 @@ open class DexSetupActivity : Activity() {
     }
 
     private fun buildPermissionSettings() {
-        val permissions = settingsNavigator.subpage("permissions", "Разрешения приложения", "")
-        ui.help(ui.text(permissions, "Состояние разрешений", 16f, true), "Состояние разрешений") {
-            "Зелёная галочка — доступ есть, красный крестик — нет. Нажмите строку, чтобы настроить разрешение. Статус обновится после возврата."
+        val permissions = settingsNavigator.subpage("permissions", "App permissions", "")
+        ui.help(ui.text(permissions, "Permission status", 16f, true), "Permission status") {
+            "A green check means access is granted, a red cross means it is not. Tap a row to set up the permission. The status updates when you return."
         }
-        activationAccessRow = ui.permission(permissions, "Доступ к рабочему столу") { openActivationSetup() }
+        activationAccessRow = ui.permission(permissions, "Desktop access") { openActivationSetup() }
         appPermissionList = ui.group(permissions)
         refreshPermissionList()
     }
@@ -951,25 +951,25 @@ open class DexSetupActivity : Activity() {
         val listener = hasNotificationAccess()
         val battery = DesktopOnboardingActivity.batteryExempt(this)
         val notificationBlock = PhonePairingService.notificationBlock(this, needsCode = true)
-        noticesHint.updateText("Временно отключена")
+        noticesHint.updateText("Temporarily disabled")
         val missing = mutableListOf<String>()
         val usbRequired = DesktopUsbDebugging.required(this)
         val usbState = DesktopUsbDebugging.state(this)
-        if (usbRequired && usbState == DesktopUsbDebuggingPolicy.State.DISABLED) missing += "отладку по USB"
-        if (!DesktopAccess.isReady(this)) missing += "активацию приложения"
-        if (clusterPrefs.metaNavi && !listener) missing += "доступ к уведомлениям"
+        if (usbRequired && usbState == DesktopUsbDebuggingPolicy.State.DISABLED) missing += "USB debugging"
+        if (!DesktopAccess.isReady(this)) missing += "app activation"
+        if (clusterPrefs.metaNavi && !listener) missing += "notification access"
         if (notificationBlock != null) missing += when (notificationBlock) {
-            PairingNotificationBlock.CODE_CHANNEL -> "уведомление ввода кода"
-            PairingNotificationBlock.PROGRESS_CHANNEL -> "уведомления активации"
-            PairingNotificationBlock.APP -> "уведомления Bridge"
+            PairingNotificationBlock.CODE_CHANNEL -> "code entry notification"
+            PairingNotificationBlock.PROGRESS_CHANNEL -> "activation notifications"
+            PairingNotificationBlock.APP -> "Bridge notifications"
         }
         settingsNavigator.summary("permissions", when {
-            missing.isNotEmpty() -> "Нужно настроить: ${missing.joinToString(", ")}"
-            !battery -> "Разрешения выданы · можно снять ограничение батареи"
-            else -> "Всё готово"
+            missing.isNotEmpty() -> "Needs setup: ${missing.joinToString(", ")}"
+            !battery -> "Permissions granted · you can remove the battery restriction"
+            else -> "All set"
         })
         val access = DesktopAccess.isReady(this)
-        activationAccessRow.update(access, if (access) "Права выданы" else "Нужна активация приложения")
+        activationAccessRow.update(access, if (access) "Permissions granted" else "App activation required")
     }
 
     private fun openNotificationSettings(primary: Intent, fallback: String, instructions: String) {
@@ -983,15 +983,15 @@ open class DexSetupActivity : Activity() {
                 // The OEM may also expose a screen that only system apps can start.
             }
         }
-        android.app.AlertDialog.Builder(this).setTitle("Настройки уведомлений").setMessage(instructions)
-            .setPositiveButton("Закрыть", null).show()
+        android.app.AlertDialog.Builder(this).setTitle("Notification settings").setMessage(instructions)
+            .setPositiveButton("Close", null).show()
     }
 
     private fun openSettings(open: Boolean) {
         if (open && settingsPage.visibility != View.VISIBLE) settingsNavigator.open(null)
         homePage.visibility = if (open) View.GONE else View.VISIBLE
         settingsPage.visibility = if (open) View.VISIBLE else View.GONE
-        setTitle(if (open) "Настройки" else getString(R.string.app_name))
+        setTitle(if (open) "Settings" else getString(R.string.app_name))
         if (open) renderSettingsOverview()
     }
 
@@ -1022,15 +1022,15 @@ open class DexSetupActivity : Activity() {
 
 
     private fun accessLabel(mode: DesktopAccessMode): String = when (mode) {
-        DesktopAccessMode.COMPUTER -> "Доступ Bridge"
+        DesktopAccessMode.COMPUTER -> "Bridge access"
         DesktopAccessMode.SHIZUKU -> "Shizuku"
-        DesktopAccessMode.LEGACY_ADB -> "Встроенный ADB (резервный)"
+        DesktopAccessMode.LEGACY_ADB -> "Built-in ADB (fallback)"
     }
 
     private fun chooseAccessMode() {
         if (accessChoiceLocked()) return
         val methods = ActivationMethod.entries
-        AlertDialog.Builder(this).setTitle("Способ активации")
+        AlertDialog.Builder(this).setTitle("Activation method")
             .setSingleChoiceItems(methods.map { it.label }.toTypedArray(), methods.indexOf(prefs.activationMethod)) { dialog, index ->
                 dialog.dismiss()
                 val method = methods[index]
@@ -1038,8 +1038,8 @@ open class DexSetupActivity : Activity() {
                 val backend = method.backend(prefs.desktopMode)
                 if (backend == null) {
                     AlertDialog.Builder(this).setTitle("Samsung DeX")
-                        .setMessage("Для этого профиля используйте Shizuku или сопряжение по Wi-Fi. Активация с компьютера доступна для Android Desktop и компонентов.")
-                        .setPositiveButton("Понятно", null).show()
+                        .setMessage("For this profile, use Shizuku or Wi-Fi pairing. Activation from a computer is available for Android Desktop and components.")
+                        .setPositiveButton("Got it", null).show()
                     return@setSingleChoiceItems
                 }
                 if (requireBackendHandoff(backend)) return@setSingleChoiceItems
@@ -1048,7 +1048,7 @@ open class DexSetupActivity : Activity() {
                 manualAdbOpen = false
                 renderAccessControls()
                 showAccessSetup()
-            }.setNegativeButton("Отмена", null).show()
+            }.setNegativeButton("Cancel", null).show()
     }
 
     private fun selectDesktopProfile(mode: Int, entry: DesktopComponentEntry?, mediaAllowed: Boolean) {
@@ -1056,9 +1056,9 @@ open class DexSetupActivity : Activity() {
         if (requireBackendHandoff(prefs.accessModeFor(mode))) return
         if (entry == null) DesktopComponents.clear(this)
         else if (!DesktopComponents.select(this, entry, mediaAllowed)) {
-            AlertDialog.Builder(this).setTitle("Компонент изменился")
-                .setMessage("Откройте список профилей заново и проверьте пакет и подпись установленного приложения.")
-                .setPositiveButton("Понятно", null).show()
+            AlertDialog.Builder(this).setTitle("The component has changed")
+                .setMessage("Reopen the profile list and check the package and signature of the installed app.")
+                .setPositiveButton("Got it", null).show()
             return
         }
         selectedPanel = entry
@@ -1077,10 +1077,10 @@ open class DexSetupActivity : Activity() {
     }
 
     private fun showBackendHandoff(next: DesktopAccessMode) {
-        AlertDialog.Builder(this).setTitle("Переключение на ${accessLabel(next)}")
-            .setMessage("Сначала завершите действующую активацию. Bridge закроется и освободит службу рабочего стола. Затем откройте приложение и повторите выбор.")
-            .setPositiveButton("Завершить доступ и закрыть") { _, _ -> finishActivationForBackendChange() }
-            .setNegativeButton("Отмена", null).show()
+        AlertDialog.Builder(this).setTitle("Switching to ${accessLabel(next)}")
+            .setMessage("End the current activation first. Bridge will close and release the desktop service. Then open the app and choose again.")
+            .setPositiveButton("End access and close") { _, _ -> finishActivationForBackendChange() }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun finishActivationForBackendChange() {
@@ -1089,8 +1089,8 @@ open class DexSetupActivity : Activity() {
             endingComputerAccess = true
             cancelContinuation()
             val recovery = if (IndependentRecoveryAccess.hasManagedState(this))
-                " Собственная дополнительная отладка будет закрыта, если её владелец подтверждён. Если возврат не подтверждён, при следующем запуске останется сообщение о незавершённой настройке." else ""
-            showState("Завершаю доступ Bridge…", "Приложение закроется после освобождения рабочего стола.$recovery", busy = true)
+                " The extra debugging Bridge opened will be closed if its owner is confirmed. If the restore is not confirmed, a notice about unfinished setup will remain at next launch." else ""
+            showState("Ending Bridge access…", "The app will close once the desktop is released.$recovery", busy = true)
             renderAccessControls()
         }
     }
@@ -1105,56 +1105,56 @@ open class DexSetupActivity : Activity() {
     }
 
     private fun showCustomResolution() {
-        val width = numberField("Ширина, пиксели", prefs.customDesktopWidth, 5)
-        val height = numberField("Высота, пиксели", prefs.customDesktopHeight, 5)
+        val width = numberField("Width, pixels", prefs.customDesktopWidth, 5)
+        val height = numberField("Height, pixels", prefs.customDesktopHeight, 5)
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
             addView(TextView(this@DexSetupActivity).apply {
-                text = "Ширина 640–1920, высота 480–1080. Горизонтальный экран, чётные значения. Размер должен поддерживаться телефоном и магнитолой."
+                text = "Width 640–1920, height 480–1080. Landscape, even values. Both the phone and the head unit must support the size."
             })
             addView(width)
             addView(height)
         }
-        val dialog = android.app.AlertDialog.Builder(this).setTitle("Своё разрешение")
-            .setView(fields).setPositiveButton("Сохранить", null).setNegativeButton("Отмена", null).create()
+        val dialog = android.app.AlertDialog.Builder(this).setTitle("Custom resolution")
+            .setView(fields).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create()
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (accessChoiceLocked()) { dialog.dismiss(); renderAccessControls(); return@setOnClickListener }
                 val w = width.text.toString().toIntOrNull()
                 val h = height.text.toString().toIntOrNull()
                 if (w == null || w !in 640..1920 || w % 2 != 0) {
-                    width.error = "Введите чётную ширину от 640 до 1920"; return@setOnClickListener
+                    width.error = "Enter an even width from 640 to 1920"; return@setOnClickListener
                 }
                 if (h == null || h !in 480..1080 || h % 2 != 0 || h > w) {
-                    height.error = "Чётная высота 480–1080, не больше ширины"; return@setOnClickListener
+                    height.error = "Even height 480–1080, not greater than the width"; return@setOnClickListener
                 }
                 runCatching { prefs.setCustomDesktopSize(w, h) }
                     .onSuccess { dialog.dismiss(); renderAccessControls() }
-                    .onFailure { height.error = it.message ?: "Размер не поддерживается" }
+                    .onFailure { height.error = it.message ?: "Size not supported" }
             }
         }
         dialog.show()
     }
 
     private fun showCustomBitrate() {
-        val value = numberField("Мбит/с", prefs.desktopBitrateMbps, 2)
+        val value = numberField("Mbps", prefs.desktopBitrateMbps, 2)
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
             addView(TextView(this@DexSetupActivity).apply {
-                text = "Целое число от 1 до 20 Мбит/с. Частота кадров подстраивается автоматически. Реальная скорость может снижаться по возможностям магнитолы и соединения."
+                text = "A whole number from 1 to 20 Mbps. The frame rate adjusts automatically. The actual bitrate may be lower depending on the head unit and the connection."
             })
             addView(value)
         }
-        val dialog = AlertDialog.Builder(this).setTitle("Своя скорость видеопотока")
-            .setView(fields).setPositiveButton("Сохранить", null).setNegativeButton("Отмена", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle("Custom video bitrate")
+            .setView(fields).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (accessChoiceLocked()) { dialog.dismiss(); renderAccessControls(); return@setOnClickListener }
                 val mbps = value.text.toString().trim().toIntOrNull()
                 if (mbps == null || mbps !in 1..20) {
-                    value.error = "Введите целое число от 1 до 20"; return@setOnClickListener
+                    value.error = "Enter a whole number from 1 to 20"; return@setOnClickListener
                 }
                 prefs.desktopBitrateMbps = mbps
                 dialog.dismiss()
@@ -1170,18 +1170,18 @@ open class DexSetupActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
             addView(TextView(this@DexSetupActivity).apply {
-                text = "От 96 до 640 DPI. Больше число — крупнее интерфейс. Настройка действует только на рабочий стол магнитолы."
+                text = "96 to 640 DPI. A higher number means a larger interface. This applies only to the head unit desktop."
             })
             addView(value)
         }
-        val dialog = android.app.AlertDialog.Builder(this).setTitle("Свой размер интерфейса")
-            .setView(fields).setPositiveButton("Сохранить", null).setNegativeButton("Отмена", null).create()
+        val dialog = android.app.AlertDialog.Builder(this).setTitle("Custom interface size")
+            .setView(fields).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create()
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (accessChoiceLocked()) { dialog.dismiss(); renderAccessControls(); return@setOnClickListener }
                 val dpi = value.text.toString().toIntOrNull()
                 if (dpi == null || dpi !in 96..640) {
-                    value.error = "Введите число от 96 до 640"; return@setOnClickListener
+                    value.error = "Enter a number from 96 to 640"; return@setOnClickListener
                 }
                 prefs.desktopDensity = dpi
                 dialog.dismiss()
@@ -1200,7 +1200,7 @@ open class DexSetupActivity : Activity() {
                 showShizukuSetup(status)
                 if (!explicit) return
                 shizukuPermissionToken = flow.token
-                showState("Разрешите доступ Shizuku", "Подтвердите запрос для Bridge. После этого подключение продолжится автоматически.", busy = true)
+                showState("Allow Shizuku access", "Confirm the request for Bridge. The connection will then continue automatically.", busy = true)
                 try { DexPrivilegeAccess.requestPermission(REQUEST_SHIZUKU) }
                 catch (_: Exception) {
                     shizukuPermissionToken = null
@@ -1216,7 +1216,7 @@ open class DexSetupActivity : Activity() {
         if (!visible || stopped) return
         if (!DesktopAccess.isReadyForProjection(this)) { showAccessSetup(); return }
         if (wizardStep) {
-            showState("Доступ активен", "Нажмите «Завершить настройку», затем подключите магнитолу.")
+            showState("Access active", "Tap “Finish setup”, then connect the head unit.")
             return
         }
         setup.visibility = View.GONE
@@ -1232,10 +1232,10 @@ open class DexSetupActivity : Activity() {
             if (WirelessCarLife.startReady(this)) {
                 monitorBridge = true
                 bridgeStartedAt = SystemClock.elapsedRealtime()
-                showState("Подключение по Wi-Fi…", "Откройте беспроводной CarLife на магнитоле.", busy = true)
+                showState("Connecting over Wi-Fi…", "Open wireless CarLife on the head unit.", busy = true)
             } else {
                 armed = false
-                showState("Настройте Wi-Fi CarLife", WirelessCarLife.unavailableReason(this) ?: CarLifeState.status)
+                showState("Set up Wi-Fi CarLife", WirelessCarLife.unavailableReason(this) ?: CarLifeState.status)
             }
         } else scanUsb(retryUsbPermission)
     }
@@ -1244,7 +1244,7 @@ open class DexSetupActivity : Activity() {
         if (!canBeginWork()) return
         prepareAttempt(explicit)
         if (prefs.desktopMode == DesktopModePolicy.SAMSUNG_DEX) {
-            showState("Выберите Android Desktop или DriveDeck", "Доступ Bridge без Shizuku пока не поддерживает Samsung DeX. Измените профиль рабочего стола.")
+            showState("Choose Android Desktop or DriveDeck", "Bridge access without Shizuku does not support Samsung DeX yet. Change the desktop profile.")
             return
         }
         if (DelegatedDesktopAccess.isReady(this)) readyWithDesktop() else {
@@ -1265,9 +1265,9 @@ open class DexSetupActivity : Activity() {
         setup.visibility = View.GONE
         shizukuSetup.visibility = View.GONE
         if (DelegatedDesktopAccess.isReady(this)) {
-            showState("Доступ Bridge активен", "Подключите CarLife выбранным способом. Рабочий стол запустится автоматически.")
+            showState("Bridge access active", "Connect CarLife the way you selected. The desktop will start automatically.")
         } else {
-            showState("Нужна активация", "Активируйте Bridge, затем подключите CarLife выбранным способом.")
+            showState("Activation required", "Activate Bridge, then connect CarLife the way you selected.")
         }
     }
 
@@ -1309,21 +1309,21 @@ open class DexSetupActivity : Activity() {
         }
         if (!canStartPhoneActivation()) return
         if (DesktopUsbDebugging.confirmedMissing(this)) {
-            AlertDialog.Builder(this).setTitle("Включите отладку по USB")
+            AlertDialog.Builder(this).setTitle("Turn on USB debugging")
                 .setMessage(DesktopUsbDebugging.MISSING)
-                .setNegativeButton("Позже", null)
-                .setPositiveButton("Открыть настройки") { _, _ -> openDebugSettings() }.show()
+                .setNegativeButton("Later", null)
+                .setPositiveButton("Open settings") { _, _ -> openDebugSettings() }.show()
             return
         }
         if (DesktopActivationCoordinator.currentStep(this) == DesktopReadinessPolicy.Step.RECONFIGURATION_REQUIRED) {
-            showState("Нужно обновить доступ", "Выбранным функциям нужны дополнительные права. Завершите текущий доступ кнопкой ниже, откройте Bridge и активируйте снова.")
+            showState("Access needs updating", "The selected features need additional permissions. End the current access with the button below, open Bridge and activate again.")
             return
         }
         if (independentRecoveryApplicable() && !prefs.independentRecoveryWithoutWifi) {
-            AlertDialog.Builder(this).setTitle("Автоматическое восстановление")
-                .setMessage("Для восстановления после отключения USB Bridge включит сетевую ADB-отладку для ранее разрешённых ключей. Она доступна через сетевые интерфейсы, без TLS. Режим действует до возврата обычного режима ADB или перезагрузки.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Разрешить и активировать") { _, _ ->
+            AlertDialog.Builder(this).setTitle("Automatic recovery")
+                .setMessage("To recover after USB disconnects, Bridge will enable network ADB debugging for previously authorized keys. It is reachable over network interfaces, without TLS. This mode lasts until regular ADB mode is restored or the phone restarts.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Allow and activate") { _, _ ->
                     if (canStartPhoneActivation()) {
                         prefs.independentRecoveryWithoutWifi = true
                         startNotificationActivation(openSettings = !prefs.hasPaired)
@@ -1359,24 +1359,24 @@ open class DexSetupActivity : Activity() {
                 PhonePairingService.notificationBlock(this, !prefs.hasPaired)?.let { showPairingNotificationBlocked(it, openSettings) }
                 return@withNetworkPermission
             }
-            showState("Активация на телефоне", "Проверяю доступ. Если понадобится новый код, его можно ввести здесь или в уведомлении Bridge.", busy = true)
+            showState("Activation on the phone", "Checking access. If a new code is needed, you can enter it here or in the Bridge notification.", busy = true)
             if (openSettings) openDebugSettings()
         }
     }
 
     private fun showPairingNotificationBlocked(block: PairingNotificationBlock, openSettings: Boolean = !prefs.hasPaired) {
         val reason = when (block) {
-            PairingNotificationBlock.APP -> "Уведомления Bridge отключены."
-            PairingNotificationBlock.CODE_CHANNEL -> "Канал «Ввод кода сопряжения» отключён."
-            PairingNotificationBlock.PROGRESS_CHANNEL -> "Канал «Активация Bridge» отключён."
+            PairingNotificationBlock.APP -> "Bridge notifications are turned off."
+            PairingNotificationBlock.CODE_CHANNEL -> "The “Pairing code entry” channel is turned off."
+            PairingNotificationBlock.PROGRESS_CHANNEL -> "The “Bridge activation” channel is turned off."
         }
-        AlertDialog.Builder(this).setTitle("Ввод кода сопряжения")
-            .setMessage("$reason Включите уведомления или продолжите с вводом кода в приложении. Это одна и та же активация.")
-            .setPositiveButton("Настройки уведомлений") { _, _ ->
+        AlertDialog.Builder(this).setTitle("Pairing code entry")
+            .setMessage("$reason Turn on notifications or continue by entering the code in the app. It is the same activation.")
+            .setPositiveButton("Notification settings") { _, _ ->
                 runCatching { startActivity(PhonePairingService.notificationSettings(this, block)) }
                     .onFailure { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
             }
-            .setNegativeButton("Ввести в приложении") { _, _ ->
+            .setNegativeButton("Enter in the app") { _, _ ->
                 startNotificationActivation(openSettings, allowWithoutNotification = true)
             }.show()
     }
@@ -1384,23 +1384,23 @@ open class DexSetupActivity : Activity() {
     private fun beginPhonePair() {
         val value = PairingReplyPolicy.code(phonePairCode.text)
         if (value == null) {
-            phonePairCode.error = "Введите код из 6 цифр"
+            phonePairCode.error = "Enter the 6-digit code"
             phonePairCode.requestFocus()
             return
         }
         val attempt = phoneReplyAttempt
         if (attempt != null && PhonePairingService.submitCode(this, attempt, value)) phonePairCode.text.clear()
-        else phonePairCode.error = "Этот ввод уже завершён. Дождитесь результата активации."
+        else phonePairCode.error = "This entry is already complete. Wait for the activation result."
     }
 
     private fun canStartPhoneActivation(): Boolean {
         if (!visible || activationStopPending || !prefs.useDelegated || prefs.activationMethod != ActivationMethod.WIFI || phoneLaunchCommitted || PhonePairingService.active) return false
         if (BridgeService.alive || DexState.running) {
-            showState("Сначала остановите подключение", "Остановите сеанс кнопкой на главном экране, затем повторите активацию.")
+            showState("Stop the connection first", "Stop the session with the button on the home screen, then activate again.")
             return false
         }
         if (workerBusy.get()) {
-            showState("Предыдущая операция ещё завершается", "Дождитесь её завершения и нажмите «Активировать» снова.")
+            showState("The previous operation is still finishing", "Wait for it to finish and tap “Activate” again.")
             return false
         }
         return true
@@ -1417,7 +1417,7 @@ open class DexSetupActivity : Activity() {
         activationStopPending = true
         Actions.stopBridge(this)
         val deadline = SystemClock.elapsedRealtime() + 5_000
-        showState("Готовлю повторную активацию…", "Завершаю неудавшееся подключение. Выданные права сохраняются.", busy = true)
+        showState("Preparing reactivation…", "Ending the failed connection. Granted permissions are kept.", busy = true)
         main.post(object : Runnable {
             override fun run() {
                 if (!activationStopPending || !visible || isDestroyed) return
@@ -1427,7 +1427,7 @@ open class DexSetupActivity : Activity() {
                     beginPhoneActivation()
                 } else if (SystemClock.elapsedRealtime() >= deadline) {
                     activationStopPending = false
-                    showState("Подключение ещё завершается", "Дождитесь остановки и нажмите «Повторная активация».")
+                    showState("The connection is still closing", "Wait for it to stop and tap “Reactivate”.")
                 } else main.postDelayed(this, 100)
             }
         })
@@ -1435,17 +1435,17 @@ open class DexSetupActivity : Activity() {
 
     private fun confirmRestoreDebugMode() {
         if (accessChoiceLocked() || !DesktopActivationUiPolicy.showRepair(IndependentRecoveryAccess.snapshot(this).kind)) return
-        AlertDialog.Builder(this).setTitle("Вернуть обычный режим ADB?")
-            .setMessage("Дополнительный сетевой режим ADB, который использует Bridge, будет отключён. Соединения отладки, в том числе компьютера и других приложений, могут прерваться. Настройка «Беспроводная отладка» Android сохранится. Для рабочего стола может потребоваться повторная активация по Wi-Fi.")
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Вернуть обычный режим") { _, _ -> restoreDebugMode() }.show()
+        AlertDialog.Builder(this).setTitle("Restore regular ADB mode?")
+            .setMessage("The extra network ADB mode Bridge uses will be turned off. Debugging connections, including those of a computer and other apps, may drop. Android’s “Wireless debugging” setting is kept. The desktop may need reactivation over Wi-Fi.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Restore regular mode") { _, _ -> restoreDebugMode() }.show()
     }
 
     private fun restoreDebugMode() {
         if (accessChoiceLocked() || !workerBusy.compareAndSet(false, true)) return
         val app = applicationContext
         restoringDebugMode = true
-        showState("Возвращаю обычный режим ADB…", "Дождитесь проверки закрытия дополнительного порта.", busy = true)
+        showState("Restoring regular ADB mode…", "Wait while Bridge checks that the extra port is closed.", busy = true)
         worker.execute {
             val result = runCatching { IndependentRecoveryAccess.restoreExplicitly(app) }
             workerBusy.set(false)
@@ -1454,8 +1454,8 @@ open class DexSetupActivity : Activity() {
                 restoringDebugMode = false
                 screenBusy = false
                 result.fold(
-                    onSuccess = { showState("Обычный режим ADB восстановлен", "Дополнительный порт закрыт, восстановление без Wi-Fi выключено. Настройка «Беспроводная отладка» Android сохранена. При необходимости снова активируйте рабочий стол по Wi-Fi.") },
-                    onFailure = { showState("Возврат режима не подтверждён", it.message ?: "Не удалось подтвердить возврат обычного режима. Попробуйте снова или перезагрузите телефон.") }
+                    onSuccess = { showState("Regular ADB mode restored", "The extra port is closed and recovery without Wi-Fi is off. Android’s “Wireless debugging” setting is kept. If needed, activate the desktop over Wi-Fi again.") },
+                    onFailure = { showState("Mode restore not confirmed", it.message ?: "Could not confirm that regular mode was restored. Try again or restart the phone.") }
                 )
                 renderAccessControls()
             }
@@ -1466,13 +1466,13 @@ open class DexSetupActivity : Activity() {
         if (!prefs.useDelegated) return false
         if (!PhonePairingService.active && PhonePairingService.resumeCommittedActivation(this)) {
             phoneLaunchCommitted = false
-            showState("Проверяю рабочий стол…", "Права выданы. Проверяю независимый экран и автоматическое восстановление.", busy = true)
+            showState("Checking the desktop…", "Permissions granted. Checking the independent display and automatic recovery.", busy = true)
             return true
         }
         val attempt = PhonePairingService.snapshot
         if (PhonePairingService.active) {
             phoneLaunchCommitted = attempt.phase == PhonePairingService.Phase.DISPATCHED
-            showState("Активация на телефоне", attempt.message, busy = true)
+            showState("Activation on the phone", attempt.message, busy = true)
             return true
         }
         val status = PhoneActivationStatus.read(this)
@@ -1481,7 +1481,7 @@ open class DexSetupActivity : Activity() {
         if (status.phase == PhoneActivationStatus.Phase.PENDING &&
             status.activationBinding != PhoneCommittedActivationPolicy.Binding.OTHER) {
             phoneLaunchCommitted = true
-            showState("Включаю доступ Bridge…", "Проверяю запуск независимого экрана. Активация продолжится автоматически.", busy = true)
+            showState("Enabling Bridge access…", "Checking that the independent display starts. Activation will continue automatically.", busy = true)
             return true
         }
         val ready = DesktopAccess.activationSetupComplete(this)
@@ -1498,7 +1498,7 @@ open class DexSetupActivity : Activity() {
             if (force || phoneStatusSeen != "live-ready") {
                 phoneStatusSeen = "live-ready"
                 cancelContinuation()
-                showState("Доступ Bridge активен", "Подключите CarLife выбранным способом. Повторная активация проверит доступ без лишнего сопряжения.")
+                showState("Bridge access active", "Connect CarLife the way you selected. Reactivation checks access without pairing again.")
                 if (!setupRequested && !stopped && visible && !intent.getBooleanExtra(EXTRA_RETURN_TO_SETUP, false)) readyWithDesktop()
                 return true
             }
@@ -1522,7 +1522,7 @@ open class DexSetupActivity : Activity() {
                 phoneStatusSeen = key
                 phoneLaunchCommitted = false
                 cancelContinuation()
-                showState(if (attempt.phase == PhonePairingService.Phase.FAILED) "Активация не завершена" else "Активация отменена", attempt.message)
+                showState(if (attempt.phase == PhonePairingService.Phase.FAILED) "Activation not completed" else "Activation cancelled", attempt.message)
                 return true
             }
             return false
@@ -1531,7 +1531,7 @@ open class DexSetupActivity : Activity() {
             phoneLaunchCommitted = false
             if (force || phoneStatusSeen != "live-access") {
                 phoneStatusSeen = "live-access"
-                showState("Подготовка рабочего стола не завершена", "Права приложения сохранены. Нажмите «Повторная активация», чтобы проверить соединение и подготовить независимый экран.")
+                showState("Desktop preparation not completed", "App permissions are kept. Tap “Reactivate” to check the connection and prepare the independent display.")
                 return true
             }
             return false
@@ -1540,14 +1540,14 @@ open class DexSetupActivity : Activity() {
         when (status.phase) {
             PhoneActivationStatus.Phase.PENDING -> {
                 phoneLaunchCommitted = true
-                showState("Включаю доступ Bridge…", "Дождитесь перезапуска и результата активации.", busy = true)
+                showState("Enabling Bridge access…", "Wait for the restart and the activation result.", busy = true)
                 return true
             }
             PhoneActivationStatus.Phase.FAILED -> if (force || phoneStatusSeen != key || phoneLaunchCommitted) {
                 phoneStatusSeen = key
                 phoneLaunchCommitted = false
                 cancelContinuation()
-                showState("Активация не завершена", status.message)
+                showState("Activation not completed", status.message)
                 return true
             }
             PhoneActivationStatus.Phase.READY, PhoneActivationStatus.Phase.IDLE -> {
@@ -1560,22 +1560,22 @@ open class DexSetupActivity : Activity() {
     private fun showShizukuSetup(status: DexPrivilegeAccess.Status, denied: Boolean = false) {
         setup.visibility = View.GONE
         shizukuSetup.visibility = if (status == DexPrivilegeAccess.Status.READY) View.GONE else View.VISIBLE
-        shizukuManagerButton.updateText(if (status == DexPrivilegeAccess.Status.NOT_INSTALLED) "Установить Shizuku" else "Открыть Shizuku")
+        shizukuManagerButton.updateText(if (status == DexPrivilegeAccess.Status.NOT_INSTALLED) "Install Shizuku" else "Open Shizuku")
         val instruction = when (status) {
-            DexPrivilegeAccess.Status.NOT_INSTALLED -> "Установите Shizuku с официальной страницы, запустите его и вернитесь сюда."
-            DexPrivilegeAccess.Status.NOT_RUNNING -> "Служба Shizuku не запущена. Откройте её и запустите; после возврата Bridge продолжит подключение автоматически."
-            DexPrivilegeAccess.Status.PERMISSION_REQUIRED -> if (denied) "Доступ не разрешён. Нажмите «Подключить», чтобы повторить запрос." else "Нажмите «Подключить» и разрешите доступ для Bridge в запросе Shizuku."
-            DexPrivilegeAccess.Status.DENIED_PERMANENTLY -> "Откройте Shizuku → «Авторизованные приложения» и разрешите Bridge. Затем вернитесь сюда."
-            DexPrivilegeAccess.Status.READY -> "Подключите CarLife выбранным способом — рабочий стол запустится автоматически. При USB-подключении работающей службе Shizuku Wi-Fi не нужен."
+            DexPrivilegeAccess.Status.NOT_INSTALLED -> "Install Shizuku from its official page, start it and come back here."
+            DexPrivilegeAccess.Status.NOT_RUNNING -> "The Shizuku service is not running. Open it and start it; when you return, Bridge will continue connecting automatically."
+            DexPrivilegeAccess.Status.PERMISSION_REQUIRED -> if (denied) "Access not allowed. Tap “Connect” to request it again." else "Tap “Connect” and allow access for Bridge in the Shizuku prompt."
+            DexPrivilegeAccess.Status.DENIED_PERMANENTLY -> "Open Shizuku → “Authorized applications” and allow Bridge. Then come back here."
+            DexPrivilegeAccess.Status.READY -> "Connect CarLife the way you selected and the desktop starts automatically. Over USB, a running Shizuku service does not need Wi-Fi."
         }
         shizukuHelp.updateText(if (status == DexPrivilegeAccess.Status.NOT_INSTALLED)
-            "Настройка выполняется в официальном приложении Shizuku."
-        else "После перезагрузки телефона Shizuku нужно запустить снова.")
+            "Setup is done in the official Shizuku app."
+        else "After the phone restarts, start Shizuku again.")
         val heading = when (status) {
-            DexPrivilegeAccess.Status.NOT_INSTALLED -> "Нужен Shizuku"
-            DexPrivilegeAccess.Status.NOT_RUNNING -> "Запустите Shizuku"
-            DexPrivilegeAccess.Status.PERMISSION_REQUIRED, DexPrivilegeAccess.Status.DENIED_PERMANENTLY -> "Разрешите доступ Shizuku"
-            DexPrivilegeAccess.Status.READY -> "Shizuku готов"
+            DexPrivilegeAccess.Status.NOT_INSTALLED -> "Shizuku required"
+            DexPrivilegeAccess.Status.NOT_RUNNING -> "Start Shizuku"
+            DexPrivilegeAccess.Status.PERMISSION_REQUIRED, DexPrivilegeAccess.Status.DENIED_PERMANENTLY -> "Allow Shizuku access"
+            DexPrivilegeAccess.Status.READY -> "Shizuku ready"
         }
         showState(heading, instruction)
     }
@@ -1584,7 +1584,7 @@ open class DexSetupActivity : Activity() {
         val intent = packageManager.getLaunchIntentForPackage(DexPrivilegeAccess.MANAGER_PACKAGE)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(DexPrivilegeAccess.DOWNLOAD_URL))
         try { startActivity(intent) }
-        catch (_: Exception) { showState("Не удалось открыть Shizuku", "Откройте приложение Shizuku на телефоне и запустите службу.") }
+        catch (_: Exception) { showState("Could not open Shizuku", "Open the Shizuku app on the phone and start the service.") }
     }
 
     private fun accessChoiceLocked(): Boolean = endingComputerAccess || activationStopPending || PhonePairingService.active || phoneLaunchCommitted || screenBusy || armed || monitorBridge || workerBusy.get() ||
@@ -1611,32 +1611,32 @@ open class DexSetupActivity : Activity() {
     }
 
     private fun activationSummary(status: DesktopActivationUiPolicy.Status): String = when (status.state) {
-        DesktopActivationUiPolicy.State.ACTIVATING -> "Выполняется…"
-        DesktopActivationUiPolicy.State.INCOMPLETE -> "Подготовка не завершена"
-        DesktopActivationUiPolicy.State.NEEDS_ACCESS -> "Нужна активация"
-        DesktopActivationUiPolicy.State.NEEDS_UPDATED_ACCESS -> "Нужно обновить доступ"
-        DesktopActivationUiPolicy.State.DESKTOP_UNAVAILABLE -> "Рабочий стол недоступен"
-        DesktopActivationUiPolicy.State.CONNECTED -> "Рабочий стол подключён"
-        DesktopActivationUiPolicy.State.READY, DesktopActivationUiPolicy.State.ACCESS_ACTIVE -> "Доступ активен"
-        DesktopActivationUiPolicy.State.FAILED -> "Активация не завершена"
-        DesktopActivationUiPolicy.State.USB_DEBUGGING_REQUIRED -> "Включите отладку по USB"
+        DesktopActivationUiPolicy.State.ACTIVATING -> "In progress…"
+        DesktopActivationUiPolicy.State.INCOMPLETE -> "Preparation not completed"
+        DesktopActivationUiPolicy.State.NEEDS_ACCESS -> "Activation required"
+        DesktopActivationUiPolicy.State.NEEDS_UPDATED_ACCESS -> "Access needs updating"
+        DesktopActivationUiPolicy.State.DESKTOP_UNAVAILABLE -> "Desktop unavailable"
+        DesktopActivationUiPolicy.State.CONNECTED -> "Desktop connected"
+        DesktopActivationUiPolicy.State.READY, DesktopActivationUiPolicy.State.ACCESS_ACTIVE -> "Access active"
+        DesktopActivationUiPolicy.State.FAILED -> "Activation not completed"
+        DesktopActivationUiPolicy.State.USB_DEBUGGING_REQUIRED -> "Turn on USB debugging"
     }
 
     private fun recoveryExplanation(status: DesktopActivationUiPolicy.Status): String = when (status.recovery) {
-        DesktopActivationUiPolicy.Recovery.NEEDS_SETUP -> "Восстановление после отключения требует настройки. Повторная активация проверит выбранный способ восстановления."
-        DesktopActivationUiPolicy.Recovery.UNVERIFIED -> "Готовность следующего переподключения пока не подтверждена."
+        DesktopActivationUiPolicy.Recovery.NEEDS_SETUP -> "Recovery after disconnection needs setup. Reactivation will check the selected recovery method."
+        DesktopActivationUiPolicy.Recovery.UNVERIFIED -> "Readiness for the next reconnection is not confirmed yet."
         DesktopActivationUiPolicy.Recovery.NOT_REQUIRED, DesktopActivationUiPolicy.Recovery.READY -> ""
     }
 
     private fun activationExplanation(status: DesktopActivationUiPolicy.Status): String = when (status.state) {
         DesktopActivationUiPolicy.State.ACTIVATING -> hint.text.toString()
-        DesktopActivationUiPolicy.State.INCOMPLETE -> "Права сохранены, но проверка текущей активации не завершена. Нажмите «Повторная активация»."
-        DesktopActivationUiPolicy.State.NEEDS_ACCESS -> "Активируйте Bridge выбранным способом, затем подключите CarLife."
-        DesktopActivationUiPolicy.State.NEEDS_UPDATED_ACCESS -> "Выбранным функциям нужны дополнительные права. Завершите текущий доступ кнопкой ниже, откройте Bridge и активируйте снова."
-        DesktopActivationUiPolicy.State.DESKTOP_UNAVAILABLE -> "Права приложения сохранены, но независимый экран недоступен. Повторите подключение; если восстановление не завершится, выполните повторную активацию."
-        DesktopActivationUiPolicy.State.CONNECTED -> listOf("Изображение передаётся в CarLife. ${DesktopAudioState.status}", recoveryExplanation(status)).filter(String::isNotBlank).joinToString("\n")
-        DesktopActivationUiPolicy.State.ACCESS_ACTIVE -> listOf("Права приложения и рабочий стол доступны.", recoveryExplanation(status)).filter(String::isNotBlank).joinToString("\n")
-        DesktopActivationUiPolicy.State.READY -> "Подключите CarLife выбранным способом. Повторная активация потребуется после перезагрузки телефона или обновления приложения."
+        DesktopActivationUiPolicy.State.INCOMPLETE -> "Permissions are kept, but the check of the current activation did not finish. Tap “Reactivate”."
+        DesktopActivationUiPolicy.State.NEEDS_ACCESS -> "Activate Bridge with the selected method, then connect CarLife."
+        DesktopActivationUiPolicy.State.NEEDS_UPDATED_ACCESS -> "The selected features need additional permissions. End the current access with the button below, open Bridge and activate again."
+        DesktopActivationUiPolicy.State.DESKTOP_UNAVAILABLE -> "App permissions are kept, but the independent display is unavailable. Connect again; if recovery does not finish, reactivate."
+        DesktopActivationUiPolicy.State.CONNECTED -> listOf("The picture is being sent to CarLife. ${DesktopAudioState.status}", recoveryExplanation(status)).filter(String::isNotBlank).joinToString("\n")
+        DesktopActivationUiPolicy.State.ACCESS_ACTIVE -> listOf("App permissions and the desktop are available.", recoveryExplanation(status)).filter(String::isNotBlank).joinToString("\n")
+        DesktopActivationUiPolicy.State.READY -> "Connect CarLife the way you selected. Reactivation will be needed after the phone restarts or the app updates."
         DesktopActivationUiPolicy.State.FAILED -> PhonePairingService.snapshot.message
         DesktopActivationUiPolicy.State.USB_DEBUGGING_REQUIRED -> DesktopUsbDebugging.MISSING
     }
@@ -1649,11 +1649,11 @@ open class DexSetupActivity : Activity() {
         initialSetupSection.visibility = if (prefs.initialSetupCompleted) View.GONE else View.VISIBLE
         setupDoneButton.visibility = if (wizardStep || !PhonePairingService.active && !phoneLaunchCommitted) View.VISIBLE else View.GONE
         setupDoneButton.isEnabled = !wizardStep || (!PhonePairingService.active && !phoneLaunchCommitted && wizardCanFinish())
-        setupDoneButton.updateText(if (wizardStep) "Завершить настройку" else if (intent.getBooleanExtra(EXTRA_RETURN_TO_SETUP, false)) "Вернуться к настройке" else "На главный экран")
+        setupDoneButton.updateText(if (wizardStep) "Finish setup" else if (intent.getBooleanExtra(EXTRA_RETURN_TO_SETUP, false)) "Back to setup" else "Back to home")
         val activationReady = DesktopAccess.activationSetupComplete(this)
         val activationUi = activationUiStatus(activationReady)
         setupAccessButton.visibility = if (activationReady || activationUi.state == DesktopActivationUiPolicy.State.CONNECTED) View.GONE else View.VISIBLE
-        setupAccessButton.updateText(if (computerReady) "Повторная активация" else "Активировать")
+        setupAccessButton.updateText(if (computerReady) "Reactivate" else "Activate")
         setupAccessButton.isEnabled = !PhonePairingService.active && !phoneLaunchCommitted
         val activationInProgress = restoringDebugMode || activationStopPending || PhonePairingService.active || phoneLaunchCommitted
         settingsNavigator.summary("activation", activationSummary(activationUi))
@@ -1665,101 +1665,101 @@ open class DexSetupActivity : Activity() {
         val transportLabel = when (wirelessPrefs.mode) {
             CarLifeConnectionMode.USB -> "USB"
             CarLifeConnectionMode.WIFI -> "Wi-Fi"
-            CarLifeConnectionMode.AUTO -> "Автоматически"
+            CarLifeConnectionMode.AUTO -> "Automatic"
         }
         connectionModeChoice.updateText("$transportLabel ▾")
         connectionModeChoice.isEnabled = enabled
         wirelessSetupButton.visibility = if (wirelessSelected) View.VISIBLE else View.GONE
         wirelessSetupButton.isEnabled = enabled
         accessHint.updateText(when {
-            computerReady && !DelegatedDesktopInstrumentation.keyboardRoutingReady -> "Bridge ожидает клавиатуру для экрана магнитолы."
+            computerReady && !DelegatedDesktopInstrumentation.keyboardRoutingReady -> "Bridge is waiting for the keyboard for the head unit screen."
             desktop -> "$transportLabel CarLife · ${prefs.desktopResolutionLabel}"
-            else -> "$transportLabel CarLife · DeX по ADB · 1280 × 720"
+            else -> "$transportLabel CarLife · DeX over ADB · 1280 × 720"
         })
         if (desktop) setup.visibility = View.GONE
         adbOptions.visibility = if (desktop) View.GONE else View.VISIBLE
         adbAdvanced.visibility = if (!desktop && manualAdbOpen) View.VISIBLE else View.GONE
-        adbOptions.updateText(if (manualAdbOpen) "Скрыть ручной ввод" else "Ввести адрес и порты вручную")
-        desktopChoice.updateText("Профиль: $desktopProfileName ▾")
+        adbOptions.updateText(if (manualAdbOpen) "Hide manual entry" else "Enter the address and ports manually")
+        desktopChoice.updateText("Profile: $desktopProfileName ▾")
         desktopChoice.isEnabled = enabled
         installProfileButton.visibility = if (prefs.desktopMode == DesktopModePolicy.DRIVEDECK && !driveDeckInstalled) View.VISIBLE else View.GONE
         desktopChoiceHint.updateText(if (prefs.desktopMode == DesktopModePolicy.DRIVEDECK && !driveDeckInstalled)
-            "Для этого профиля установите DriveDeck · HeadSwap из компонентов. Обычная версия DriveDeck не подходит."
-            else if (!enabled) "Для смены профиля остановите подключение."
+            "For this profile, install DriveDeck · HeadSwap from Components. The regular DriveDeck will not work."
+            else if (!enabled) "Stop the connection to change the profile."
             else when (prefs.desktopMode) {
-                DesktopModePolicy.DRIVEDECK -> "Карта и плеер рядом на экране магнитолы."
-                DesktopModePolicy.SAMSUNG_DEX -> "Рабочий стол Samsung на экране магнитолы."
-                else -> "Панель приложений и рабочий стол Android на магнитоле."
+                DesktopModePolicy.DRIVEDECK -> "Map and player side by side on the head unit screen."
+                DesktopModePolicy.SAMSUNG_DEX -> "The Samsung desktop on the head unit screen."
+                else -> "An app sidebar and the Android desktop on the head unit."
             })
-        accessChoice.updateText("Способ: ${prefs.activationMethod.label} ▾")
+        accessChoice.updateText("Method: ${prefs.activationMethod.label} ▾")
         accessChoice.isEnabled = enabled
         accessChangeHint.visibility = if (enabled) View.GONE else View.VISIBLE
-        accessChangeHint.updateText("Для смены способа активации остановите подключение.")
+        accessChangeHint.updateText("Stop the connection to change the activation method.")
         activationRepairSection.visibility = if (!activationInProgress &&
             DesktopActivationUiPolicy.showRepair(IndependentRecoveryAccess.snapshot(this).kind)) View.VISIBLE else View.GONE
         activationRepairButton.isEnabled = enabled
-        activationRepairHint.updateText("Закрытие дополнительной сетевой отладки не подтверждено. " +
-            if (enabled) "Исправление запросит отдельное подтверждение: оно может прервать соединения отладки компьютера и других приложений."
-            else "Сначала остановите подключение. Затем можно исправить настройку с отдельным подтверждением.")
+        activationRepairHint.updateText("Closing of the extra network debugging was not confirmed. " +
+            if (enabled) "The fix asks for separate confirmation, because it may drop debugging connections of a computer and other apps."
+            else "Stop the connection first. Then you can fix the setup with separate confirmation.")
         finishComputerAccess.visibility = if (!wizardStep && DelegatedDesktopAccess.ownsActivation) View.VISIBLE else View.GONE
         finishComputerAccess.isEnabled = enabled && DelegatedDesktopAccess.ownsActivation
         densityChoice.isEnabled = enabled
         dpiAppsButton.isEnabled = desktop
         resolutionChoice.isEnabled = enabled && desktop
         fpsChoice.isEnabled = enabled && desktop
-        resolutionChoice.updateText("Разрешение: ${prefs.desktopResolutionLabel} ▾")
-        densityChoice.updateText("Размер интерфейса: ${if (prefs.desktopDensity == 0) "авто" else "${prefs.desktopDensity} DPI"} ▾")
-        fpsChoice.updateText("Скорость видеопотока: ${prefs.desktopBitrateMbps} Мбит/с ▾")
+        resolutionChoice.updateText("Resolution: ${prefs.desktopResolutionLabel} ▾")
+        densityChoice.updateText("Interface size: ${if (prefs.desktopDensity == 0) "auto" else "${prefs.desktopDensity} DPI"} ▾")
+        fpsChoice.updateText("Video bitrate: ${prefs.desktopBitrateMbps} Mbps ▾")
         videoTuningHelp = if (desktop)
-            "Частота кадров подстраивается под изображение, возможности телефона и магнитолы. Выбранная скорость задаёт верхний предел видеопотока."
-            else "В резервном ADB-режиме DeX автоматический FPS и выбранный битрейт недоступны. Для этих настроек в DeX используйте Shizuku."
+            "The frame rate adapts to the picture and to what the phone and head unit can handle. The selected bitrate sets the upper limit of the video stream."
+            else "In DeX fallback ADB mode, automatic FPS and the selected bitrate are unavailable. Use Shizuku for these settings in DeX."
         densityHelp = when {
-            !enabled -> "Остановите подключение, чтобы изменить изображение."
-            !desktop -> "DeX по ADB использует 1280 × 720. Выбранный DPI применяется при следующем подключении."
-            else -> "Изменения вступят в силу при следующем подключении. «Авто» подбирает DPI по разрешению."
+            !enabled -> "Stop the connection to change picture settings."
+            !desktop -> "DeX over ADB uses 1280 × 720. The selected DPI applies from the next connection."
+            else -> "Changes take effect from the next connection. “Auto” picks the DPI from the resolution."
         }
         applyingAccessChoice = true
         try { usbAudioChoice.control.isChecked = prefs.usbPlaybackAudio } finally { applyingAccessChoice = false }
         usbAudioChoice.setEnabled(enabled && prefs.useDelegated)
         autoMusicChoice.setEnabled(prefs.useDelegated)
         usbAudioHelp = when {
-            !prefs.useDelegated -> "Передача звука в CarLife доступна в режиме «Доступ Bridge». Здесь можно оставить звук через Bluetooth автомобиля."
-            !enabled -> "Чтобы изменить передачу звука, остановите подключение. ${if (prefs.usbPlaybackAudio) "Музыка и подсказки передаются через CarLife." else "Звук остаётся на обычном выходе телефона."}"
-            !prefs.usbPlaybackAudio -> "Звук остаётся на обычном выходе телефона, например Bluetooth автомобиля."
-            !DesktopAudioAccess.hasPermission(this) -> "Передача звука выбрана. Активируйте доступ, чтобы передавать музыку и подсказки телефона в CarLife."
-            else -> "Музыка и подсказки телефона передаются через CarLife. Изменение этой настройки применяется после повторной активации."
+            !prefs.useDelegated -> "Sending sound to CarLife is available in “Bridge access” mode. Here you can keep sound on the car’s Bluetooth."
+            !enabled -> "Stop the connection to change sound output. ${if (prefs.usbPlaybackAudio) "Music and prompts are sent through CarLife." else "Sound stays on the phone’s regular output."}"
+            !prefs.usbPlaybackAudio -> "Sound stays on the phone’s regular output, such as the car’s Bluetooth."
+            !DesktopAudioAccess.hasPermission(this) -> "Sound output is selected. Activate access to send the phone’s music and prompts to CarLife."
+            else -> "The phone’s music and prompts are sent through CarLife. Changing this setting applies after reactivation."
         }
         usbAudioStatus.updateText(when {
             !prefs.useDelegated || !prefs.usbPlaybackAudio -> ""
             DesktopAudioState.error != null -> DesktopAudioState.error.orEmpty()
-            !DesktopAudioAccess.hasPermission(this) -> "Нужна активация для передачи звука"
+            !DesktopAudioAccess.hasPermission(this) -> "Activation required to send sound"
             else -> DesktopAudioState.status
         })
         usbAudioStatus.visibility = if (usbAudioStatus.text.isEmpty()) View.GONE else View.VISIBLE
         applyingAccessChoice = true
         try { panelControlChoice.control.isChecked = prefs.desktopPanelControl } finally { applyingAccessChoice = false }
         panelControlChoice.setEnabled(enabled && desktop)
-        settingsNavigator.summary("phone-display", if (prefs.desktopPanelControl) "Управляет Bridge" else "Управляет телефон")
+        settingsNavigator.summary("phone-display", if (prefs.desktopPanelControl) "Managed by Bridge" else "Managed by the phone")
         phoneControlDetails.visibility = View.VISIBLE
         idleModeChoice.isEnabled = desktop && prefs.desktopPanelControl
         idleTimeoutChoice.isEnabled = desktop && prefs.desktopPanelControl
         panelControlHelp = when {
-            !desktop -> "Управление экраном недоступно в резервном ADB-режиме DeX. Используйте Shizuku или профиль Android Desktop."
-            !enabled -> "Чтобы изменить доступ к управлению экраном, остановите подключение. Способ и таймер уже включённой функции можно настроить ниже."
-            !prefs.desktopPanelControl -> "Включите управление экраном, чтобы изменить способ гашения и таймер. Сохранённые значения показаны ниже."
-            prefs.phoneScreenMode == PhoneIdleMode.CURTAIN -> "Оставьте Bridge открытым на телефоне. Двойное касание снимает затемнение."
-            PhonePanelPolicy.prefersCurtain -> "На этой модели аппаратное выключение может погасить изображение на ГУ. Для сохранения изображения выберите «Затемнять экран»."
+            !desktop -> "Screen control is unavailable in DeX fallback ADB mode. Use Shizuku or the Android Desktop profile."
+            !enabled -> "Stop the connection to change screen control access. The method and timeout of the enabled feature can be set below."
+            !prefs.desktopPanelControl -> "Turn on screen control to change the screen-off method and timeout. Saved values are shown below."
+            prefs.phoneScreenMode == PhoneIdleMode.CURTAIN -> "Keep Bridge open on the phone. Double-tap to undim."
+            PhonePanelPolicy.prefersCurtain -> "On this model, turning the panel off may also blank the head unit picture. To keep the picture, choose “Dim the screen”."
             DelegatedPanelAccess.unsupportedThisActivation -> PhoneActivationPolicy.PANEL_MESSAGE
-            !DelegatedPanelAccess.isAvailable(this) -> "Для таймера и двойного касания повторите активацию на телефоне или с --screen на компьютере. Bridge запросит управление панелью и чтение времени активности экрана."
-            else -> "Перед выключением панели Bridge открывает свой экран для двойного касания. Прежнее приложение телефона может приостановиться до пробуждения."
+            !DelegatedPanelAccess.isAvailable(this) -> "For the timeout and double-tap, activate again on the phone or with --screen on a computer. Bridge will request panel control and access to screen activity time."
+            else -> "Before turning the panel off, Bridge opens its own screen for double-tap. The previous phone app may pause until the screen wakes."
         }
         panelControlStatus.updateText(when {
             DexState.phoneScreenError != null -> DexState.phoneScreenError.orEmpty()
             !prefs.desktopPanelControl -> ""
-            !desktop -> "Недоступно для выбранного способа активации"
+            !desktop -> "Not available for the selected activation method"
             prefs.phoneScreenMode == PhoneIdleMode.CURTAIN -> ""
             prefs.useDelegated && DelegatedPanelAccess.unsupportedThisActivation -> PhoneActivationPolicy.PANEL_MESSAGE
-            prefs.useDelegated && !DelegatedPanelAccess.isAvailable(this) -> "Нужна активация для управления панелью"
+            prefs.useDelegated && !DelegatedPanelAccess.isAvailable(this) -> "Activation required for panel control"
             else -> ""
         })
         panelControlStatus.visibility = if (panelControlStatus.text.isEmpty()) View.GONE else View.VISIBLE
@@ -1775,8 +1775,8 @@ open class DexSetupActivity : Activity() {
         phoneActivationSection.visibility = if (desktopWifi) View.VISIBLE else View.GONE
         phoneActivationSection.keepScreenOn = desktopWifi && (PhonePairingService.active || phoneLaunchCommitted)
         if (wizardStep) {
-            wizardComputerAction.updateText(if (DelegatedDesktopAccess.isReady(this)) "Повторная активация" else "Активировать")
-            shizukuGrantButton.updateText(if (method == ActivationMethod.SHIZUKU && DesktopAccess.isReady(this)) "Повторная активация" else "Активировать")
+            wizardComputerAction.updateText(if (DelegatedDesktopAccess.isReady(this)) "Reactivate" else "Activate")
+            shizukuGrantButton.updateText(if (method == ActivationMethod.SHIZUKU && DesktopAccess.isReady(this)) "Reactivate" else "Activate")
         }
         computerActivationSection.visibility = if (method == ActivationMethod.COMPUTER) View.VISIBLE else View.GONE
         if (method == ActivationMethod.COMPUTER) {
@@ -1791,11 +1791,11 @@ open class DexSetupActivity : Activity() {
         val baseReady = DelegatedDesktopAccess.isReady(this)
         val attempt = PhonePairingService.snapshot
         phoneActivationButton.updateText(when {
-            phoneReplyAttempt != null -> "Подтвердить код"
-            activationStopPending || PhonePairingService.active || phoneLaunchCommitted -> "Активация…"
-            DesktopUsbDebugging.confirmedMissing(this) -> "Открыть настройки отладки"
-            baseReady -> "Повторная активация"
-            else -> "Активировать"
+            phoneReplyAttempt != null -> "Confirm code"
+            activationStopPending || PhonePairingService.active || phoneLaunchCommitted -> "Activating…"
+            DesktopUsbDebugging.confirmedMissing(this) -> "Open debugging settings"
+            baseReady -> "Reactivate"
+            else -> "Activate"
         })
         phoneActivationButton.isEnabled = phoneReplyAttempt != null || canRetryFailedProjection() ||
             (!activationStopPending && !PhonePairingService.active && !phoneLaunchCommitted &&
@@ -1805,20 +1805,20 @@ open class DexSetupActivity : Activity() {
             PhonePairingService.active -> attempt.message
             DesktopUsbDebugging.required(this) && DesktopUsbDebugging.state(this) != DesktopUsbDebuggingPolicy.State.ENABLED ->
                 DesktopUsbDebugging.INSTRUCTION
-            canRetryFailedProjection() -> "Повторная активация остановит неудавшееся подключение и заново проверит рабочий стол."
-            BridgeService.alive || DexState.running -> "Для повторной активации сначала остановите подключение на главном экране."
-            baseReady -> "Сначала проверяется действующий доступ. Если он готов, новые коды и подключение к Wi-Fi не нужны."
-            prefs.hasPaired -> "Сохранённое сопряжение проверится автоматически. Новый код нужен только если Android удалил разрешение."
-            else -> "Код вводится один раз. При повторной активации Bridge использует сохранённое сопряжение."
+            canRetryFailedProjection() -> "Reactivation stops the failed connection and checks the desktop again."
+            BridgeService.alive || DexState.running -> "To reactivate, stop the connection on the home screen first."
+            baseReady -> "The current access is checked first. If it is ready, no new codes or Wi-Fi connection are needed."
+            prefs.hasPaired -> "The saved pairing is checked automatically. A new code is needed only if Android removed the authorization."
+            else -> "The code is entered once. On reactivation, Bridge uses the saved pairing."
         })
     }
 
     private fun lockIsolationHint(): String {
         if (prefs.desktopMode == DesktopModePolicy.SAMSUNG_DEX) return ""
         return "\n" + when (DexState.independentPhoneLock) {
-            true -> "Блокировка телефона не выключает экран ГУ."
-            false -> "Для этой прошивки используйте гашение экрана Bridge."
-            null -> "Независимость экрана от блокировки пока не подтверждена."
+            true -> "Locking the phone does not turn off the head unit screen."
+            false -> "On this firmware, use Bridge screen-off."
+            null -> "Independence of the screen from the lock is not confirmed yet."
         }
     }
 
@@ -1847,7 +1847,7 @@ open class DexSetupActivity : Activity() {
         connectButton.isEnabled = !phoneLaunchCommitted && !PhonePairingService.active
         connectButton.contentDescription = state.label
         connectButton.tooltipText = null
-        connectButtonHint.updateText("Соединение ещё не готово. Ожидание можно остановить.")
+        connectButtonHint.updateText("The connection is not ready yet. You can stop waiting.")
         connectButtonHint.visibility = if (state == DesktopConnectionButtonPolicy.State.CONNECTING && !phoneLaunchCommitted) View.VISIBLE else View.GONE
 
     }
@@ -1864,23 +1864,23 @@ open class DexSetupActivity : Activity() {
         val visibility = if (available) View.VISIBLE else View.GONE
         val mode = prefs.phoneScreenMode
         val canBlankPanel = available && prefs.desktopPanelControl && (prefs.useShizuku || prefs.useDelegated && DelegatedPanelAccess.isAvailable(this))
-        idleModeChoice.updateText("Способ отключения: ${mode.label} ▾")
-        idleTimeoutChoice.updateText("Гасить через: ${if (prefs.phoneTimerEnabled) prefs.phoneIdleTimeout.label else "Без таймера"} ▾")
+        idleModeChoice.updateText("Screen-off method: ${mode.label} ▾")
+        idleTimeoutChoice.updateText("Turn off after: ${if (prefs.phoneTimerEnabled) prefs.phoneIdleTimeout.label else "No timeout"} ▾")
         idleModeHelp = when {
-            mode == PhoneIdleMode.CURTAIN -> "Затемняется окно Bridge на телефоне. Оставьте его открытым. Чтобы вернуть изображение, дважды коснитесь экрана."
+            mode == PhoneIdleMode.CURTAIN -> "The Bridge window on the phone is dimmed. Keep it open. Double-tap the screen to bring the picture back."
             prefs.useDelegated && DelegatedPanelAccess.unsupportedThisActivation -> PhoneActivationPolicy.PANEL_MESSAGE
-            prefs.useDelegated && !DelegatedPanelAccess.hasPermission(this) -> "Для аппаратного выключения панели повторите активацию с управлением экраном."
-            else -> "Питание панели телефона отключается во время проекции. Двойное касание возвращает изображение."
+            prefs.useDelegated && !DelegatedPanelAccess.hasPermission(this) -> "To turn the panel off in hardware, activate again with screen control."
+            else -> "The phone panel is powered off during projection. Double-tap brings the picture back."
         }
         phoneCurtainButton.visibility = if (available && prefs.desktopPanelControl && mode == PhoneIdleMode.CURTAIN && !DexState.phoneScreenOff) View.VISIBLE else View.GONE
-        phoneCurtainButton.updateText("Затемнить экран телефона")
+        phoneCurtainButton.updateText("Dim the phone screen")
         phoneCurtainButton.isEnabled = desktopConnectionReady() && !DexState.phoneScreenBusy
         phoneScreenButton.visibility = if (DexState.phoneScreenOff || canBlankPanel && mode == PhoneIdleMode.PANEL) View.VISIBLE else View.GONE
         phoneScreenHint.visibility = visibility
         phoneScreenButton.updateText(when {
-            DexState.phoneScreenBusy -> "Меняю состояние экрана…"
-            DexState.phoneScreenOff -> "Включить экран телефона"
-            else -> "Выключить панель телефона"
+            DexState.phoneScreenBusy -> "Changing the screen state…"
+            DexState.phoneScreenOff -> "Turn on the phone screen"
+            else -> "Turn off the phone panel"
         })
         val enabled = (canBlankPanel || DexState.phoneScreenOff) && !DexState.phoneScreenBusy
         if (phoneScreenButton.isEnabled != enabled) phoneScreenButton.isEnabled = enabled
@@ -1893,20 +1893,20 @@ open class DexSetupActivity : Activity() {
         try { startService(Intent(this, BridgeService::class.java).setAction(action)) }
         catch (_: Exception) {
             android.app.AlertDialog.Builder(this)
-                .setMessage("Не удалось изменить состояние экрана телефона. Повторите после подключения рабочего стола.")
-                .setPositiveButton("Понятно", null).show()
+                .setMessage("Could not change the phone screen state. Try again once the desktop is connected.")
+                .setPositiveButton("Got it", null).show()
         }
     }
 
     private fun beginConnect(explicit: Boolean) {
         if (!visible || endingComputerAccess || phoneLaunchCommitted || PhonePairingService.active) return
         if (prefs.desktopMode == DesktopModePolicy.DRIVEDECK && !driveDeckInstalled) {
-            showState("Установите DriveDeck · HeadSwap", "Откройте компоненты и установите адаптированный DriveDeck, затем вернитесь к подключению.")
+            showState("Install DriveDeck · HeadSwap", "Open Components and install the adapted DriveDeck, then return to the connection.")
             return
         }
         if (DesktopBackendTransitionPolicy.blocksProjection(DelegatedDesktopAccess.ownsActivation, prefs.accessMode)) {
             if (explicit) showBackendHandoff(prefs.accessMode)
-            else showState("Завершите предыдущую активацию", "Нажмите «Завершить доступ и закрыть Bridge», затем откройте приложение для подключения через ${accessLabel(prefs.accessMode)}.")
+            else showState("End the previous activation", "Tap “End access and close Bridge”, then open the app to connect via ${accessLabel(prefs.accessMode)}.")
             return
         }
         if (WirelessPrefs(this).mode != CarLifeConnectionMode.WIFI) Actions.observeUsbConnection(this)
@@ -1920,9 +1920,9 @@ open class DexSetupActivity : Activity() {
                 monitorBridge = true
                 if (bridgeStartedAt == 0L) bridgeStartedAt = SystemClock.elapsedRealtime()
                 if (desktopConnectionReady()) {
-                    showState("$desktopName подключён", "Изображение уже передаётся через CarLife.")
+                    showState("$desktopName connected", "The picture is already being sent through CarLife.")
                 } else {
-                    showState("Запускаю $desktopName…", "Подключение уже выполняется. Дождитесь изображения.", busy = true)
+                    showState("Starting $desktopName…", "Already connecting. Wait for the picture.", busy = true)
                 }
                 return
             }
@@ -1930,7 +1930,7 @@ open class DexSetupActivity : Activity() {
                 Actions.stopBridge(this, userInitiated = false)
                 cancelContinuation()
                 restartAt = SystemClock.elapsedRealtime()
-                showState("Перезапускаю подключение…", "Это займёт несколько секунд.", busy = true)
+                showState("Restarting the connection…", "This will take a few seconds.", busy = true)
                 return
             }
             DexAutoConnectPolicy.Decision.CONNECT -> Unit
@@ -1956,7 +1956,7 @@ open class DexSetupActivity : Activity() {
                 beginConnect(explicit = true)
             } else if (SystemClock.elapsedRealtime() - restartAt > 5_000) {
                 restartAt = 0
-                showState("Не удалось остановить рабочий стол", "Нажмите «Остановить» и повторите подключение.")
+                showState("Could not stop the desktop", "Tap “Stop” and connect again.")
             }
         } else if (deferredConnect && !workerBusy.get()) {
             deferredConnect = false
@@ -1968,9 +1968,9 @@ open class DexSetupActivity : Activity() {
         if (prefs.useDesktopService) return
         val value = code.text.toString()
         if (!value.matches(Regex("[0-9]{6}"))) {
-            code.error = "Введите код из 6 цифр"
+            code.error = "Enter the 6-digit code"
             code.requestFocus()
-            showState("Введите код сопряжения", "Код показан в открытом окне беспроводной отладки.")
+            showState("Enter the pairing code", "The code is shown in the open wireless debugging window.")
             return
         }
         val endpoint = if (manual) manualEndpoint(pairPort) ?: return else null
@@ -1996,7 +1996,7 @@ open class DexSetupActivity : Activity() {
     private fun canBeginWork(): Boolean {
         if (!workerBusy.get()) return true
         deferredConnect = true // Only a connection may resume; never repeat pairing automatically.
-        showState("Завершаю предыдущую проверку…", "Дождитесь её завершения. Повторное сопряжение само не запускается.", busy = true)
+        showState("Finishing the previous check…", "Wait for it to finish. Pairing does not restart by itself.", busy = true)
         return false
     }
 
@@ -2010,15 +2010,15 @@ open class DexSetupActivity : Activity() {
                     return
                 }
                 val pairing = command.kind == DexService.PAIRING
-                showState(if (pairing) "Ищу окно сопряжения…" else "Ищу телефон…",
-                    if (pairing) "Оставьте окно с кодом открытым в разделённом экране." else "Проверяю сохранённое подключение. Включите Wi-Fi и беспроводную отладку.", busy = true)
+                showState(if (pairing) "Looking for the pairing window…" else "Looking for the phone…",
+                    if (pairing) "Keep the code window open in split screen." else "Checking the saved connection. Turn on Wi-Fi and wireless debugging.", busy = true)
                 startDiscovery(command.token)
                 cancelDeadline()
                 discoveryDeadline = Runnable { execute(flow.expired(command.token, command.kind)) }.also { main.postDelayed(it, DISCOVERY_TIMEOUT_MS) }
             }
             is DexSetupFlow.Command.Pair -> {
                 cancelDeadline()
-                showState("Сопрягаю телефон…", "Не закрывайте окно с кодом в Настройках.", busy = true)
+                showState("Pairing the phone…", "Do not close the code window in Settings.", busy = true)
                 launch(command.token, DexSetupFlow.Phase.PAIRING, {
                     runBlocking { DexAccess.pair(applicationContext, command.endpoint.port, command.code, command.endpoint.host) }
                 }) {
@@ -2030,7 +2030,7 @@ open class DexSetupActivity : Activity() {
             }
             is DexSetupFlow.Command.Probe -> {
                 cancelDeadline()
-                showState("Проверяю телефон…", "После проверки подключение к CarLife продолжится автоматически.", busy = true)
+                showState("Checking the phone…", "After the check, the CarLife connection will continue automatically.", busy = true)
                 launch(command.token, DexSetupFlow.Phase.PROBING, {
                     DexAccess.probe(applicationContext, command.endpoint.port, command.endpoint.host)
                     prefs.host = command.endpoint.host
@@ -2046,9 +2046,9 @@ open class DexSetupActivity : Activity() {
                 closeDiscovery()
                 if (command.kind == DexService.PAIRING) {
                     setup.visibility = View.VISIBLE
-                    showState("Окно сопряжения не найдено", "Откройте окно с кодом в разделённом экране, введите свежий код и нажмите «Сопрячь и подключить».")
+                    showState("Pairing window not found", "Open the code window in split screen, enter a fresh code and tap “Pair and connect”.")
                 } else {
-                    showState("Телефон пока не найден", "Включите Wi-Fi и беспроводную отладку, затем нажмите «Подключить». Повторное сопряжение обычно не требуется.")
+                    showState("Phone not found yet", "Turn on Wi-Fi and wireless debugging, then tap “Connect”. Pairing again is usually not needed.")
                 }
             }
         }
@@ -2058,7 +2058,7 @@ open class DexSetupActivity : Activity() {
         if (!workerBusy.compareAndSet(false, true)) {
             flow.cancel()
             closeDiscovery()
-            showState("Предыдущая проверка ещё завершается", "Через несколько секунд нажмите нужную кнопку ещё раз.")
+            showState("The previous check is still finishing", "Tap the button again in a few seconds.")
             return
         }
         worker.execute {
@@ -2086,7 +2086,7 @@ open class DexSetupActivity : Activity() {
             code.text.clear()
             setup.visibility = View.VISIBLE
         }
-        showState(if (phase == DexSetupFlow.Phase.PAIRING) "Сопряжение не завершено" else "Телефон пока не готов", friendlyFailure(failure, phase))
+        showState(if (phase == DexSetupFlow.Phase.PAIRING) "Pairing not completed" else "Phone not ready yet", friendlyFailure(failure, phase))
         AppLog.i("DEX setup failed: ${failure.javaClass.simpleName}")
     }
 
@@ -2102,7 +2102,7 @@ open class DexSetupActivity : Activity() {
                 if (!pairPortEdited) pairPort.setText(pairing?.port?.toString().orEmpty())
                 if (!connectPortEdited && connection != null) connectPort.setText(connection.port.toString())
             } finally { applyingFields = false }
-            lastDiscovery = "Сопряжение: ${pairing?.let { "${it.host}:${it.port}" } ?: "не найдено"}\nПодключение: ${connection?.let { "${it.host}:${it.port}" } ?: "не найдено"}"
+            lastDiscovery = "Pairing: ${pairing?.let { "${it.host}:${it.port}" } ?: "not found"}\nConnection: ${connection?.let { "${it.host}:${it.port}" } ?: "not found"}"
             if (error != null) lastError = error
             execute(flow.discovered(token, pairing, connection))
         }.also { it.start() }
@@ -2137,7 +2137,7 @@ open class DexSetupActivity : Activity() {
         code.text.clear()
         phonePairCode.text.clear()
         Actions.stopBridge(this)
-        showState("Остановлено", "Подключите USB заново или нажмите «Подключить».")
+        showState("Stopped", "Reconnect USB or tap “Connect”.")
     }
 
     private fun usbAttached() {
@@ -2164,7 +2164,7 @@ open class DexSetupActivity : Activity() {
             return
         }
         lastUsbScanAt = SystemClock.elapsedRealtime()
-        showUsbResult(Actions.scan(this, "DeX: телефон готов", retryPermission))
+        showUsbResult(Actions.scan(this, "DeX: phone ready", retryPermission))
     }
 
     private fun showUsbResult(result: Actions.UsbScanResult) {
@@ -2173,20 +2173,20 @@ open class DexSetupActivity : Activity() {
             Actions.UsbScanState.WAITING_FOR_ACCESSORY -> {
                 monitorBridge = false
                 bridgeStartedAt = 0
-                showState("Готов к автоматическому подключению", if (prefs.useDesktopService)
-                    "Откройте CarLife на магнитоле и подключите USB-кабель. Рабочий стол запустится автоматически; Wi-Fi и сопряжение для подключения не нужны."
-                else "Откройте CarLife на магнитоле и подключите USB-кабель с передачей данных.")
+                showState("Ready to connect automatically", if (prefs.useDesktopService)
+                    "Open CarLife on the head unit and connect the USB cable. The desktop starts automatically; no Wi-Fi or pairing is needed to connect."
+                else "Open CarLife on the head unit and connect a USB data cable.")
             }
-            Actions.UsbScanState.PERMISSION_REQUESTED -> showState("Разрешите доступ к USB", "Подтвердите системный запрос на телефоне. После этого рабочий стол запустится автоматически.")
+            Actions.UsbScanState.PERMISSION_REQUESTED -> showState("Allow USB access", "Confirm the system prompt on the phone. The desktop will then start automatically.")
             Actions.UsbScanState.STARTING, Actions.UsbScanState.ALREADY_RUNNING -> {
                 monitorBridge = true
                 if (bridgeStartedAt == 0L) bridgeStartedAt = SystemClock.elapsedRealtime()
-                showState("Запускаю $desktopName…", "Ожидаю соединение CarLife и изображение телефона.", busy = true)
+                showState("Starting $desktopName…", "Waiting for the CarLife connection and the phone picture.", busy = true)
             }
             Actions.UsbScanState.FAILED -> {
                 armed = false
                 lastError = result.detail.orEmpty()
-                showState("USB не подключился", "Разрешите доступ к USB или переподключите кабель, затем нажмите «Подключить».")
+                showState("USB did not connect", "Allow USB access or reconnect the cable, then tap “Connect”.")
             }
         }
     }
@@ -2196,9 +2196,9 @@ open class DexSetupActivity : Activity() {
         bridgeStartedAt = 0
         lastError = ""
         if (BridgeService.alive) {
-            showState("USB отключён", "Короткая пауза для переподключения. Если кабель не вернётся, сеанс завершится автоматически.")
+            showState("USB disconnected", "A short pause to reconnect. If the cable does not come back, the session ends automatically.")
         } else {
-            showState("Сеанс остановлен", "Телефон можно подключить к компьютеру. При следующем подключении к CarLife рабочий стол запустится автоматически, если доступ активен.")
+            showState("Session stopped", "You can connect the phone to a computer. Next time you connect to CarLife, the desktop starts automatically if access is active.")
         }
     }
 
@@ -2206,7 +2206,7 @@ open class DexSetupActivity : Activity() {
         if (prefs.useDelegated) { showDelegatedSetup(); return }
         if (prefs.useShizuku) { showShizukuSetup(DexPrivilegeAccess.status(this)); return }
         setup.visibility = View.VISIBLE
-        showState("Нужно первое подключение", "Один раз введите код из настроек отладки. Затем приложение будет подключаться автоматически.")
+        showState("First connection required", "Enter the code from the debugging settings once. After that the app connects automatically.")
     }
 
     private fun showState(value: String, explanation: String, busy: Boolean = false) {
@@ -2225,14 +2225,14 @@ open class DexSetupActivity : Activity() {
         val pairing = phase == DexSetupFlow.Phase.PAIRING
         val problem = error as? DexAccessException
         return when (problem?.reason) {
-            DexAccessReason.PERMISSION_DENIED -> "Разрешите приложению доступ к локальной сети, затем повторите подключение."
-            DexAccessReason.INVALID_HOST, DexAccessReason.NETWORK_UNREACHABLE -> "Подключитесь к Wi-Fi и включите беспроводную отладку, затем повторите."
-            DexAccessReason.IDENTITY_FAILURE -> "Не удалось открыть сохранённый ключ. Отправьте журнал из настроек."
+            DexAccessReason.PERMISSION_DENIED -> "Allow the app local network access, then connect again."
+            DexAccessReason.INVALID_HOST, DexAccessReason.NETWORK_UNREACHABLE -> "Connect to Wi-Fi and turn on wireless debugging, then try again."
+            DexAccessReason.IDENTITY_FAILURE -> "Could not open the saved key. Send the log from Settings."
             DexAccessReason.AUTHORIZATION_REJECTED, DexAccessReason.TLS_VERSION_UNSUPPORTED, DexAccessReason.TLS_PROTOCOL,
             DexAccessReason.LOCAL_ADB_CONFIGURATION, DexAccessReason.LOCAL_ADB_RESTORE_REQUIRED,
             DexAccessReason.USB_DEBUGGING_DISABLED -> problem?.message.orEmpty()
-            DexAccessReason.PAIR_REJECTED -> "Откройте новое окно сопряжения и введите свежий код. Оставьте это окно открытым до завершения."
-            else -> if (pairing) "Откройте новое окно с кодом в разделённом экране и повторите. Если ошибка останется, отправьте журнал." else "Проверьте, что беспроводная отладка включена, и нажмите «Подключить». Если телефон удалил сопряжение, настройте его заново в разделе «Активация»."
+            DexAccessReason.PAIR_REJECTED -> "Open a new pairing window and enter a fresh code. Keep that window open until it finishes."
+            else -> if (pairing) "Open a new code window in split screen and try again. If the error persists, send the log." else "Check that wireless debugging is on and tap “Connect”. If the phone removed the pairing, set it up again under “Activation”."
         }
     }
 
@@ -2242,7 +2242,7 @@ open class DexSetupActivity : Activity() {
     private fun withNetworkPermission(address: String? = null, action: () -> Unit) {
         if (hasNetworkPermission() || address == "127.0.0.1" || address == "::1") { action(); return }
         permissionAction = action
-        showState("Разрешите найти этот телефон", "Для автоматического подключения нужен доступ к локальной сети.")
+        showState("Allow finding this phone", "Automatic connection needs local network access.")
         if (Build.VERSION.SDK_INT >= 37) requestPermissions(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), REQUEST_NETWORK)
     }
 
@@ -2263,7 +2263,7 @@ open class DexSetupActivity : Activity() {
         val action = permissionAction
         permissionAction = null
         if (hasNetworkPermission() && visible) action?.invoke() else if (visible) {
-            showState("Нужно разрешение локальной сети", "Разрешите его в настройках приложения, затем повторите действие.")
+            showState("Local network permission required", "Allow it in the app settings, then try again.")
         }
     }
 
@@ -2274,10 +2274,10 @@ open class DexSetupActivity : Activity() {
         val address = host.text.toString().trim()
         val number = port.text.toString().toIntOrNull()
         if (!DexAccess.acceptsHost(address)) {
-            host.error = "Нужен IP именно этого телефона"
+            host.error = "Enter this phone’s own IP"
             return null
         }
-        if (number == null || number !in 1..65535) { port.error = "Введите порт от 1 до 65535"; return null }
+        if (number == null || number !in 1..65535) { port.error = "Enter a port from 1 to 65535"; return null }
         return DexEndpoint(address, number)
     }
 

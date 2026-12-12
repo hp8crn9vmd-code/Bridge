@@ -178,7 +178,7 @@ internal object DriveDeckRuntimeProbe {
         context.getSystemService(ActivityManager::class.java).getRunningTasks(100)
             .firstOrNull { FrameworkTaskIdentityReader.read(it)?.displayId == display }?.topActivity?.className
     private fun findHome(view: View): View? {
-        if (view.contentDescription == "Домой в DriveDeck") return view
+        if (view.contentDescription == "DriveDeck home") return view
         if (view is ViewGroup) for (index in 0 until view.childCount) findHome(view.getChildAt(index))?.let { return it }
         return null
     }

@@ -116,13 +116,13 @@ class DexUserService private constructor(private val context: Context, private v
         if (delegated) DelegatedDesktopPolicy.requireMode(mode)
         DexUserServicePolicy.requireDensity(density)
         DexUserServicePolicy.requireDimensions(width, height)
-        require(surface.isValid) { "Поверхность видеокодера недоступна" }
-        require(lifetimeToken.isBinderAlive) { "Приложение уже остановлено" }
+        require(surface.isValid) { "Video encoder surface unavailable" }
+        require(lifetimeToken.isBinderAlive) { "The app has already stopped" }
         val epoch = generation.incrementAndGet()
         currentCommand.get()?.destroyForcibly()
         try { return serialized(START_TIMEOUT_MS) {
             releaseCurrent()
-            check(generation.get() == epoch && lifetimeToken.isBinderAlive) { "DeX остановлен" }
+            check(generation.get() == epoch && lifetimeToken.isBinderAlive) { "DeX stopped" }
             lateinit var lease: Session
             val death = IBinder.DeathRecipient {
                 if (generation.compareAndSet(epoch, epoch + 1)) {
@@ -148,14 +148,14 @@ class DexUserService private constructor(private val context: Context, private v
                 lease.display = access.createDisplay(surface, width, height, density, mode, producerLifetime, lease.token)
                 // A stop/death that arrived during create must release its late result.
                 ensureActive(epoch)
-                val display = checkNotNull(lease.display) { "Не удалось создать экран DeX" }.display
+                val display = checkNotNull(lease.display) { "Could not create the DeX display" }.display
                 val id = display.displayId
                 validateDisplay(lease)
                 if (mode == DesktopModePolicy.SAMSUNG_DEX) {
                     command(epoch, "/system/bin/wm", "set-display-engagement-mode", "-d", id.toString(), "3")
                     command(epoch, "/system/bin/wm", "set-display-windowing-mode", "-d", id.toString(), "5")
                     ensureActive(epoch)
-                    check(access.eligible(id)) { "One UI не разрешил системный рабочий стол на созданном экране" }
+                    check(access.eligible(id)) { "One UI did not allow the system desktop on the created display" }
                 } else if (!delegated) {
                     // Generic Android Desktop does not depend on Samsung's desktop eligibility,
                     // content-mode flag, secondary launcher, freeform windows or phone HOME setting.
@@ -210,10 +210,10 @@ class DexUserService private constructor(private val context: Context, private v
 
     override fun injectKey(action: Int, keycode: Int) {
         enforceClient()
-        require(action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP) { "Недопустимое действие клавиши" }
+        require(action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP) { "Invalid key action" }
         // CarLife NAVI is a vendor code, not an Android key event.
         if (keycode > 1000) return
-        require(keycode > 0) { "Недопустимая клавиша" }
+        require(keycode > 0) { "Invalid key" }
         serialized(if (keycode == KeyEvent.KEYCODE_HOME || keycode == KeyEvent.KEYCODE_APP_SWITCH) START_TIMEOUT_MS else INPUT_TIMEOUT_MS) {
             val active = requireSession()
             if (DesktopModePolicy.consumesNavigationKey(active.desktopMode, keycode)) {
@@ -409,11 +409,11 @@ class DexUserService private constructor(private val context: Context, private v
         enforceClient()
         try {
             EmbeddedDisplayPolicy.requireSize(width, height, density)
-            require(surface.isValid && childToken.isBinderAlive) { "Поверхность виджета уже закрыта" }
+            require(surface.isValid && childToken.isBinderAlive) { "The widget surface is already closed" }
             return serialized(START_TIMEOUT_MS) {
                 val parent = requireDriveDeckSession()
-                if (fullscreen) check(EmbeddedDisplayPolicy.supportsChildren(parent.desktopMode)) { "Полноэкранное окно требует Android Desktop или DriveDeck" }
-                check(!parent.children.containsKey(childToken)) { "Поверхность виджета уже зарегистрирована" }
+                if (fullscreen) check(EmbeddedDisplayPolicy.supportsChildren(parent.desktopMode)) { "A full-screen window requires Android Desktop or DriveDeck" }
+                check(!parent.children.containsKey(childToken)) { "The widget surface is already registered" }
                 val siblings = parent.children.values.filter { it.fullscreen == fullscreen }
                 EmbeddedDisplayPolicy.requireCapacity(siblings.size, fullscreen)
                 EmbeddedDisplayPolicy.requirePixelBudget(siblings.sumOf { it.width.toLong() * it.height }, width, height, fullscreen)
@@ -579,7 +579,7 @@ class DexUserService private constructor(private val context: Context, private v
 
     override fun childProducerLifetime(childToken: IBinder): IBinder {
         enforceClient()
-        return DesktopReadDeadline.call(handler::post, INPUT_TIMEOUT_MS, { error("Служба дисплея занята") }) {
+        return DesktopReadDeadline.call(handler::post, INPUT_TIMEOUT_MS, { error("The display service is busy") }) {
             checkNotNull(requireChild(childToken).second.display).nativeLifetime
         }
     }
@@ -653,16 +653,16 @@ class DexUserService private constructor(private val context: Context, private v
             }
             val access = checkNotNull(runtime)
             // Do not wake/alter an already sleeping or locked panel, or override its doze state.
-            check(access.primaryPanelState() == Display.STATE_ON && access.phoneUnlocked()) { "Сначала включите и разблокируйте экран телефона" }
+            check(access.primaryPanelState() == Display.STATE_ON && access.phoneUnlocked()) { "Turn on and unlock the phone screen first" }
             val restore = PanelRestore(active.epoch, access, access.internalPanelToken(), Display.STATE_ON, access.newPanelWakeLock())
             ensureActive(active.epoch)
             // Arm recovery before changing power, including a failure after a native call took effect.
             panelRestore.set(restore)
             try {
                 restore.wakeLock.acquire()
-                check(restore.wakeLock.isHeld) { "Не удалось сохранить активность DeX при выключенной панели" }
+                check(restore.wakeLock.isHeld) { "Could not keep DeX active with the panel off" }
                 ensureActive(active.epoch)
-                check(access.primaryPanelState() == Display.STATE_ON && access.phoneUnlocked()) { "Телефон был заблокирован; экран не изменён" }
+                check(access.primaryPanelState() == Display.STATE_ON && access.phoneUnlocked()) { "The phone was locked; the screen was not changed" }
                 restore.powerTouched = true
                 access.setPanelPower(restore.token, false)
                 ensureActive(active.epoch)
@@ -687,7 +687,7 @@ class DexUserService private constructor(private val context: Context, private v
             return
         }
         val caller = Binder.getCallingUid()
-        check(caller == clientUid || caller == 2000 || caller == 0) { "Неавторизованный вызов UserService" }
+        check(caller == clientUid || caller == 2000 || caller == 0) { "Unauthorized UserService call" }
         try { stopOwned() } finally {
             observations.shutdownNow()
             worker.quitSafely()
@@ -699,7 +699,7 @@ class DexUserService private constructor(private val context: Context, private v
 
     /** Ordinary Service.onDestroy: release owned producers, without ending the bootstrap process. */
     fun shutdownDelegated() {
-        check(delegated) { "Завершение этого режима выполняет Shizuku" }
+        check(delegated) { "Shizuku ends this mode" }
         DelegatedDesktopPolicy.requireOwner(Process.myUid(), clientUid, Binder.getCallingUid())
         delegatedShutdown.close {
             try { stopOwned() } finally { observations.shutdownNow(); worker.quitSafely() }
@@ -713,8 +713,8 @@ class DexUserService private constructor(private val context: Context, private v
             // Cleanup must still release displays when permission adoption has ended.
             if (requirePrivileges) requireDelegatedPermissions()
         } else {
-            check(Process.myUid() == 2000) { "Запустите Shizuku через USB или беспроводную отладку (UID 2000)" }
-            if (Binder.getCallingUid() != clientUid) throw SecurityException("UserService доступен только HeadSwap DeX")
+            check(Process.myUid() == 2000) { "Start Shizuku via USB or wireless debugging (UID 2000)" }
+            if (Binder.getCallingUid() != clientUid) throw SecurityException("UserService is available only to HeadSwap DeX")
         }
     }
 
@@ -731,12 +731,12 @@ class DexUserService private constructor(private val context: Context, private v
             delegatedShutdown.requireOpen()
             requireDelegatedPermissions()
         }
-        check(generation.get() == epoch && session?.epoch == epoch && session?.token?.isBinderAlive == true) { "DeX остановлен" }
+        check(generation.get() == epoch && session?.epoch == epoch && session?.token?.isBinderAlive == true) { "DeX stopped" }
     }
 
-    private fun requireSession(): Session = checkNotNull(session) { "Экран DeX не запущен" }.also {
+    private fun requireSession(): Session = checkNotNull(session) { "The DeX display is not running" }.also {
         ensureActive(it.epoch)
-        check(it.display?.display?.displayId?.let { id -> id > 0 } == true) { "Нет собственного экрана DeX" }
+        check(it.display?.display?.displayId?.let { id -> id > 0 } == true) { "No dedicated DeX display" }
     }
 
     private fun requireDriveDeckSession(): Session = requireSession().also {
@@ -745,7 +745,7 @@ class DexUserService private constructor(private val context: Context, private v
 
     private fun requireChild(token: IBinder): Pair<Session, ChildSession> {
         val parent = requireDriveDeckSession()
-        val child = checkNotNull(parent.children[token]) { "Экран виджета уже закрыт" }
+        val child = checkNotNull(parent.children[token]) { "The widget display is already closed" }
         ensureChildActive(parent, child)
         return parent to child
     }
@@ -753,12 +753,12 @@ class DexUserService private constructor(private val context: Context, private v
     private fun ensureChildActive(parent: Session, child: ChildSession, requireDisplay: Boolean = true) {
         ensureActive(parent.epoch)
         check(child.parentEpoch == parent.epoch && parent.children[child.token] === child && child.token.isBinderAlive) {
-            "Поверхность виджета уже закрыта"
+            "The widget surface is already closed"
         }
         if (requireDisplay) {
             val display = checkNotNull(child.display).display
             EmbeddedDisplayPolicy.requireChildId(display.displayId, checkNotNull(parent.display).display.displayId)
-            check(display.isValid) { "Экран виджета недоступен" }
+            check(display.isValid) { "The widget display is unavailable" }
         }
     }
 
@@ -770,7 +770,7 @@ class DexUserService private constructor(private val context: Context, private v
         val mode = display.mode
         check(metrics.widthPixels == child.width && metrics.heightPixels == child.height &&
             mode.physicalWidth == child.width && mode.physicalHeight == child.height && metrics.densityDpi == child.density &&
-            display.flags and DexUserServicePolicy.DISPLAY_TRUSTED != 0) { "Android изменил геометрию или доверие экрана виджета" }
+            display.flags and DexUserServicePolicy.DISPLAY_TRUSTED != 0) { "Android changed the geometry or trust of the widget display" }
     }
 
     /** Only worker releases children; keep producer-before-Surface ordering on every path. */
@@ -849,7 +849,7 @@ class DexUserService private constructor(private val context: Context, private v
 
     private fun <T> serialized(timeout: Long, front: Boolean = false, cancelOnTimeout: Boolean = true, block: () -> T): T {
         val task = FutureTask(block)
-        check(if (front) handler.postAtFrontOfQueue(task) else handler.post(task)) { "UserService уже завершён" }
+        check(if (front) handler.postAtFrontOfQueue(task) else handler.post(task)) { "UserService has already ended" }
         try {
             return task.get(timeout, TimeUnit.MILLISECONDS)
         } catch (e: ExecutionException) {
@@ -858,7 +858,7 @@ class DexUserService private constructor(private val context: Context, private v
             if (cause is SecurityException) throw cause
             if (cause is IllegalArgumentException) throw cause
             if (cause is IllegalStateException) throw cause
-            throw IllegalStateException(cause.message ?: "Ошибка системного экрана DeX", cause)
+            throw IllegalStateException(cause.message ?: "DeX system display error", cause)
         } catch (e: Exception) {
             if (e !is TimeoutException && e !is InterruptedException) throw e
             task.cancel(false)
@@ -871,7 +871,7 @@ class DexUserService private constructor(private val context: Context, private v
                 catch (_: Exception) { terminateStuckService() }
             } else terminateStuckService()
             if (e is InterruptedException) Thread.currentThread().interrupt()
-            throw IllegalStateException("Системная служба DeX не ответила вовремя; экран остановлен", e)
+            throw IllegalStateException("The DeX system service did not respond in time; the display was stopped", e)
         }
     }
 
@@ -930,7 +930,7 @@ class DexUserService private constructor(private val context: Context, private v
     private fun command(epoch: Long, vararg arguments: String, required: Boolean = true) {
         ensureActive(epoch)
         val process = ProcessBuilder(*arguments).redirectErrorStream(true).start()
-        check(currentCommand.compareAndSet(null, process)) { "Команда DeX уже выполняется" }
+        check(currentCommand.compareAndSet(null, process)) { "A DeX command is already running" }
         val output = StringBuilder()
         val drain = Thread({
             runCatching { process.inputStream.bufferedReader().use { reader ->
@@ -944,14 +944,14 @@ class DexUserService private constructor(private val context: Context, private v
         }, "headswap-shell-command").apply { isDaemon = true; start() }
         try {
             ensureActive(epoch)
-            check(process.waitFor(COMMAND_TIMEOUT_MS, TimeUnit.MILLISECONDS)) { "One UI не ответил на настройку собственного экрана" }
+            check(process.waitFor(COMMAND_TIMEOUT_MS, TimeUnit.MILLISECONDS)) { "One UI did not respond to the dedicated display setup" }
             drain.join(200)
             ensureActive(epoch)
             val text = synchronized(output) { output.toString() }
             val succeeded = process.exitValue() == 0 && text.lineSequence().none {
                 it.trimStart().startsWith("Error", true) || it.contains("Exception")
             }
-            if (required) check(succeeded) { "Не удалось настроить рабочий стол: ${text.take(300)}" }
+            if (required) check(succeeded) { "Could not set up the desktop: ${text.take(300)}" }
             else if (!succeeded) Log.i(TAG, "Optional display configuration unavailable: ${text.take(300)}")
         } finally {
             currentCommand.compareAndSet(process, null)
@@ -1016,7 +1016,7 @@ class DexUserService private constructor(private val context: Context, private v
                 return VdmDisplayFamily(context, remote).create(name, surface, width, height, density, flags, parent = true)
             }
             return LocalDesktopDisplay(checkNotNull(create.invoke(displayManager, name, width, height, density,
-                surface, flags) as? VirtualDisplay) { "Android отклонил виртуальный экран" }, producerLifetime)
+                surface, flags) as? VirtualDisplay) { "Android rejected the virtual display" }, producerLifetime)
         }
 
         override fun createChildDisplay(parent: OwnedDesktopDisplay, name: String, surface: Surface,
@@ -1025,7 +1025,7 @@ class DexUserService private constructor(private val context: Context, private v
                 DelegatedDesktopAccess.canKeepDisplayUnlocked(context))
             return parent.family?.create(name, surface, width, height, density, flags, parent = false)
                 ?: LocalDesktopDisplay(checkNotNull(create.invoke(displayManager, name, width, height, density,
-                    surface, flags) as? VirtualDisplay) { "Android отклонил экран виджета" }, parent.nativeLifetime)
+                    surface, flags) as? VirtualDisplay) { "Android rejected the widget display" }, parent.nativeLifetime)
         }
 
         private val displayLocks = HashMap<Int, DexWakeLease>()
@@ -1060,7 +1060,7 @@ class DexUserService private constructor(private val context: Context, private v
             catch (e: LinkageError) { Log.w(TAG, "Child IME visibility API unavailable", e); null } }
 
         override fun childTaskState(id: Int, packageName: String): Int {
-            check(id > 0) { "Проверка приложений телефона запрещена" }
+            check(id > 0) { "Checking phone apps is not allowed" }
             val (manager, getTasks) = taskQuery ?: return -1
             return runCatching {
                 val raw = getTasks.invoke(manager, 100, false, false, id) as? List<*> ?: return -1
@@ -1082,9 +1082,9 @@ class DexUserService private constructor(private val context: Context, private v
             val global = Class.forName("android.hardware.display.DisplayManagerGlobal")
             val manager = global.getMethod("getInstance").invoke(null)
             val info = checkNotNull(global.getMethod("getDisplayInfo", Int::class.javaPrimitiveType).invoke(manager, 0)) {
-                "Внутренний экран телефона не найден"
+                "The phone’s built-in display was not found"
             }
-            check(info.javaClass.getField("type").getInt(info) == 1) { "Основной экран не является внутренней панелью" }
+            check(info.javaClass.getField("type").getInt(info) == 1) { "The primary display is not the built-in panel" }
             return info
         }
 
@@ -1097,7 +1097,7 @@ class DexUserService private constructor(private val context: Context, private v
             if (wm.getMethod("isKeyguardLocked").invoke(windowManager) == true) return false
             val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "trust")
             val trust = checkNotNull(Class.forName("android.app.trust.ITrustManager\$Stub")
-                .getMethod("asInterface", IBinder::class.java).invoke(null, binder)) { "Служба состояния блокировки недоступна" }
+                .getMethod("asInterface", IBinder::class.java).invoke(null, binder)) { "The lock state service is unavailable" }
             return Class.forName("android.app.trust.ITrustManager")
                 .getMethod("isDeviceLocked", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
                 .invoke(trust, userId, 0) == false
@@ -1111,7 +1111,7 @@ class DexUserService private constructor(private val context: Context, private v
             // wrapper assumes application caches/context attribution unavailable in app_process.
             val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "power")
             val power = checkNotNull(Class.forName("android.os.IPowerManager\$Stub")
-                .getMethod("asInterface", IBinder::class.java).invoke(null, binder)) { "Служба питания недоступна" }
+                .getMethod("asInterface", IBinder::class.java).invoke(null, binder)) { "The power service is unavailable" }
             val api = Class.forName("android.os.IPowerManager")
             val acquire = api.getMethod("acquireWakeLock", IBinder::class.java, Int::class.javaPrimitiveType,
                 String::class.java, String::class.java, android.os.WorkSource::class.java, String::class.java,
@@ -1137,34 +1137,34 @@ class DexUserService private constructor(private val context: Context, private v
             }
             // Android 14+ moved token lookup to DisplayControl. Resolve ONLY display 0's physical
             // address, unlike Device.setDisplayPower which loops over every attached physical display.
-            val address = checkNotNull(info.javaClass.getField("address").get(info)) { "Нет физического адреса внутреннего экрана" }
+            val address = checkNotNull(info.javaClass.getField("address").get(info)) { "The built-in display has no physical address" }
             // Android 17 StablePhysical and the older Physical are sibling DisplayAddress types.
             // Use their physical-ID contract instead of requiring one concrete class name.
-            check(Class.forName("android.view.DisplayAddress").isInstance(address)) { "Неизвестный адрес внутреннего экрана" }
+            check(Class.forName("android.view.DisplayAddress").isInstance(address)) { "Unknown built-in display address" }
             val physicalId = address.javaClass.getMethod("getPhysicalDisplayId").invoke(address) as Long
-            check(physicalId != -1L) { "Основной экран не имеет физического ID" }
+            check(physicalId != -1L) { "The primary display has no physical ID" }
             val tokens = if (surfaceControl.getMethod("hasGetPhysicalDisplayIdsMethod").invoke(null) == true) surfaceControl
                 else loader.loadClass("com.genymobile.scrcpy.wrappers.DisplayControl")
             return checkNotNull(tokens.getMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType).invoke(null, physicalId) as? IBinder) {
-                "Не удалось получить внутреннюю панель телефона"
+                "Could not access the phone’s built-in panel"
             }
         }
 
         override fun setPanelPower(token: IBinder, on: Boolean) {
             val surfaceControl = loader.loadClass("com.genymobile.scrcpy.wrappers.SurfaceControl")
             check(surfaceControl.getMethod("setDisplayPowerMode", IBinder::class.java, Int::class.javaPrimitiveType)
-                .invoke(null, token, if (on) 2 else 0) == true) { "One UI не разрешил изменение питания внутренней панели" }
+                .invoke(null, token, if (on) 2 else 0) == true) { "One UI did not allow changing the built-in panel power" }
         }
 
         override fun inject(event: InputEvent, id: Int, actionButton: Int) {
-            check(id > 0) { "Ввод на основной экран запрещён" }
+            check(id > 0) { "Input to the primary display is not allowed" }
             if (actionButton != 0) {
-                check(event is MotionEvent) { "Кнопка указателя требует события мыши" }
+                check(event is MotionEvent) { "A pointer button requires a mouse event" }
                 setActionButton.invoke(event, actionButton)
             }
             displayEvents.setDisplayId(event, id)
             // ASYNC avoids waiting for another app's UI thread; the queue itself remains ordered.
-            check(input.invoke(inputManager, event, 0) == true) { "One UI отклонил ввод на экран DeX" }
+            check(input.invoke(inputManager, event, 0) == true) { "One UI rejected input to the DeX display" }
         }
     }
 
@@ -1174,11 +1174,11 @@ class DexUserService private constructor(private val context: Context, private v
          */
         @JvmStatic
         fun forDelegated(context: Context): DexUserService =
-            throw IllegalStateException("Службе рабочего стола нужен канал ввода активированного приложения ${context.packageName}")
+            throw IllegalStateException("The desktop service needs the input channel of the activated app ${context.packageName}")
 
         @JvmStatic
         fun forDelegated(context: Context, inputGateway: IDelegatedInputGateway): DexUserService {
-            check(inputGateway.asBinder().isBinderAlive) { "Канал ввода рабочего стола недоступен" }
+            check(inputGateway.asBinder().isBinderAlive) { "The desktop input channel is unavailable" }
             val app = context.applicationContext ?: context
             DelegatedDesktopPolicy.requireOwner(Process.myUid(), app.applicationInfo.uid, Binder.getCallingUid())
             DelegatedDesktopPolicy.requirePermissions(

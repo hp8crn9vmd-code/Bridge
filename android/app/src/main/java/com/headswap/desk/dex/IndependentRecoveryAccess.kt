@@ -104,7 +104,7 @@ internal object IndependentRecoveryAccess {
                                 DesktopUsbDebugging.requireEnabled(context, adb)
                                 val live = device(adb)
                                 ensureActive()
-                                check(scope.alive()) { "Истекло время проверки отладки" }
+                                check(scope.alive()) { "The debugging check timed out" }
                                 if (IndependentRecoveryPolicy.effectivePort(live) != record.port || live.listenAddresses.isNotEmpty())
                                     throw DexAccessException(DexAccessStage.CONNECT, DexAccessReason.LOCAL_ADB_CONFIGURATION)
                                 if (read(context) != record) return false
@@ -183,11 +183,11 @@ internal object IndependentRecoveryAccess {
 
     private fun prepareInternal(context: Context, authenticated: Kadb, endpoint: DexEndpoint, ensureActive: () -> Unit): DexEndpoint {
         if (!requested(context)) return endpoint
-        check(DexPrefs(context).hasPaired) { "Сначала выполните сопряжение HeadSwap по Wi-Fi. Ключ компьютера его не заменяет." }
+        check(DexPrefs(context).hasPaired) { "Pair Bridge over Wi-Fi first. The computer’s key does not replace it." }
         check(Looper.myLooper() != Looper.getMainLooper())
         synchronized(operations) {
             ensureActive()
-            check(boot(context) >= 0) { "Не удалось проверить текущую загрузку Android" }
+            check(boot(context) >= 0) { "Could not check the current Android boot" }
             withProof(context) { proof ->
                 Scope(authenticated, 25_000).use { scope ->
                     verify(authenticated, endpoint, proof)
@@ -201,13 +201,13 @@ internal object IndependentRecoveryAccess {
                     if (selection.startListener) {
                         // AOSP may use 5555 when USB is unavailable even with empty properties.
                         // Never replace that listener, or an unrelated service occupying our port.
-                        check(refused(selection.port) && refused(5555)) { "Порт отладки уже занят; настройка не изменена" }
+                        check(refused(selection.port) && refused(5555)) { "The debugging port is already in use; the setting was not changed" }
                         val pending = IndependentRecoveryPolicy.Record(boot(context), selection.port, true, null, IndependentRecoveryPolicy.Phase.PENDING)
                         check(pending.boot >= 0)
                         ensureActive()
                         write(context, pending) // A crash cannot erase the fact that a global change was attempted.
                         ensureActive()
-                        check(scope.alive()) { "Истекло время настройки отладки" }
+                        check(scope.alive()) { "Debugging setup timed out" }
                         try {
                             service(authenticated, "tcpip:${selection.port}")
                         } catch (error: Exception) {
@@ -225,8 +225,8 @@ internal object IndependentRecoveryAccess {
                             scope.connect(context, selection.port).use { adb ->
                                 verify(adb, DexEndpoint("127.0.0.1", selection.port), proof)
                                 val current = device(adb)
-                                check(IndependentRecoveryPolicy.effectivePort(current) == selection.port) { "Конфигурация отладки изменилась" }
-                                if (selection.startListener) check(current.daemon != before.daemon) { "Служба отладки ещё перезапускается" }
+                                check(IndependentRecoveryPolicy.effectivePort(current) == selection.port) { "The debugging configuration has changed" }
+                                if (selection.startListener) check(current.daemon != before.daemon) { "The debugging service is still restarting" }
                                 confirmed = current
                             }
                             break
@@ -241,11 +241,11 @@ internal object IndependentRecoveryAccess {
                         if (selection.startListener) write(context, checkNotNull(read(context)).copy(phase = IndependentRecoveryPolicy.Phase.RESTORE_REQUIRED))
                         AppLog.i("Local ADB preparation failed: ${failure?.javaClass?.simpleName ?: "deadline"}", false)
                         error(if (selection.startListener)
-                            "Сетевой режим отладки запрошен, но доступ не подтверждён. Откройте «Активация → Исправить настройку активации» с включённым Wi-Fi; при недоступности отладки используйте компьютер: adb usb."
-                            else "Не удалось использовать уже настроенную сетевую отладку. Проверьте сопряжение HeadSwap; чужая настройка не изменена.")
+                            "Network debugging mode was requested, but access is not confirmed. Open “Activation → Fix activation setup” with Wi-Fi on; if debugging is unavailable, use a computer: adb usb."
+                            else "Could not use the network debugging that is already set up. Check Bridge pairing; another app’s setup was not changed.")
                     }
                     ensureActive()
-                    check(scope.alive()) { "Истекло время настройки отладки" }
+                    check(scope.alive()) { "Debugging setup timed out" }
                     val stillOwned = prior != null && IndependentRecoveryPolicy.automaticRestore(prior, boot(context), current)
                     write(context, IndependentRecoveryPolicy.Record(boot(context), selection.port,
                         selection.startListener || stillOwned, current.daemon, IndependentRecoveryPolicy.Phase.READY))
@@ -299,7 +299,7 @@ internal object IndependentRecoveryAccess {
                             break
                         } catch (_: Exception) { scope.closeCurrent() }
                     }
-                    val adb = verified ?: error("Нет доступа к отладке для возврата обычного режима. Включите Wi-Fi и беспроводную отладку либо выполните на компьютере adb usb.")
+                    val adb = verified ?: error("No debugging access to restore regular mode. Turn on Wi-Fi and wireless debugging, or run adb usb on a computer.")
                     val state = checkNotNull(current)
                     if (state.listenAddresses.isNotEmpty()) {
                         write(context, record.copy(phase = IndependentRecoveryPolicy.Phase.RESTORE_REQUIRED))
@@ -307,7 +307,7 @@ internal object IndependentRecoveryAccess {
                     }
                     val currentPort = IndependentRecoveryPolicy.effectivePort(state)
                     if (currentPort == 0) {
-                        check(refused(record.port)) { "Закрытие сохранённого порта пока не подтверждено" }
+                        check(refused(record.port)) { "Closing of the saved port is not confirmed yet" }
                         clear(context)
                         if (explicit) prefs.independentRecoveryWithoutWifi = false
                         return
@@ -323,7 +323,7 @@ internal object IndependentRecoveryAccess {
                     }
                     write(context, record.copy(phase = IndependentRecoveryPolicy.Phase.RESTORE_REQUIRED))
                     var acknowledged = false
-                    check(scope.alive()) { "Истекло время возврата режима отладки" }
+                    check(scope.alive()) { "Restoring debugging mode timed out" }
                     try { acknowledged = service(adb, "usb:").contains("restarting in USB mode") }
                     catch (_: Exception) { /* Restart can close the accepted command stream. */ }
                     val until = SystemClock.elapsedRealtime() + 5_000
@@ -336,16 +336,16 @@ internal object IndependentRecoveryAccess {
                         }
                         Thread.sleep(120)
                     }
-                    error("Возврат обычного режима пока не подтверждён. Повторите с включённой беспроводной отладкой либо выполните на компьютере adb usb.")
+                    error("Restoring regular mode is not confirmed yet. Try again with wireless debugging on, or run adb usb on a computer.")
                 }
             }
         }
     }
 
     private fun device(adb: Kadb): IndependentRecoveryPolicy.Device {
-        check(shell(adb, "getprop ro.adb.secure") == "1") { "Сетевая отладка требует проверку ключа" }
+        check(shell(adb, "getprop ro.adb.secure") == "1") { "Network debugging requires key verification" }
         val pid = shell(adb, "pidof adbd")
-        check(pid.matches(Regex("[0-9]+"))) { "Не удалось проверить службу отладки" }
+        check(pid.matches(Regex("[0-9]+"))) { "Could not check the debugging service" }
         return IndependentRecoveryPolicy.Device(shell(adb, "getprop service.adb.tcp.port"),
             shell(adb, "getprop persist.adb.tcp.port"), shell(adb, "getprop service.adb.listen_addrs"),
             IndependentRecoveryPolicy.daemon(pid, shell(adb, "cat /proc/$pid/stat")))
@@ -354,7 +354,7 @@ internal object IndependentRecoveryAccess {
     private fun verify(adb: Kadb, endpoint: DexEndpoint, proof: String) {
         DexAccess.verifyShell(adb, endpoint.host, endpoint.port)
         check(shell(adb, "run-as ${ManualAccessPolicy.PACKAGE} --user ${Process.myUid() / 100000} cat $PROOF") == proof) {
-            "Конечная точка отладки не принадлежит этой установке HeadSwap"
+            "The debugging endpoint does not belong to this Bridge installation"
         }
     }
 
@@ -367,7 +367,7 @@ internal object IndependentRecoveryAccess {
 
     private fun shell(adb: Kadb, command: String): String {
         val response = adb.shell(command)
-        check(response.exitCode == 0 && response.output.length <= 4096) { "Системная проверка отладки не выполнена" }
+        check(response.exitCode == 0 && response.output.length <= 4096) { "The system debugging check did not run" }
         return response.output.trim()
     }
 
@@ -426,11 +426,11 @@ internal object IndependentRecoveryAccess {
         fun remaining(max: Int) = (deadline - SystemClock.elapsedRealtime()).coerceIn(1, max.toLong()).toInt()
         fun connect(context: Context, port: Int) = connect(context, DexEndpoint("127.0.0.1", port))
         fun connect(context: Context, endpoint: DexEndpoint): Kadb {
-            check(alive()) { "Истекло время настройки отладки" }
+            check(alive()) { "Debugging setup timed out" }
             closeCurrent()
             return DexAccess.connectEndpoint(context, endpoint, remaining(3000)).also {
                 current.set(it)
-                if (!alive()) { closeCurrent(); error("Истекло время настройки отладки") }
+                if (!alive()) { closeCurrent(); error("Debugging setup timed out") }
             }
         }
         fun closeCurrent() { runCatching { current.getAndSet(null)?.close() } }

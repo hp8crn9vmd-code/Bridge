@@ -16,14 +16,14 @@ internal object DriveDeckPermissions {
 
     fun snapshot(context: Context): Snapshot {
         val installed = try { ComponentPackages.trustedInstalled(context, DesktopComponent.DRIVEDECK) }
-        catch (_: RuntimeException) { return Snapshot(Availability.UNTRUSTED, null, "Установлен несовместимый DriveDeck. Используйте адаптированный APK из комплекта HeadSwap.") }
-            ?: return Snapshot(Availability.MISSING, null, "Сначала установите DriveDeck · HeadSwap из комплекта или каталога компонентов.")
+        catch (_: RuntimeException) { return Snapshot(Availability.UNTRUSTED, null, "An incompatible DriveDeck is installed. Use the adapted APK from the Bridge bundle.") }
+            ?: return Snapshot(Availability.MISSING, null, "First install DriveDeck · HeadSwap from the bundle or the component catalog.")
         val service = try {
             context.packageManager.getServiceInfo(listener(), PackageManager.ComponentInfoFlags.of(0))
         } catch (_: PackageManager.NameNotFoundException) { null }
         if (service == null || !service.enabled || !service.exported || !service.applicationInfo.enabled ||
             service.permission != "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE") {
-            return Snapshot(Availability.UNTRUSTED, null, "В этой сборке DriveDeck недоступна служба музыкальных данных. Обновите адаптированный компонент.")
+            return Snapshot(Availability.UNTRUSTED, null, "This DriveDeck build has no music data service. Update the adapted component.")
         }
         // NotificationManager's public query only accepts the caller's own package. Read the
         // enabled-component list, as AndroidX does, without inspecting any notification content.
@@ -32,9 +32,9 @@ internal object DriveDeckPermissions {
                 context.packageManager.checkPermission("android.permission.MEDIA_CONTENT_CONTROL", installed.packageName) == PackageManager.PERMISSION_GRANTED
         }.getOrNull()
         return Snapshot(Availability.READY, access, when (access) {
-            true -> "Доступ к плееру разрешён. Включите трек: название и обложка появятся, если плеер передаёт их Android."
-            false -> "Для названия песни и обложки разрешите доступ к уведомлениям именно DriveDeck · HeadSwap. Разрешение HeadSwap для HUD не заменяет этот доступ."
-            null -> "Android не позволил проверить состояние. Откройте доступ к уведомлениям и проверьте DriveDeck · HeadSwap."
+            true -> "Player access is allowed. Play a track: the title and album art appear if the player provides them to Android."
+            false -> "For the song title and album art, allow notification access specifically for DriveDeck · HeadSwap. Bridge’s HUD permission does not replace this access."
+            null -> "Android did not allow checking the status. Open notification access and check DriveDeck · HeadSwap."
         })
     }
 
@@ -47,14 +47,14 @@ internal object DriveDeckPermissions {
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                 .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener().flattenToString()),
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-        ), "Откройте настройки Android → Доступ к уведомлениям → DriveDeck · HeadSwap.")
+        ), "Open Android Settings → Notification access → DriveDeck · HeadSwap.")
     }
 
     fun openAppSettings(activity: Activity) {
         if (snapshot(activity).availability != Availability.READY) return
         openSystem(activity, listOf(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.parse("package:${DriveDeckPermissionPolicy.PACKAGE}"))),
-            "Откройте настройки Android → Приложения → DriveDeck · HeadSwap → Разрешения.")
+            "Open Android Settings → Apps → DriveDeck · HeadSwap → Permissions.")
     }
 
     private fun openSystem(activity: Activity, intents: List<Intent>, fallback: String) {
@@ -67,6 +67,6 @@ internal object DriveDeckPermissions {
                 return
             } catch (_: RuntimeException) { }
         }
-        AlertDialog.Builder(activity).setTitle("Разрешения DriveDeck").setMessage(fallback).setPositiveButton("Понятно", null).show()
+        AlertDialog.Builder(activity).setTitle("DriveDeck permissions").setMessage(fallback).setPositiveButton("Got it", null).show()
     }
 }

@@ -31,7 +31,7 @@ internal object DesktopImePolicy {
     fun requireOwned(id: Int, type: Int, flags: Int, actualUid: Int, expectedUid: Int, name: String?) {
         require(id > 0 && type == 5 /* Display.TYPE_VIRTUAL */ &&
             flags and DexUserServicePolicy.DISPLAY_TRUSTED != 0 && expectedUid > 0 &&
-            actualUid == expectedUid && name in names) { "Ожидался собственный виртуальный экран HeadSwap" }
+            actualUid == expectedUid && name in names) { "Bridge’s own virtual display was expected" }
     }
 }
 
@@ -67,7 +67,7 @@ internal object ShellDisplayIme {
 
     fun requireOwned(id: Int, ownerUid: Int) {
         require(id > 0)
-        val info = checkNotNull(displayInfo.invoke(displayManager, id)) { "Виртуальный дисплей закрыт" }
+        val info = checkNotNull(displayInfo.invoke(displayManager, id)) { "The virtual display is closed" }
         val cls = info.javaClass
         DesktopImePolicy.requireOwned(id, cls.getField("type").getInt(info), cls.getField("flags").getInt(info),
             cls.getField("ownerUid").getInt(info), ownerUid, cls.getField("name").get(info) as? String)
@@ -77,7 +77,7 @@ internal object ShellDisplayIme {
         requireOwned(id, ownerUid)
         if (getPolicy.invoke(windowManager, id) != LOCAL) {
             setPolicy.invoke(windowManager, id, LOCAL)
-            check(getPolicy.invoke(windowManager, id) == LOCAL) { "Android не применил клавиатуру к дисплею $id" }
+            check(getPolicy.invoke(windowManager, id) == LOCAL) { "Android did not apply the keyboard to display $id" }
         }
     }
 

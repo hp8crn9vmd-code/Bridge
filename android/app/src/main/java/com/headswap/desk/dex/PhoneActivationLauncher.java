@@ -36,7 +36,7 @@ public final class PhoneActivationLauncher {
             if (!PhoneActivationPolicy.isPending(started, SystemClock.elapsedRealtime()))
                 throw new IllegalStateException("Activation request expired");
             boolean audio = request.getBoolean("audio"), screen = request.getBoolean("screen");
-            writeStatus(uid, token, "PENDING", "Включаю доступ на телефоне…");
+            writeStatus(uid, token, "PENDING", "Enabling access on the phone…");
             List<String> options = new ArrayList<>();
             if (audio) options.add("--audio");
             if (screen) options.add("--screen");
@@ -60,12 +60,12 @@ public final class PhoneActivationLauncher {
             String phase = PhoneActivationPolicy.resultPhase(exit, output, screen);
             boolean ready = !phase.equals("FAILED");
             writeStatus(uid, token, phase, !ready ? PhoneActivationPolicy.failureMessage(output)
-                : phase.equals(PhoneActivationPolicy.READY_WITHOUT_PANEL) ? PhoneActivationPolicy.PANEL_MESSAGE : "Доступ включён на телефоне");
+                : phase.equals(PhoneActivationPolicy.READY_WITHOUT_PANEL) ? PhoneActivationPolicy.PANEL_MESSAGE : "Access enabled on the phone");
             if (!ready) openSetup(); // Failure must be visible even when instrumentation restarted the old UI.
             exit = ready ? 0 : 1;
         } catch (Exception failure) {
             if (uid >= 10000 && PhoneActivationPolicy.validToken(token)) {
-                try { writeStatus(uid, token, "FAILED", "Не удалось завершить запуск на телефоне. Проверьте беспроводную отладку и повторите."); }
+                try { writeStatus(uid, token, "FAILED", "Could not finish the launch on the phone. Check wireless debugging and try again."); }
                 catch (Exception ignored) { }
                 openSetup();
             }

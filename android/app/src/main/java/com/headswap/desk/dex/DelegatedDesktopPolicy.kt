@@ -8,24 +8,24 @@ internal object DelegatedDesktopPolicy {
 
     fun requireOwner(processUid: Int, appUid: Int, callerUid: Int) {
         if (appUid % 100000 < 10000 || processUid != appUid || callerUid != appUid) {
-            throw SecurityException("Служба рабочего стола доступна только собственному приложению")
+            throw SecurityException("The desktop service is available only to its own app")
         }
     }
 
     fun requirePermissions(trustedDisplay: Boolean, input: Boolean) {
-        if (!trustedDisplay || !input) throw SecurityException("Доступ рабочего стола завершён; повторно запустите службу доступа")
+        if (!trustedDisplay || !input) throw SecurityException("Desktop access ended; start the access service again")
     }
 
     fun requireMode(mode: Int) {
         DesktopModePolicy.requireMode(mode)
-        require(mode != DesktopModePolicy.SAMSUNG_DEX) { "Эта служба поддерживает Android Desktop и DriveDeck; Samsung DeX требует Shizuku" }
+        require(mode != DesktopModePolicy.SAMSUNG_DEX) { "This service supports Android Desktop and DriveDeck; Samsung DeX requires Shizuku" }
     }
 
     data class Component(val packageName: String, val className: String, val ownActivity: Boolean)
 
     fun desktopComponent(mode: Int, displayId: Int, appPackage: String): Component {
         requireMode(mode)
-        require(displayId > 0) { "Запуск на основном экране запрещён" }
+        require(displayId > 0) { "Launching on the primary display is not allowed" }
         EmbeddedDisplayPolicy.requirePackage(appPackage)
         return if (mode == DesktopModePolicy.DRIVEDECK) {
             Component(DesktopModePolicy.DRIVEDECK_PACKAGE, DesktopModePolicy.DRIVEDECK_HOME_CLASS, false)
@@ -36,7 +36,7 @@ internal object DelegatedDesktopPolicy {
 
     /** null means unavailable/filtered, not an empty display. Never examine another display or user. */
     fun taskState(id: Int, userId: Int, packageName: String, permitted: Boolean, tasks: List<Task>?): Int {
-        require(id > 0) { "Проверка основного экрана запрещена" }
+        require(id > 0) { "Checking the primary display is not allowed" }
         EmbeddedDisplayPolicy.requirePackage(packageName)
         if (!permitted || tasks == null) return -1
         val owned = tasks.filter { it.displayId == id && it.userId == userId }
@@ -59,7 +59,7 @@ internal class DelegatedShutdownGate {
     private var failure: Throwable? = null
 
     fun requireOpen() {
-        check(!started) { "Служба рабочего стола уже завершена" }
+        check(!started) { "The desktop service has already ended" }
     }
 
     @Synchronized fun close(release: () -> Unit) {

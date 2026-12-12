@@ -236,7 +236,7 @@ val CAR_MAKES = listOf(
 
 /** Состояние AA-режима для экрана; пишет сервис, читает activity (один процесс). */
 object AaState {
-    @Volatile var status: String = "не запущено"
+    @Volatile var status: String = "not running"
     @Volatile var running: Boolean = false
     @Volatile var cert: String = "-"
     val frames = AtomicLong(0)

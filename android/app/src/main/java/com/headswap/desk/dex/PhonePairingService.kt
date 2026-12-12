@@ -100,7 +100,7 @@ class PhonePairingService : Service() {
                     replyToken = UUID.randomUUID().toString()
                     codeGate = PhonePairingAttemptGate(checkNotNull(replyToken))
                 }
-                startForeground(PROGRESS_ID, progress(status.ifBlank { "Подготовка активации…" }), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                startForeground(PROGRESS_ID, progress(status.ifBlank { "Preparing activation…" }), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
                 if (finished || destroyed) {
                     // A queued START may still reach this instance between finish and onDestroy.
                     // It needs an FGS acknowledgement but cannot reopen a terminal attempt.
@@ -113,19 +113,19 @@ class PhonePairingService : Service() {
                 val forcePair = intent.getBooleanExtra(FORCE_PAIR, false)
                 resumingCommitted = intent.getBooleanExtra(RESUME_COMMITTED, false)
                 if (resumingCommitted && !DelegatedDesktopAccess.isReady(this)) {
-                    finish("Доступ Bridge завершён. Нажмите «Активировать», чтобы выдать его снова.")
+                    finish("Bridge access ended. Tap “Activate” to grant it again.")
                     return START_NOT_STICKY
                 }
                 val step = DesktopActivationCoordinator.currentStep(this)
                 if (!prefs.useDelegated || ((BridgeService.alive || DexState.running) &&
                     (forcePair || step in setOf(DesktopReadinessPolicy.Step.ACQUIRE_GRANTS,
                         DesktopReadinessPolicy.Step.APPLY_MODE, DesktopReadinessPolicy.Step.RECONFIGURATION_REQUIRED)))) {
-                    finish("Остановите соединение перед изменением активации.")
+                    finish("Stop the connection before changing activation.")
                     return START_NOT_STICKY
                 }
                 inAppOnly = intent.getBooleanExtra(IN_APP_ONLY, false)
                 if (!inAppOnly && !DesktopActivationCoordinator.isReady(this) && notificationBlock(this, forcePair || !prefs.hasPaired) != null) {
-                    finish("Уведомления активации отключены. Откройте Bridge и выберите ввод в приложении.")
+                    finish("Activation notifications are turned off. Open Bridge and choose to enter the code in the app.")
                     return START_NOT_STICKY
                 }
                 cancelled = false
@@ -134,7 +134,7 @@ class PhonePairingService : Service() {
                     if (it.activationBinding == PhoneCommittedActivationPolicy.Binding.CURRENT) it.startedElapsedMs else Long.MIN_VALUE
                 }
                 PhoneActivationStatus.clearFinished(this)
-                publish(Phase.CHECKING, "Проверяю готовность Bridge…")
+                publish(Phase.CHECKING, "Checking that Bridge is ready…")
                 if (PhonePairingPromptPolicy.offer(DesktopActivationCoordinator.isReady(this), forcePair,
                         step == DesktopReadinessPolicy.Step.RECONFIGURATION_REQUIRED)) {
                     showCode(null, optional = true)
@@ -150,13 +150,13 @@ class PhonePairingService : Service() {
                     token != null && value != null && acceptCode(token, value) -> Unit
                     token != null && value != null && resumeReply(token, value) -> Unit
                     token != null && token == codeGate?.token() && value == null ->
-                        showCode("Нужны ровно 6 цифр из открытого окна сопряжения.", reopen = false)
+                        showCode("Exactly 6 digits from the open pairing window are required.", reopen = false)
                     worker == null || finished || cancelled || destroyed -> {
                         AppLog.i("PHONE notification reply expired: activation attempt no longer active", false)
                         notifications.cancel(CODE_ID)
                         notifyResult(this, if (DesktopActivationCoordinator.isReady(this))
-                            "Bridge уже активирован. Можно подключать CarLife."
-                        else "Попытка активации прервалась или истекла. Откройте Bridge и нажмите «Активировать» ещё раз.")
+                            "Bridge is already activated. You can connect CarLife."
+                        else "The activation attempt was interrupted or expired. Open Bridge and tap “Activate” again.")
                     }
                     else -> {
                         AppLog.i("PHONE notification reply ignored: stale prompt or code already in progress", false)
@@ -190,10 +190,10 @@ class PhonePairingService : Service() {
         codeGate = PhonePairingAttemptGate(saved.attempt, saved.prompt)
         check(codeGate?.offer(token, value) == true)
         try {
-            startForeground(PROGRESS_ID, progress("Продолжаю активацию…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            startForeground(PROGRESS_ID, progress("Continuing activation…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } catch (_: RuntimeException) {
             codeGate?.cancel()
-            notifyResult(this, "Android остановил службу. Откройте Bridge и повторите активацию; сохранённое сопряжение осталось.")
+            notifyResult(this, "Android stopped the service. Open Bridge and activate again; the saved pairing is kept.")
             return false
         }
         active = true
@@ -203,7 +203,7 @@ class PhonePairingService : Service() {
             if (it.activationBinding == PhoneCommittedActivationPolicy.Binding.CURRENT) it.startedElapsedMs else Long.MIN_VALUE
         }
         PhoneActivationStatus.clearFinished(this)
-        publish(Phase.PAIRING, "Код принят. Продолжаю сопряжение…")
+        publish(Phase.PAIRING, "Code accepted. Continuing pairing…")
         notifications.notify(CODE_ID, codeNotification(status, allowReply = false))
         AppLog.i("PHONE notification reply resumed interrupted input", false)
         worker = Thread({ activate(false) }, "headswap-desk-activation").also { it.start() }
@@ -256,10 +256,10 @@ class PhonePairingService : Service() {
                         try {
                             request.ensureReady({ connection }, ::ensureDiscovery, { stage ->
                                 when (stage) {
-                                    DesktopActivationCoordinator.Stage.CHECKING -> update("Проверяю сохранённый доступ…", Phase.CHECKING)
-                                    DesktopActivationCoordinator.Stage.PREPARING_RECOVERY -> update("Подготавливаю восстановление без Wi-Fi…", Phase.PREPARING_RECOVERY)
-                                    DesktopActivationCoordinator.Stage.RECOVERING_DESKTOP -> update("Подготавливаю рабочий стол…", Phase.RECOVERING_DESKTOP)
-                                    DesktopActivationCoordinator.Stage.DISPATCHED -> update("Включаю доступ. Bridge сейчас перезапустится…", Phase.DISPATCHED)
+                                    DesktopActivationCoordinator.Stage.CHECKING -> update("Checking saved access…", Phase.CHECKING)
+                                    DesktopActivationCoordinator.Stage.PREPARING_RECOVERY -> update("Preparing recovery without Wi-Fi…", Phase.PREPARING_RECOVERY)
+                                    DesktopActivationCoordinator.Stage.RECOVERING_DESKTOP -> update("Preparing the desktop…", Phase.RECOVERING_DESKTOP)
+                                    DesktopActivationCoordinator.Stage.DISPATCHED -> update("Enabling access. Bridge will restart now…", Phase.DISPATCHED)
                                 }
                                 if (stage != DesktopActivationCoordinator.Stage.DISPATCHED) showCode(null, optional = true)
                             }, {
@@ -278,14 +278,14 @@ class PhonePairingService : Service() {
                         val completed = synchronized(attemptLock) {
                             checkActive()
                             if (codeGate?.complete() != true) false else {
-                                check(DesktopActivationCoordinator.isReady(this)) { "Готовность рабочего стола изменилась. Повторите активацию." }
+                                check(DesktopActivationCoordinator.isReady(this)) { "Desktop readiness changed. Activate again." }
                                 completeCommittedActivation(this, completionReceiptStarted)
                                 true
                             }
                         }
                         if (!completed) continue
                         waitingCode = false
-                        update("Bridge готов к подключению.", Phase.READY)
+                        update("Bridge is ready to connect.", Phase.READY)
                         return
                     }
                     val deadline = SystemClock.elapsedRealtime() + PhoneActivationPolicy.DEADLINE_MS
@@ -298,17 +298,17 @@ class PhonePairingService : Service() {
                                             checkActive()
                                             completeCommittedActivation(this, completionReceiptStarted)
                                         }
-                                        update("Bridge готов к подключению.", Phase.READY)
+                                        update("Bridge is ready to connect.", Phase.READY)
                                         return
                                     }
-                                    throw DesktopPreparationException("Доступ получен, но рабочий стол ещё не готов. Повторите активацию.")
+                                    throw DesktopPreparationException("Access granted, but the desktop is not ready yet. Activate again.")
                                 }
                                 PhoneActivationStatus.Phase.FAILED -> throw DesktopPreparationException(state.message)
                                 else -> Thread.sleep(250)
                             }
                         }
                     }
-                    throw DesktopPreparationException("Результат запуска пока не подтверждён. Откройте Bridge.")
+                    throw DesktopPreparationException("The launch result is not confirmed yet. Open Bridge.")
                 } catch (error: Exception) {
                     checkActive()
                     // Closing the current request only interrupts its probe. The same worker then pairs.
@@ -317,7 +317,7 @@ class PhonePairingService : Service() {
                         error is DesktopActivationCoordinator.PairingRequired -> pairWithNotification()
                         error is DexAccessException && !dispatched && PhonePairingPromptPolicy.canRetryWithCode(error.reason) ->
                             if (error.reason in setOf(DexAccessReason.AUTHORIZATION_REJECTED, DexAccessReason.PAIR_REJECTED))
-                                pairWithNotification("Сохранённый ключ не принят. Откройте новое окно сопряжения и введите код.")
+                                pairWithNotification("The saved key was not accepted. Open a new pairing window and enter the code.")
                             else waitForSavedConnectionOrCode()
                         error is DesktopPreparationException && error.canPair && !dispatched ->
                             waitForSavedConnectionOrCode()
@@ -331,7 +331,7 @@ class PhonePairingService : Service() {
             AppLog.i("PHONE notification activation failed: ${DexAccessDiagnostics.safeTrace(error)}")
             failure = when (error) {
                 is DexAccessException, is DesktopPreparationException -> error.message
-                else -> "Не удалось подготовить Bridge. Проверьте Wi-Fi и беспроводную отладку, затем повторите активацию."
+                else -> "Could not prepare Bridge. Check Wi-Fi and wireless debugging, then activate again."
             }
         } finally {
             coordinator = null
@@ -402,7 +402,7 @@ class PhonePairingService : Service() {
             } else savedRetry.markTried(emptyList(), environment)
             Thread.sleep(100)
         }
-        throw DesktopPreparationException("Беспроводная отладка не появилась. Включите её и повторите активацию; сохранённое сопряжение не удалено.")
+        throw DesktopPreparationException("Wireless debugging did not appear. Turn it on and activate again; the saved pairing was not removed.")
     }
 
     private fun pairWithNotification(initialProblem: String? = null, initialCode: String? = null) {
@@ -411,7 +411,7 @@ class PhonePairingService : Service() {
         var suppliedCode = initialCode
         while (true) {
             checkActive()
-            if (SystemClock.elapsedRealtime() >= deadline) throw DesktopPreparationException("Время ввода кода истекло. Повторите активацию.")
+            if (SystemClock.elapsedRealtime() >= deadline) throw DesktopPreparationException("The time to enter the code has expired. Activate again.")
             if (suppliedCode == null) {
                 showCode(problem)
                 while (suppliedCode == null && SystemClock.elapsedRealtime() < deadline) {
@@ -425,11 +425,11 @@ class PhonePairingService : Service() {
             suppliedCode = null
             checkActive()
             try {
-                update("Код принят. Ищу открытое окно сопряжения Android…", Phase.PAIRING)
+                update("Code accepted. Looking for the open Android pairing window…", Phase.PAIRING)
                 refreshPairingDiscovery()
                 val endpoint = awaitEndpoint(20_000) { pairing }
                 if (endpoint == null) {
-                    problem = "Окно сопряжения не найдено. Включите Wi-Fi и «Беспроводную отладку», откройте «Подключить устройство с помощью кода» и введите новый код, оставив это окно открытым."
+                    problem = "Pairing window not found. Turn on Wi-Fi and “Wireless debugging”, open “Pair device with pairing code” and enter a new code while keeping that window open."
                     continue
                 }
                 PairingRequest().use { request ->
@@ -444,7 +444,7 @@ class PhonePairingService : Service() {
                 return
             } catch (e: DexAccessException) {
                 if (!PhonePairingPromptPolicy.canRetryWithCode(e.reason)) throw e
-                problem = "Сопряжение не принято. Откройте новое окно с кодом и повторите."
+                problem = "Pairing was not accepted. Open a new code window and try again."
             } finally { codeGate?.pairingFinished() }
         }
     }
@@ -489,18 +489,18 @@ class PhonePairingService : Service() {
         val blocked = notificationBlock(this, needsCode = true) != null
         if (blocked) inAppOnly = true
         val prompt = if (savedRetryAllowed)
-            "Сохранённое сопряжение не удалено. Включите Wi-Fi и «Беспроводную отладку» — проверка продолжится автоматически. Новый код необязателен; введите его, только если открыли окно нового сопряжения Android."
+            "The saved pairing was not removed. Turn on Wi-Fi and “Wireless debugging” and the check will continue automatically. A new code is optional; enter one only if you opened a new Android pairing window."
         else if (inAppOnly)
-            "Откройте в беспроводной отладке окно сопряжения. Введите 6 цифр в приложении Bridge."
-        else "Откройте в беспроводной отладке окно сопряжения. Введите 6 цифр здесь или в уведомлении Bridge."
-        val message = listOfNotNull(problem, if (blocked) "Уведомление с вводом кода отключено." else null, prompt).joinToString("\n")
+            "Open the pairing window in wireless debugging. Enter the 6 digits in the Bridge app."
+        else "Open the pairing window in wireless debugging. Enter the 6 digits here or in the Bridge notification."
+        val message = listOfNotNull(problem, if (blocked) "The code entry notification is turned off." else null, prompt).joinToString("\n")
         if (!optional) {
             publish(Phase.WAITING_CODE, message)
             notifications.notify(PROGRESS_ID, progress(status))
         }
         if (inAppOnly) notifications.cancel(CODE_ID) else {
             val token = codeGate?.token() ?: return@postAttempt
-            val text = if (optional) "Сохранённый доступ проверяется автоматически. Если вы уже открыли окно с новым кодом Android, его можно ввести сейчас." else message
+            val text = if (optional) "Saved access is checked automatically. If you already opened a window with a new Android code, you can enter it now." else message
             if (postedPrompt != token || postedPromptMessage != text) {
                 PairingContinuationStore.save(this, checkNotNull(replyToken), token, attemptStarted)
                 notifications.notify(CODE_ID, codeNotification(text))
@@ -518,18 +518,18 @@ class PhonePairingService : Service() {
         }
         // This request owns only verification/recovery. Never interrupt the committed bootstrap.
         AppLog.i("PHONE pairing code accepted for the current attempt", false)
-        postAttempt { if (!inAppOnly) notifications.notify(CODE_ID, codeNotification("Код принят. Подготавливаю сопряжение…", allowReply = false)) }
+        postAttempt { if (!inAppOnly) notifications.notify(CODE_ID, codeNotification("Code accepted. Preparing pairing…", allowReply = false)) }
         closeOffMain(interrupted)
         return true
     }
     private fun progress(text: String): Notification = Notification.Builder(this, PROGRESS_CHANNEL)
         .setSmallIcon(R.drawable.ic_stat_headswap)
         .setLargeIcon(BrandArtwork.bitmap(resources))
-        .setContentTitle("Активация Bridge")
+        .setContentTitle("Bridge activation")
         .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
         .setContentIntent(openApp(this)).setOnlyAlertOnce(true).setOngoing(true)
         .setVisibility(Notification.VISIBILITY_SECRET)
-        .apply { if (!dispatched) addAction(Notification.Action.Builder(null, "Отменить", serviceAction(CANCEL, 2, false)).build()) }
+        .apply { if (!dispatched) addAction(Notification.Action.Builder(null, "Cancel", serviceAction(CANCEL, 2, false)).build()) }
         .build()
 
     private fun codeNotification(text: String, allowReply: Boolean = true): Notification {
@@ -538,16 +538,16 @@ class PhonePairingService : Service() {
         return Notification.Builder(this, CODE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_headswap)
             .setLargeIcon(BrandArtwork.bitmap(resources))
-            .setContentTitle("Bridge · введите код сопряжения")
+            .setContentTitle("Bridge · enter the pairing code")
             .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(settings).setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_SECRET)
             .apply {
                 if (allowReply && promptToken != null) {
-                    val reply = RemoteInput.Builder(CODE).setLabel("6 цифр, например 123456")
+                    val reply = RemoteInput.Builder(CODE).setLabel("6 digits, e.g. 123456")
                         .setAllowFreeFormInput(true).build()
                     addAction(Notification.Action.Builder(Icon.createWithResource(this@PhonePairingService, android.R.drawable.ic_menu_edit),
-                        "Ввести 6 цифр", serviceAction(REPLY, 1, true, promptToken)).addRemoteInput(reply)
+                        "Enter 6 digits", serviceAction(REPLY, 1, true, promptToken)).addRemoteInput(reply)
                         .setAllowGeneratedReplies(false).setAuthenticationRequired(true).build())
                 }
             }.build()
@@ -567,13 +567,13 @@ class PhonePairingService : Service() {
         active = false
         val cancelledMessage = if (cancelled) when (IndependentRecoveryAccess.snapshot(this).kind) {
             IndependentRecoveryAccess.Kind.PENDING, IndependentRecoveryAccess.Kind.RESTORE_REQUIRED ->
-                "Подготовка остановлена. Настройка отладки не завершена; в разделе «Активация» выберите «Исправить настройку активации»."
+                "Preparation stopped. Debugging setup is not finished; under “Activation”, choose “Fix activation setup”."
             IndependentRecoveryAccess.Kind.OWNED, IndependentRecoveryAccess.Kind.REUSED ->
-                "Подготовка остановлена. Режим восстановления без Wi-Fi сохранён; активацию можно повторить."
-            IndependentRecoveryAccess.Kind.DISABLED -> "Подготовка отменена."
+                "Preparation stopped. Recovery without Wi-Fi is kept; you can activate again."
+            IndependentRecoveryAccess.Kind.DISABLED -> "Preparation cancelled."
         } else null
         publish(if (cancelled) Phase.CANCELLED else if (failure != null) Phase.FAILED else Phase.READY,
-            cancelledMessage ?: failure ?: "Bridge готов к подключению.")
+            cancelledMessage ?: failure ?: "Bridge is ready to connect.")
         codeGate?.cancel()
         waitingCode = false
         notifications.cancel(CODE_ID)
@@ -674,14 +674,14 @@ class PhonePairingService : Service() {
                 context.startForegroundService(Intent(context, PhonePairingService::class.java).setAction(START)
                     .putExtra(IN_APP_ONLY, true).putExtra(RESUME_COMMITTED, true)) != null
             } catch (_: Exception) {
-                status = "Не удалось продолжить проверку рабочего стола. Нажмите «Активировать»."
+                status = "Could not continue checking the desktop. Tap “Activate”."
                 snapshot = Snapshot(Phase.FAILED, status, null, true)
                 false
             }
         }
         fun start(context: Context, forcePair: Boolean = false, allowWithoutNotification: Boolean = false): android.content.ComponentName? {
             if (!allowWithoutNotification && !DesktopActivationCoordinator.isReady(context) && notificationBlock(context, forcePair || !DexPrefs(context).hasPaired) != null) {
-                status = "Уведомления активации отключены. Откройте Bridge и выберите ручной ввод или настройку уведомлений."
+                status = "Activation notifications are turned off. Open Bridge and choose manual entry or notification settings."
                 return null
             }
             return context.startForegroundService(
@@ -702,8 +702,8 @@ class PhonePairingService : Service() {
                 .putExtra(Settings.EXTRA_CHANNEL_ID, if (block == PairingNotificationBlock.CODE_CHANNEL) CODE_CHANNEL else PROGRESS_CHANNEL)
         private fun createChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, "Активация Bridge", NotificationManager.IMPORTANCE_LOW))
-            manager.createNotificationChannel(NotificationChannel(CODE_CHANNEL, "Ввод кода сопряжения", NotificationManager.IMPORTANCE_HIGH))
+            manager.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, "Bridge activation", NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(CODE_CHANNEL, "Pairing code entry", NotificationManager.IMPORTANCE_HIGH))
         }
         private fun openApp(context: Context) = PendingIntent.getActivity(context, 7,
             Intent(context, DexSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
@@ -722,7 +722,7 @@ class PhonePairingService : Service() {
             if (manager.activeNotifications.none { it.id in setOf(PROGRESS_ID, CODE_ID) }) return
             manager.cancel(PROGRESS_ID)
             manager.cancel(CODE_ID)
-            notifyResult(context, "Доступ активен. Можно подключать CarLife.")
+            notifyResult(context, "Access active. You can connect CarLife.")
         }
     }
 }

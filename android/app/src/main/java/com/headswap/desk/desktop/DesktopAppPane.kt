@@ -34,7 +34,7 @@ internal class DesktopAppPane(
 ) : TextureView.SurfaceTextureListener {
     val view = TextureView(activity).apply {
         surfaceTextureListener = this@DesktopAppPane
-        contentDescription = "Окно приложения"
+        contentDescription = "App window"
         setOnTouchListener { _, event -> forwardTouch(event) }
     }
     private val motionQueue = com.headswap.desk.shared.MotionDispatchBuffer(work)
@@ -320,7 +320,7 @@ internal class DesktopAppPane(
                 main.post {
                     if (!output.retired && request == serial) {
                         if (fullscreenDriveDeck) { wanted = null; request++ } else home()
-                        onError("«${entry.label}» не удалось открыть на рабочем столе.")
+                        onError("Could not open “${entry.label}” on the desktop.")
                     }
                 }
             }
@@ -335,7 +335,7 @@ internal class DesktopAppPane(
         } else if (SystemClock.elapsedRealtime() >= deadline) {
             main.post { if (!output.retired && request == serial) {
                 wanted = null; request++
-                onError("Приложение уведомления не появилось на экране магнитолы.")
+                onError("The notification’s app did not appear on the head unit screen.")
             } }
         } else work.schedule({ awaitNotificationPlacement(output, entry, serial, deadline) }, 200, TimeUnit.MILLISECONDS)
     }
@@ -352,7 +352,7 @@ internal class DesktopAppPane(
             main.post {
                 if (!output.retired && request == serial) {
                     home()
-                    onError("Компонент «${entry.label}» завершился или не появился в своём окне.")
+                    onError("Component “${entry.label}” ended or did not appear in its window.")
                 }
             }
             return

@@ -52,16 +52,16 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
             if (flags and isolation == 0) throw denied
             com.headswap.desk.AppLog.i("DESKTOP LOCK: isolation rejected by framework, creating normal display", false)
             displays.createVirtualDisplay(name, width, height, density, surface, flags and isolation.inv())
-        }) { "Android отклонил доверенный виртуальный экран" }
+        }) { "Android rejected the trusted virtual display" }
     }
 
     override fun inject(event: InputEvent, id: Int, actionButton: Int) {
-        check(id > 0) { "Ввод на основной экран запрещён" }
-        inputGateway.injectInput(id, checkNotNull(inputLeases[id]) { "Экран ввода уже закрыт" }, event, actionButton)
+        check(id > 0) { "Input to the primary display is not allowed" }
+        inputGateway.injectInput(id, checkNotNull(inputLeases[id]) { "The input display is already closed" }, event, actionButton)
     }
 
     override fun registerParentDisplay(id: Int, token: IBinder, width: Int, height: Int) {
-        check(id > 0 && !inputLeases.containsKey(id)) { "Неверный собственный экран ввода" }
+        check(id > 0 && !inputLeases.containsKey(id)) { "Invalid dedicated input display" }
         // Remember before IPC: if registration succeeded but its reply was lost, cleanup
         // must still revoke this exact token before releasing the producer.
         inputLeases[id] = token
@@ -70,14 +70,14 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
 
     override fun registerChildDisplay(parentId: Int, id: Int, token: IBinder, width: Int, height: Int, fullscreen: Boolean) {
         EmbeddedDisplayPolicy.requireChildId(id, parentId)
-        check(inputLeases.containsKey(parentId) && !inputLeases.containsKey(id)) { "Родительский экран ввода уже закрыт" }
+        check(inputLeases.containsKey(parentId) && !inputLeases.containsKey(id)) { "The parent input display is already closed" }
         inputLeases[id] = token
         if (fullscreen) inputGateway.registerFullscreenChild(parentId, id, token, width, height)
         else inputGateway.registerChild(parentId, id, token, width, height)
     }
 
     override fun resizeRegisteredDisplay(id: Int, token: IBinder, width: Int, height: Int) {
-        check(inputLeases[id] == token) { "Экран ввода уже закрыт" }
+        check(inputLeases[id] == token) { "The input display is already closed" }
         inputGateway.resizeDisplay(id, token, width, height)
     }
 
@@ -100,12 +100,12 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
     }
 
     private fun launch(id: Int, component: ComponentName, ownActivity: Boolean, requireLauncher: Boolean, desktopPane: Boolean = false) {
-        require(id > 0) { "Запуск на основном экране запрещён" }
+        require(id > 0) { "Launching on the primary display is not allowed" }
         val pm = context.packageManager
         val info = pm.getActivityInfo(component, 0)
         check(info.enabled && info.applicationInfo.enabled && (info.exported || ownActivity &&
             info.applicationInfo.uid == context.applicationInfo.uid && component.packageName == context.packageName)) {
-            "Приложение рабочего стола отключено или не разрешает внешний запуск"
+            "The desktop app is disabled or does not allow external launch"
         }
         if (requireLauncher) {
             val candidates = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -113,7 +113,7 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
             check(candidates.any { it.activityInfo?.let { candidate ->
                 candidate.packageName == component.packageName && candidate.name == component.className &&
                     candidate.exported && candidate.enabled && candidate.applicationInfo.enabled
-            } == true }) { "Виджет принимает только доступное приложение из списка запуска" }
+            } == true }) { "The widget accepts only an available app from the launcher list" }
         }
         // Android Desktop resumes the app's task like a launcher (including its current page).
         val taskFlags = if (desktopPane) Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
@@ -123,14 +123,14 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
             intent.addCategory(Intent.CATEGORY_LAUNCHER)
         }
         check(context.getSystemService(ActivityManager::class.java).isActivityStartAllowedOnDisplay(context, id, intent)) {
-            "Android не разрешил запуск приложения на собственном экране"
+            "Android did not allow launching the app on the dedicated display"
         }
         context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle())
     }
 
     override fun setPhonePanelOff(parentId: Int, off: Boolean) {
-        check(parentId > 0) { "Неизвестный собственный рабочий стол" }
-        inputGateway.setPhonePanelOff(parentId, checkNotNull(inputLeases[parentId]) { "Рабочий стол уже закрыт" }, off)
+        check(parentId > 0) { "Unknown dedicated desktop" }
+        inputGateway.setPhonePanelOff(parentId, checkNotNull(inputLeases[parentId]) { "The desktop is already closed" }, off)
     }
 
     override fun childTaskState(id: Int, packageName: String) = childTaskQuery(id, packageName)()
@@ -139,7 +139,7 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
         return { when (inputGateway.childImeVisibility(id, token)) { 1 -> true; 0 -> false; else -> null } }
     }
     override fun childTaskQuery(id: Int, packageName: String): () -> Int {
-        check(id > 0) { "Проверка основного экрана запрещена" }
+        check(id > 0) { "Checking the primary display is not allowed" }
         val token = inputLeases[id] ?: return { -1 }
         return { inputGateway.childTaskState(id, token, packageName) }
     }

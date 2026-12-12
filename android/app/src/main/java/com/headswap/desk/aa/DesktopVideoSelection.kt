@@ -15,22 +15,22 @@ object DesktopGeometryPolicy {
             width >= height && width % 2 == 0 && height % 2 == 0
     fun requireDimensions(width: Int, height: Int) {
         require(accepts(width, height)) {
-            "Нужен горизонтальный размер ${MIN_WIDTH}–${MAX_WIDTH} × ${MIN_HEIGHT}–${MAX_HEIGHT} с чётными сторонами"
+            "A landscape size of ${MIN_WIDTH}–${MAX_WIDTH} × ${MIN_HEIGHT}–${MAX_HEIGHT} with even sides is required"
         }
     }
     fun requireDensity(density: Int) {
-        require(density in MIN_DENSITY..MAX_DENSITY) { "Плотность рабочего стола должна быть от $MIN_DENSITY до $MAX_DENSITY DPI" }
+        require(density in MIN_DENSITY..MAX_DENSITY) { "The desktop density must be $MIN_DENSITY to $MAX_DENSITY DPI" }
     }
     // Retain the previous automatic scale for existing 480p/720p/900p profiles.
     fun density(height: Int): Int = (160.0 * height / 900).roundToInt().coerceIn(120, MAX_DENSITY)
 }
 
 enum class DesktopResolution(val title: String, val width: Int, val height: Int) {
-    AUTO("Авто — как просит магнитола", 1280, 720),
+    AUTO("Auto: as the head unit requests", 1280, 720),
     R1024_768("1024 × 768", 1024, 768),
     R1280_720("1280 × 720", 1280, 720),
     R1600_900("1600 × 900", 1600, 900),
-    CUSTOM("Своё разрешение", 1280, 720);
+    CUSTOM("Custom resolution", 1280, 720);
     companion object {
         val DEFAULT = R1280_720
         fun restore(value: String?): DesktopResolution = entries.firstOrNull { it.name == value } ?: DEFAULT
@@ -49,7 +49,7 @@ data class NativeDesktopGeometry(override val outW: Int, override val outH: Int)
     override val bitrate = DesktopVideoQuality.BITRATE_CEILING_BPS
     override val label = "Desktop ${outW}x$outH"
     override fun describe(densityOverride: Int): String =
-        "Desktop: Surface ${outW}x$outH -> CarLife ${outW}x$outH, dpi ${densityFor(densityOverride)}, без кропа и масштаба"
+        "Desktop: Surface ${outW}x$outH -> CarLife ${outW}x$outH, dpi ${densityFor(densityOverride)}, no cropping or scaling"
 }
 
 /** Immutable preference snapshot; first INIT (or START fallback) locks one transport session. */

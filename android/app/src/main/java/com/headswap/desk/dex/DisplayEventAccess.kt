@@ -51,16 +51,16 @@ internal class DisplayEventMethods(
     fun preflight() { accessors }
 
     fun setDisplayId(event: Any, displayId: Int) {
-        require(displayId > 0) { "Ввод на основной или недействительный экран запрещён" }
+        require(displayId > 0) { "Input to the primary or an invalid display is not allowed" }
         val methods = forEvent(event)
         invoke(methods.setter, event, displayId)
-        check(read(methods, event) == displayId) { "Android изменил целевой экран события ввода" }
+        check(read(methods, event) == displayId) { "Android changed the target display of the input event" }
     }
 
     fun getDisplayId(event: Any): Int = read(forEvent(event), event)
 
     private fun forEvent(event: Any): Accessors = accessors.firstOrNull { it.type.isInstance(event) }
-        ?: throw IllegalArgumentException("Неподдерживаемый тип события ввода: ${event.javaClass.name}")
+        ?: throw IllegalArgumentException("Unsupported input event type: ${event.javaClass.name}")
 
     private fun read(methods: Accessors, event: Any): Int {
         if (methods.getter == null) {
@@ -71,8 +71,8 @@ internal class DisplayEventMethods(
             return DisplayEventText.readDisplayId(event.toString(), methods.frameworkName)
         }
         val value = invoke(methods.getter, event) as? Int
-            ?: throw IllegalStateException("Android вернул некорректный ID экрана события ввода")
-        check(value > 0) { "Android не назначил событию отдельный экран" }
+            ?: throw IllegalStateException("Android returned an invalid input event display ID")
+        check(value > 0) { "Android did not assign the event to a separate display" }
         return value
     }
 
@@ -112,19 +112,19 @@ internal object DisplayEventText {
     fun readDisplayId(text: String, frameworkName: String): Int {
         check(frameworkName == "MotionEvent" || frameworkName == "KeyEvent") { "Unsupported input diagnostic type" }
         check(text.length in 1..4096 && text.startsWith("$frameworkName { ") && text.endsWith(" }")) {
-            "Android не предоставляет проверяемый ID экрана события ввода"
+            "Android does not provide a verifiable input event display ID"
         }
         // KeyEvent can contain quoted application text for ACTION_MULTIPLE. This path only
         // supports key down/up; reject such text rather than mistaking it for a framework field.
         check('"' !in text && '\n' !in text && '\r' !in text && namedField.findAll(text).count() == 1) {
-            "Неоднозначный ID экрана события ввода"
+            "Ambiguous input event display ID"
         }
         val fields = text.substring(frameworkName.length + 3, text.length - 2).split(',')
         val field = fields.singleOrNull { it.trim().substringBefore('=').trim() == "displayId" }?.trim()
-        check(field != null && field.startsWith("displayId=")) { "Некорректное поле ID экрана события ввода" }
+        check(field != null && field.startsWith("displayId=")) { "Invalid input event display ID field" }
         val raw = field.removePrefix("displayId=")
         val value = if (positiveDecimal.matches(raw)) raw.toIntOrNull() else null
-        check(value != null && value > 0) { "Android не назначил событию отдельный экран" }
+        check(value != null && value > 0) { "Android did not assign the event to a separate display" }
         return value
     }
 }

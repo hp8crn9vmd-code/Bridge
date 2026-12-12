@@ -11,7 +11,7 @@ internal class DelegatedInputRegistry {
 
     fun begin(generation: Long, parentToken: Any, allowFullscreen: Boolean = false) {
         require(generation > 0)
-        check(this.generation == 0L) { "Предыдущий экран ещё активен" }
+        check(this.generation == 0L) { "The previous display is still active" }
         this.generation = generation
         fullscreenAllowed = allowFullscreen
         expectedParentToken = parentToken
@@ -24,38 +24,38 @@ internal class DelegatedInputRegistry {
 
     fun requirePendingParent(token: Any) {
         check(generation > 0 && token == expectedParentToken && displays.isEmpty()) {
-            "Сеанс экрана уже завершён или зарегистрирован"
+            "The display session has already ended or is registered"
         }
     }
 
     fun requireParent(expectedGeneration: Long): Entry {
-        check(generation > 0 && generation == expectedGeneration) { "Сеанс экрана завершён" }
+        check(generation > 0 && generation == expectedGeneration) { "The display session has ended" }
         return checkNotNull(displays.values.singleOrNull { it.parent == null && it.token == expectedParentToken })
     }
 
     fun registerParent(id: Int, token: Any, width: Int, height: Int) {
         requireParentGeometry(id, width, height)
-        check(generation > 0 && token == expectedParentToken) { "Сеанс экрана уже завершён" }
-        check(displays.isEmpty()) { "Основной экран уже зарегистрирован" }
+        check(generation > 0 && token == expectedParentToken) { "The display session has already ended" }
+        check(displays.isEmpty()) { "The primary display is already registered" }
         displays[id] = Entry(id, token, null, width, height)
     }
 
     fun registerChild(parent: Int, id: Int, token: Any, width: Int, height: Int, fullscreen: Boolean = false) {
-        require(id > 0) { "Основной экран телефона запрещён" }
+        require(id > 0) { "The phone’s primary display is not allowed" }
         EmbeddedDisplayPolicy.requireDimensions(width, height)
-        check(generation > 0 && displays[parent]?.parent == null && displays.containsKey(parent)) { "Родительский экран недоступен" }
-        if (fullscreen) check(fullscreenAllowed) { "Полноэкранное окно требует DriveDeck" }
+        check(generation > 0 && displays[parent]?.parent == null && displays.containsKey(parent)) { "The parent display is unavailable" }
+        if (fullscreen) check(fullscreenAllowed) { "A full-screen window requires DriveDeck" }
         check(id != parent && !displays.containsKey(id) && token != expectedParentToken &&
-            displays.values.none { it.token == token }) { "Недопустимый экран виджета" }
+            displays.values.none { it.token == token }) { "Invalid widget display" }
         EmbeddedDisplayPolicy.requireCapacity(displays.values.count { it.parent != null && it.fullscreen == fullscreen }, fullscreen)
         requireChildBudget(id, width, height, fullscreen)
         displays[id] = Entry(id, token, parent, width, height, fullscreen)
     }
 
     fun requireDisplay(id: Int, token: Any): Entry {
-        require(id > 0) { "Основной экран телефона запрещён" }
-        check(generation > 0) { "Сеанс экрана завершён" }
-        return checkNotNull(displays[id]?.takeIf { it.token == token }) { "Экран не принадлежит этому сеансу" }
+        require(id > 0) { "The phone’s primary display is not allowed" }
+        check(generation > 0) { "The display session has ended" }
+        return checkNotNull(displays[id]?.takeIf { it.token == token }) { "The display does not belong to this session" }
     }
 
     fun resize(id: Int, token: Any, width: Int, height: Int) {
@@ -68,7 +68,7 @@ internal class DelegatedInputRegistry {
 
     fun unregister(id: Int, token: Any) {
         val entry = displays[id] ?: return
-        check(entry.token == token) { "Неверный владелец экрана" }
+        check(entry.token == token) { "Wrong display owner" }
         if (entry.parent == null) displays.clear() else displays.remove(id)
     }
 
@@ -78,6 +78,6 @@ internal class DelegatedInputRegistry {
     }
 
     private fun requireParentGeometry(id: Int, width: Int, height: Int) {
-        require(id > 0 && com.headswap.desk.aa.DesktopGeometryPolicy.accepts(width, height)) { "Недопустимые размеры отдельного экрана" }
+        require(id > 0 && com.headswap.desk.aa.DesktopGeometryPolicy.accepts(width, height)) { "Invalid separate display size" }
     }
 }

@@ -227,7 +227,7 @@ class BridgeService : Service() {
         stopCarNet(CarNetEvent.STOP, "usb-detach")
         cancelLinkWait()
         CarLifeState.wireless = null
-        btProbe.stop("USB отключён")
+        btProbe.stop("USB disconnected")
         AppLog.i("DESKTOP USB detached: keep 8s desktop grace and activation ($reason)", false)
         val current = session
         if (current?.transportKind == TransportCaps.USB_AOA.kind) current.close("физически отключён USB")
@@ -336,7 +336,7 @@ class BridgeService : Service() {
         }
         // автостарт по Bluetooth машины: обрабатываем до проверки session, при идущей сессии нужен только флаг
         if (session == null && com.headswap.desk.dex.PhonePairingService.blocksProjectionForCommittedActivation(this)) {
-            CarLifeState.status = "Завершаю проверку активации рабочего стола…"
+            CarLifeState.status = "Finishing the desktop activation check…"
             AppLog.i("DESKTOP transport start deferred until phone activation completes", false)
             failStart()
             return
@@ -377,7 +377,7 @@ class BridgeService : Service() {
                 val pfd = DebugTransport.connect(dbgPort)
                 main.post {
                     if (pfd == null) {
-                        CarLifeState.status = "debug TCP: нет соединения"
+                        CarLifeState.status = "debug TCP: no connection"
                         failStart()
                     } else if (session != null) {
                         pfd.close()
@@ -422,7 +422,7 @@ class BridgeService : Service() {
         }
 
         if (WirelessPrefs(this).mode == CarLifeConnectionMode.WIFI) {
-            CarLifeState.status = "Выбрано подключение CarLife по Wi-Fi"
+            CarLifeState.status = "CarLife over Wi-Fi selected"
             failStart()
             return
         }
@@ -430,13 +430,13 @@ class BridgeService : Service() {
         val acc = usb.accessoryList?.firstOrNull(Actions::isCompatibleAccessory)
         if (acc == null) {
             AppLog.i("сервис: аксессуара нет, останавливаюсь")
-            CarLifeState.status = "аксессуара нет"
+            CarLifeState.status = "no accessory"
             failStart()
             return
         }
         if (!usb.hasPermission(acc)) {
             AppLog.i("сервис: нет разрешения на аксессуар, останавливаюсь")
-            CarLifeState.status = "нет разрешения на аксессуар"
+            CarLifeState.status = "no accessory permission"
             failStart()
             return
         }
@@ -448,7 +448,7 @@ class BridgeService : Service() {
         }
         if (pfd == null) {
             AppLog.i("сервис: openAccessory вернул null")
-            CarLifeState.status = "openAccessory: ошибка"
+            CarLifeState.status = "openAccessory: error"
             failStart()
             return
         }
@@ -859,7 +859,7 @@ class BridgeService : Service() {
             .setAutoCancel(true)
             .build()
         getSystemService(NotificationManager::class.java).notify(BT_HINT_NOTIF_ID, n)
-        CarLifeState.btProbe = "машина подключена по Bluetooth, но carlife не открыла: переподключите Bluetooth"
+        CarLifeState.btProbe = "the car is connected over Bluetooth but did not open CarLife: reconnect Bluetooth"
         WLog.ev(WLog.TRIGGER, "bt-hint", "carBt" to carBt, "mode" to mode.name)
     }
 
@@ -912,7 +912,7 @@ class BridgeService : Service() {
         sixReady = false
         WLog.begin(kind, "bind" to bind, "ACCESS_LOCAL_NETWORK" to NetProbe.localNetworkGranted(this))
         AppLog.i("сервис: $kind, слушаю 6 портов на $bind, жду ГУ ${waitMs / 1000} с")
-        CarLifeState.status = "$kind: жду ГУ"
+        CarLifeState.status = "$kind: waiting for the head unit"
         val waitStart = SystemClock.elapsedRealtime()
         Thread({
             var hotspotPeer = false      // 6/6 собрала не P2P-группа ГУ, а подсеть маяка
@@ -989,7 +989,7 @@ class BridgeService : Service() {
                             CarLifeState.wireless = getString(R.string.wl_state_gave_up, (WIFI_B_WAIT_MS / 60_000).toInt())
                         }
                         // отмена ожидания кабелем: статус уже USB-сессии, не перетираем
-                        if (session == null) CarLifeState.status = msg ?: "$kind: ошибка"
+                        if (session == null) CarLifeState.status = msg ?: "$kind: error"
                         failStart()
                     }
                 }
@@ -1042,7 +1042,7 @@ class BridgeService : Service() {
             if (h == null) {
                 // Source construction failed; do not leave a USB transport open without a video source.
                 transport.close()
-                CarLifeState.status = AaState.setupError ?: "мост не стартовал"
+                CarLifeState.status = AaState.setupError ?: "bridge did not start"
                 failStart()
                 return
             }
@@ -1166,15 +1166,15 @@ class BridgeService : Service() {
         return try {
             AaState.setupError = null
             AaState.reset()
-            AaState.cert = "не требуется (DeX)"
-            AaState.status = "DeX: подключение"
+            AaState.cert = "not required (DeX)"
+            AaState.status = "DeX: connecting"
             val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
             val core = recoveredCore ?: AaBridgeCore(
                 log,
                 clockUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
-                connectingText = "Подключаю DeX…",
-                waitingText = "DeX: жду кадр…",
-                disconnectedText = "DeX отключился. Остановите и подключите заново.",
+                connectingText = "Connecting DeX…",
+                waitingText = "DeX: waiting for a frame…",
+                disconnectedText = "DeX disconnected. Stop and connect again.",
             )
             core.micModeProvider = { MicMode.CAR }
             core.phoneMic = null
@@ -1214,7 +1214,7 @@ class BridgeService : Service() {
             AppLog.e("DEX: мост не стартовал", e)
             DexState.error = "${e.javaClass.simpleName}: ${e.message}"
             AaState.setupError = DexState.error
-            AaState.status = "ошибка: DeX не стартовал"
+            AaState.status = "error: DeX did not start"
             null
         }
     }
@@ -1265,7 +1265,7 @@ class BridgeService : Service() {
         if (recovery != null && recovery.owner === owner && desktopRecovery.isCurrent(recovery.attempt)) {
             // The callback acknowledges BOTH privileged producer closure and encoder/Surface disposal.
             DexState.error = null
-            DexState.status = "Восстанавливаю рабочий стол (${recovery.attempt.number}/2)…"
+            DexState.status = "Restoring the desktop (${recovery.attempt.number}/2)…"
             main.postDelayed({ recoverDesktop(recovery) }, recovery.attempt.delayMs)
         }
         if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending) finish()
@@ -1277,14 +1277,14 @@ class BridgeService : Service() {
         if (host != null || session !== recovery.session || !recovery.owner.isTornDown) return
         // Stop, detach and revoked access cancel even isolated recovery. Phone lock does not.
         if (!canRecoverDesktop(recovery.session, recovery.isolatedSession)) {
-            DexState.error = "Восстановление остановлено. Проверьте соединение CarLife и доступ к рабочему столу" +
-                if (recovery.isolatedSession) "" else "; телефон должен быть разблокирован"
+            DexState.error = "Recovery stopped. Check the CarLife connection and desktop access" +
+                if (recovery.isolatedSession) "" else "; the phone must be unlocked"
             AppLog.i("DESKTOP recovery cancelled: current session/access no longer eligible", false)
             return
         }
         val core = recovery.owner.core
         if (!core.rearmDesktopSurfaceAfterStop()) {
-            DexState.error = "Предыдущий экран ещё не освобождён; автоматический запуск отменён"
+            DexState.error = "The previous display is not released yet; automatic start cancelled"
             return
         }
         val replacement = createHost(AaPrefs(this), core.videoMode, core.densityOverride,

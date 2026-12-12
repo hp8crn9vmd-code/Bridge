@@ -57,7 +57,7 @@ internal object DesktopAssistant {
         }
         AppLog.i("DESKTOP VOICE: no exported assistant entry available on the owned display", false)
         Toast.makeText(context.createDisplayContext(display),
-            "Голосовой вход недоступен. Вызовите Алису в Навигаторе или установите «Яндекс — с Алисой».", Toast.LENGTH_LONG).show()
+            "Voice input is unavailable. Call Alice in Navigator or install “Yandex with Alice”.", Toast.LENGTH_LONG).show()
         return null
     }
 }

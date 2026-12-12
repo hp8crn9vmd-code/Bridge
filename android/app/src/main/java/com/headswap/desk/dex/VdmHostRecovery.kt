@@ -95,7 +95,7 @@ internal object VdmHostRecovery {
                 }
                 if (!locked || !current()) return false
                 if (VdmHostLink.isReady) return true
-                if (!DelegatedDesktopAccess.isReady(context)) return fail("Доступ HeadSwap завершён. Активируйте приложение снова.")
+                if (!DelegatedDesktopAccess.isReady(context)) return fail("Bridge access ended. Activate the app again.")
                 val tlsPort = localTlsPort()
                 val wifiDebugging = runCatching {
                     Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", -1)
@@ -104,10 +104,10 @@ internal object VdmHostRecovery {
                 localOnly = !VdmRecoveryPolicy.discoveryAllowed(radioEnabled, wifiDebugging, tlsPort)
                 if (localOnly) AppLog.i("VDM recovery local-only: wifi=$radioEnabled wirelessDebugging=$wifiDebugging activation=ready", false)
                 val prefs = DexPrefs(context)
-                if (!prefs.hasPaired) return fail("Для восстановления независимого экрана выполните первое сопряжение через «Активировать с телефона».")
-                val owner = activeOwner() ?: return fail("Владелец текущей активации не подтверждён.")
+                if (!prefs.hasPaired) return fail("To recover the independent display, do the first pairing with “Activate from the phone”.")
+                val owner = activeOwner() ?: return fail("The owner of the current activation is not confirmed.")
                 val request = VdmHostLink.requestLaunch()
-                    ?: return (VdmHostLink.isReady || fail("Сеанс независимого экрана завершён."))
+                    ?: return (VdmHostLink.isReady || fail("The independent display session has ended."))
                 launch = request
                 if (!current()) return false
                 // A USB mode change can restart TLS on a new port before mDNS is delivered.
@@ -209,7 +209,7 @@ internal object VdmHostRecovery {
                             // repeat unsupported setup or expose its raw shell output in the UI.
                             failureReason = DexAccessReason.INTERNAL
                             AppLog.i("VDM bootstrap not ready: exit=${result.exitCode}; hostReady=${VdmHostLink.isReady}", false)
-                            return fail("Не удалось запустить службу независимого экрана. Отправьте журнал HeadSwap.")
+                            return fail("Could not start the independent display service. Send the Bridge log.")
                         } finally { connection = null; adb.close() }
                     } catch (error: Exception) {
                         if (!current()) return false

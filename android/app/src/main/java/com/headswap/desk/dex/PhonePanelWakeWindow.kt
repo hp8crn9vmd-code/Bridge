@@ -50,17 +50,17 @@ internal class PhonePanelWakeWindow(
     private var activity: PhonePanelWakeActivity? = null // main thread only
 
     fun show() {
-        check(Looper.myLooper() != Looper.getMainLooper()) { "Запуск окна ожидается из службы панели" }
-        check(mayStart()) { "На телефоне открыт системный запрос. Таймер попробует снова после его закрытия." }
-        check(active.compareAndSet(null, this)) { "На телефоне уже есть окно пробуждения" }
+        check(Looper.myLooper() != Looper.getMainLooper()) { "The window is expected to be launched from the panel service" }
+        check(mayStart()) { "A system prompt is open on the phone. The timer will retry after it closes." }
+        check(active.compareAndSet(null, this)) { "A wake window is already on the phone" }
         try {
-            check(!closed) { "Запрос гашения отменён" }
+            check(!closed) { "The screen-off request was cancelled" }
             val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
                 Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NO_USER_ACTION
             val options = ActivityOptions.makeBasic().apply { launchDisplayId = Display.DEFAULT_DISPLAY }
             app.startActivity(Intent(app, PhonePanelWakeActivity::class.java).setFlags(flags).putExtra(EXTRA, id), options.toBundle())
             check(ready.await(5, TimeUnit.SECONDS) && presented && active.get() === this) {
-                "Android не показал окно пробуждения на экране телефона"
+                "Android did not show the wake window on the phone screen"
             }
         } catch (error: Throwable) { close(); throw error }
     }

@@ -38,13 +38,13 @@ public final class ManualAccessPolicy {
             boolean audio = false, screen = false, help = false;
             for (String arg : args) {
                 switch (arg) {
-                    case "--audio": if (audio) throw new IllegalArgumentException("Повторный --audio"); audio = true; break;
-                    case "--screen": if (screen) throw new IllegalArgumentException("Повторный --screen"); screen = true; break;
-                    case "--help": if (help) throw new IllegalArgumentException("Повторный --help"); help = true; break;
-                    default: throw new IllegalArgumentException("Неизвестный параметр: " + arg);
+                    case "--audio": if (audio) throw new IllegalArgumentException("Duplicate --audio"); audio = true; break;
+                    case "--screen": if (screen) throw new IllegalArgumentException("Duplicate --screen"); screen = true; break;
+                    case "--help": if (help) throw new IllegalArgumentException("Duplicate --help"); help = true; break;
+                    default: throw new IllegalArgumentException("Unknown option: " + arg);
                 }
             }
-            if (help && (audio || screen)) throw new IllegalArgumentException("--help используется отдельно");
+            if (help && (audio || screen)) throw new IllegalArgumentException("--help must be used on its own");
             return new Options(audio, screen, help);
         }
     }
@@ -68,7 +68,7 @@ public final class ManualAccessPolicy {
     }
 
     private static void requireToken(String token) {
-        if (token == null || !TOKEN.matcher(token).matches()) throw new IllegalArgumentException("Некорректный токен запуска");
+        if (token == null || !TOKEN.matcher(token).matches()) throw new IllegalArgumentException("Invalid launch token");
     }
 
     public static final class Identity {
@@ -84,12 +84,12 @@ public final class ManualAccessPolicy {
 
     public static Identity parseIdentity(int pid, String status, byte[] cmdline, String stat) {
         if (pid <= 1 || cmdline.length > 16_384 || cmdline.length == 0 || status.length() > 16_384 || stat.length() > 8192)
-            throw new IllegalArgumentException("Некорректные данные процесса");
+            throw new IllegalArgumentException("Invalid process data");
         Matcher match = UID.matcher(status);
-        if (!match.find()) throw new IllegalArgumentException("UID процесса не найден");
+        if (!match.find()) throw new IllegalArgumentException("Process UID not found");
         long[] uids = new long[4];
         for (int n = 0; n < 4; n++) uids[n] = Long.parseLong(match.group(n + 1));
-        if (match.find()) throw new IllegalArgumentException("Повторный UID процесса");
+        if (match.find()) throw new IllegalArgumentException("Duplicate process UID");
         List<String> argv = new ArrayList<>();
         int start = 0;
         for (int n = 0; n < cmdline.length; n++) {
@@ -97,19 +97,19 @@ public final class ManualAccessPolicy {
             if (n == start) { start = n + 1; continue; } // Android process names may leave trailing NUL padding.
             String arg = new String(cmdline, start, n - start, StandardCharsets.UTF_8);
             if (!Arrays.equals(arg.getBytes(StandardCharsets.UTF_8), Arrays.copyOfRange(cmdline, start, n)))
-                throw new IllegalArgumentException("Некорректная кодировка процесса");
+                throw new IllegalArgumentException("Invalid process encoding");
             for (int k = 0; k < arg.length(); k++) if (arg.charAt(k) < 32 || arg.charAt(k) == 127)
-                throw new IllegalArgumentException("Управляющий символ в аргументе процесса");
+                throw new IllegalArgumentException("Control character in a process argument");
             argv.add(arg); start = n + 1;
         }
-        if (start != cmdline.length || argv.isEmpty()) throw new IllegalArgumentException("Нет завершающего NUL процесса");
+        if (start != cmdline.length || argv.isEmpty()) throw new IllegalArgumentException("Missing trailing NUL in the process");
         int space = stat.indexOf(' '), end = stat.lastIndexOf(')');
         if (space <= 0 || end <= space || Integer.parseInt(stat.substring(0, space)) != pid)
-            throw new IllegalArgumentException("PID не совпал");
+            throw new IllegalArgumentException("PID mismatch");
         String[] fields = stat.substring(end + 1).trim().split("\\s+");
-        if (fields.length < 20) throw new IllegalArgumentException("Короткий stat процесса");
+        if (fields.length < 20) throw new IllegalArgumentException("Process stat too short");
         long ticks = Long.parseLong(fields[19]);
-        if (ticks <= 0) throw new IllegalArgumentException("Некорректное время запуска процесса");
+        if (ticks <= 0) throw new IllegalArgumentException("Invalid process start time");
         return new Identity(pid, ticks, uids, argv);
     }
 
@@ -121,7 +121,7 @@ public final class ManualAccessPolicy {
     }
 
     public static String guardedKillCommand(Identity identity, String token, Options options) {
-        if (!ownsLauncher(identity, token, options)) throw new IllegalArgumentException("Процесс запуска не принадлежит этой активации");
+        if (!ownsLauncher(identity, token, options)) throw new IllegalArgumentException("The launch process does not belong to this activation");
         return "p=" + identity.pid + "\n"
             + "test \"$(awk '/^Uid:/ {print $2 \":\" $3 \":\" $4 \":\" $5}' /proc/$p/status)\" = 2000:2000:2000:2000 || exit 41\n"
             + "a=$(tr '\\000' '\\n' < /proc/$p/cmdline) || exit 42\n"
@@ -143,11 +143,11 @@ public final class ManualAccessPolicy {
         for (int depth = 0; current != null && depth < 4 && seen.add(current); depth++) {
             String message = current.getMessage();
             String part = current.getClass().getSimpleName() + (message == null || message.trim().isEmpty() ? "" : ": " + message);
-            if (text.length() > 0) text.append("; причина: ");
+            if (text.length() > 0) text.append("; reason: ");
             text.append(part);
             current = current.getCause();
         }
-        return conciseText(text.length() == 0 ? "Ошибка активации HeadSwap" : text.toString());
+        return conciseText(text.length() == 0 ? "Bridge activation error" : text.toString());
     }
 
     private static String conciseText(String text) {
@@ -161,19 +161,19 @@ public final class ManualAccessPolicy {
         public String failure;
         private boolean bundleReady;
         public void feed(String raw) {
-            if (raw == null || raw.length() > 8192) throw new IllegalArgumentException("Некорректный ответ запуска");
+            if (raw == null || raw.length() > 8192) throw new IllegalArgumentException("Invalid launch response");
             String line = raw.trim();
             if (line.startsWith("HEADSWAP_ACCESS_LAUNCHER_PID=")) {
                 String value = line.substring("HEADSWAP_ACCESS_LAUNCHER_PID=".length());
-                if (!value.matches("[1-9][0-9]{0,9}")) throw new IllegalArgumentException("Некорректный PID запуска");
+                if (!value.matches("[1-9][0-9]{0,9}")) throw new IllegalArgumentException("Invalid launch PID");
                 long candidate = Long.parseLong(value);
                 if (candidate <= 1 || candidate > Integer.MAX_VALUE || (pid != null && pid != candidate))
-                    throw new IllegalArgumentException("PID запуска изменился");
+                    throw new IllegalArgumentException("The launch PID changed");
                 pid = (int) candidate;
             } else if (line.startsWith("INSTRUMENTATION_RESULT: headswap_access_error=")
                     || line.startsWith("INSTRUMENTATION_STATUS: headswap_access_error=")) {
                 String detail = line.substring(line.indexOf('=') + 1).trim();
-                failure = conciseText(detail.isEmpty() ? "HeadSwap отклонил активацию" : detail);
+                failure = conciseText(detail.isEmpty() ? "Bridge rejected the activation" : detail);
                 ready = false;
                 bundleReady = false;
             } else if (line.equals("INSTRUMENTATION_STATUS: headswap_access=ready")) {

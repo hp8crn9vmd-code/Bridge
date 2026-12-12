@@ -1093,7 +1093,7 @@ class AaBridgeCore(
             val r = if (marginsAtBottom) SpsCrop.rewrite(sps, 0, g.marginW, 0, g.marginH)
             else SpsCrop.rewrite(sps, g.marginW / 2, g.marginW / 2, g.marginH / 2, g.marginH / 2)
             if (r.after.visibleW != g.outW || r.after.visibleH != g.outH) {
-                throw SpsCrop.SpsException("видимая часть ${r.after.visibleW}x${r.after.visibleH}, ГУ ждёт ${g.outW}x${g.outH}")
+                throw SpsCrop.SpsException("visible area ${r.after.visibleW}x${r.after.visibleH}, head unit expects ${g.outW}x${g.outH}")
             }
             log("BRIDGE SPS-кроп$who: ${r.before} -> ${r.after}, ${sps.size} -> ${r.sps.size} Б", true)
             r.sps
@@ -2019,7 +2019,7 @@ class AaBridgeCore(
             } else {
                 log("BRIDGE IDR -> CarLife ${payload.size} Б nal=${AnnexB.nalTypes(payload)} (SPS/PPS ${if (payload.size != b.size) "склеены" else "в кадре"})", true)
             }
-            AaState.status = "мост: AA -> CarLife"
+            AaState.status = "bridge: AA -> CarLife"
             return
         }
         val out = h295Prepare(b, types).let { if (5 in types) spsCrop(it) else it }
@@ -2534,7 +2534,7 @@ class AaBridgeCore(
             transcoder = t
             if (t == null) {
                 if (desktopInputEnabled) {
-                    stopDesktopVideo("Не удалось создать энкодер CarLife")
+                    stopDesktopVideo("Could not create the CarLife encoder")
                     return
                 }
                 log("BRIDGE !!!!!! транскодер не поднялся (MediaCodec), откат на passthrough", true)
@@ -2542,7 +2542,7 @@ class AaBridgeCore(
                 if (g is CustomVideoMode) {
                     // TODO: откат на R720 пересозданием хоста; пока ГУ ждёт кадр out, а получит кадр подложки AA с полями
                     log("BRIDGE !!!!!! своё разрешение ${g.outW}x${g.outH} без транскодера не получится: ГУ ждёт ${g.outW}x${g.outH}, " +
-                        "а уйдёт кадр AA ${g.aaResolution} с полями ${g.marginW}x${g.marginH}. Выключите «Своё разрешение» или задайте другой размер", true)
+                        "but an AA frame ${g.aaResolution} with ${g.marginW}x${g.marginH} margins would be sent. Turn off “Custom resolution” or choose another size", true)
                 }
                 return
             }
@@ -2576,7 +2576,7 @@ class AaBridgeCore(
                     } catch (e: Exception) {
                         val confirmed = synchronized(this) { generation in closedSurfaceProducers }
                         if (!confirmed) synchronized(this) {
-                            stopDesktopVideo("Не подтверждено закрытие экрана DeX; Surface сохранён до завершения службы")
+                            stopDesktopVideo("Closing of the DeX display was not confirmed; the surface is kept until the service ends")
                         }
                         log("DEX surface close failed: ${e.javaClass.simpleName}; consumer retained until producer death is confirmed", true)
                     }
@@ -2599,7 +2599,7 @@ class AaBridgeCore(
     private fun startDesktopSurfaceEncoder() {
         if (desktopSurfaceStopped || desktopVideoError != null) return
         if (!DesktopVideoGeometry.matchesNative(videoMode)) {
-            stopDesktopVideo("Прямой экран DeX требует ${DesktopVideoGeometry.outLabel} без кропа и масштаба")
+            stopDesktopVideo("The direct DeX display requires ${DesktopVideoGeometry.outLabel} without cropping or scaling")
             return
         }
         val listener = desktopSurfaceListener ?: return
@@ -2641,7 +2641,7 @@ class AaBridgeCore(
                     transcoder = t
                     if (input == null) {
                         disposalQueued = t != null
-                        stopDesktopVideo("Не удалось создать Surface энкодера CarLife")
+                        stopDesktopVideo("Could not create the CarLife encoder surface")
                     }
                     input != null
                 }
@@ -2662,7 +2662,7 @@ class AaBridgeCore(
                 })
             } catch (e: Exception) {
                 log("DEX surface source failed: ${e.javaClass.simpleName}", true)
-                desktopSurfaceFailed(generation, "Не удалось подключить экран DeX к энкодеру CarLife")
+                desktopSurfaceFailed(generation, "Could not connect the DeX display to the CarLife encoder")
             }
         }
     }
@@ -2719,7 +2719,7 @@ class AaBridgeCore(
         encCsd = csd
         log("BRIDGE энкодер: SPS+PPS ${csd.size} Б nal=${AnnexB.nalTypes(csd)}", false)
         if (desktopSurfaceEnabled && !AnnexB.nalTypes(csd).containsAll(listOf(7, 8))) {
-            stopDesktopVideo("Энкодер CarLife не выдал SPS/PPS")
+            stopDesktopVideo("The CarLife encoder produced no SPS/PPS")
             return
         }
         if (desktopInputEnabled) for (nal in IdrSplicer.nals(csd)) {
@@ -2730,13 +2730,13 @@ class AaBridgeCore(
                 log("DEX geometry stage=carlife-encoder-sps coded=${info.codedW}x${info.codedH} visible=${info.visibleW}x${info.visibleH} " +
                     "expected=${videoMode.outW}x${videoMode.outH} crop=${info.left},${info.right},${info.top},${info.bottom} matches=$matches", true)
                 if (!matches) {
-                    stopDesktopVideo("Энкодер CarLife выдал ${info.visibleW}×${info.visibleH} вместо ${videoMode.outW}×${videoMode.outH}")
+                    stopDesktopVideo("The CarLife encoder produced ${info.visibleW}×${info.visibleH} instead of ${videoMode.outW}×${videoMode.outH}")
                     return
                 }
                 if (desktopSurfaceEnabled) desktopSurfaceCsdVerified = true
             } catch (e: Exception) {
                 log("DEX geometry stage=carlife-encoder-sps unverified=${e.javaClass.simpleName}", true)
-                stopDesktopVideo("Не удалось проверить размер H.264 CarLife")
+                stopDesktopVideo("Could not verify the CarLife H.264 size")
                 return
             }
         }
@@ -2793,7 +2793,7 @@ class AaBridgeCore(
             } else {
                 log("BRIDGE IDR энкодера -> CarLife ${payload.size} Б nal=${AnnexB.nalTypes(payload)}", true)
             }
-            AaState.status = if (desktopSurfaceEnabled) "мост: DeX -> CarLife (${videoMode.outLabel}, одно кодирование)" else "мост: AA -> CarLife (перекодирование)"
+            AaState.status = if (desktopSurfaceEnabled) "bridge: DeX -> CarLife (${videoMode.outLabel}, single encode)" else "bridge: AA -> CarLife (transcoding)"
             if (desktopSurfaceEnabled && !desktopSurfaceFirstFrame) {
                 desktopSurfaceFirstFrame = true
                 val generation = desktopSurfaceGeneration
@@ -2868,7 +2868,7 @@ class AaBridgeCore(
     @Synchronized
     override fun onTranscodeError(msg: String) {
         if (desktopInputEnabled) {
-            stopDesktopVideo("Ошибка энкодера CarLife: $msg")
+            stopDesktopVideo("CarLife encoder error: $msg")
             return
         }
         log("BRIDGE !!!!!! ошибка транскодера: $msg. Откат на passthrough", true)
@@ -3057,10 +3057,10 @@ class AaBridgeCore(
             0x07 to -1,     // SELECTOR_PREVIOUS -> против часовой
         )
 
-        const val TEXT_CONNECTING = "Подключаю Android Auto..."
-        const val TEXT_START_SERVER = "Запустите сервер ГУ в Android Auto"
-        const val TEXT_WAIT_FRAME = "Android Auto: жду кадр..."
-        const val TEXT_AA_LOST = "Android Auto отключился, переподключаю..."
+        const val TEXT_CONNECTING = "Connecting Android Auto..."
+        const val TEXT_START_SERVER = "Start the head unit server in Android Auto"
+        const val TEXT_WAIT_FRAME = "Android Auto: waiting for a frame..."
+        const val TEXT_AA_LOST = "Android Auto disconnected, reconnecting..."
         const val DESAY_MANUFACTURER = "Desay SV Automotive"
         const val DESAY_G6S_MODEL = "G6S"
         const val DESAY_G6S_CHANNEL = "20622116"          // STATISTIC_INFO.channel у Mazda CX-5; Vezel - 20832125, другая Mazda - 21520001
@@ -3245,11 +3245,11 @@ class AaConnector(
                     log("BRIDGE сервер ГУ Android Auto недоступен (connection refused), повторяю каждые ${retryMs / 1000.0} с", true)
                     unavailableLogged = true
                 }
-                AaState.status = "мост: жду сервер ГУ AA"
+                AaState.status = "bridge: waiting for the AA head unit server"
             } else {
                 unavailableLogged = false
                 log("BRIDGE AA-сессия завершена (established=${s.established}, video=${s.videoStarted})", true)
-                AaState.status = "мост: AA отключился"
+                AaState.status = "bridge: AA disconnected"
                 core.onAaEnded(s.established)
                 if (s.established) {
                     bareEofs = 0

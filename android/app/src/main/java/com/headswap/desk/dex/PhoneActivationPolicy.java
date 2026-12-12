@@ -8,7 +8,7 @@ public final class PhoneActivationPolicy {
     public static final long DEADLINE_MS = 90_000;
     static final String PANEL_UNAVAILABLE = "HEADSWAP_PANEL_UNAVAILABLE";
     static final String READY_WITHOUT_PANEL = "READY_WITHOUT_PANEL";
-    static final String PANEL_MESSAGE = "Прошивка не предоставила управление панелью. Доступ к рабочему столу активен. Выключение экрана и его таймер недоступны.";
+    static final String PANEL_MESSAGE = "The firmware did not provide panel control. Desktop access is active. Screen-off and its timeout are unavailable.";
     public static final String REQUEST = "files/phone-activation-request.json";
     private static final String STATUS_PREFIX = "files/phone-activation-result-";
     public static final String ENTRY = ManualAccessPolicy.DEX_CLASS_PACKAGE + ".PhoneActivationLauncher";
@@ -35,7 +35,7 @@ public final class PhoneActivationPolicy {
 
     static String logMessage(String text) {
         if (text == null || text.contains("PRIVATE KEY") || text.contains("CERTIFICATE")) return "";
-        String clean = text.replaceAll("(?i)\\b[0-9a-f]{32,}\\b|\\b[0-9]{6}\\b", "[скрыто]")
+        String clean = text.replaceAll("(?i)\\b[0-9a-f]{32,}\\b|\\b[0-9]{6}\\b", "[hidden]")
             .replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
         return clean.substring(0, Math.min(clean.length(), 480));
     }
@@ -61,14 +61,14 @@ public final class PhoneActivationPolicy {
 
     public static String failureMessage(String output) {
         if (output == null || output.contains("PRIVATE KEY") || output.contains("CERTIFICATE"))
-            return "Не удалось включить доступ. Откройте HeadSwap и повторите попытку.";
-        String prefix = "Активация не завершена:";
+            return "Could not enable access. Open Bridge and try again.";
+        String prefix = "Activation not completed:";
         for (String line : output.split("\\r?\\n")) {
             if (line.startsWith(prefix)) {
                 String clean = line.substring(prefix.length()).replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
-                return clean.isEmpty() ? "Активация не завершена" : clean.substring(0, Math.min(clean.length(), 640));
+                return clean.isEmpty() ? "Activation not completed" : clean.substring(0, Math.min(clean.length(), 640));
             }
         }
-        return "Не удалось подтвердить доступ. Откройте HeadSwap и повторите попытку.";
+        return "Could not confirm access. Open Bridge and try again.";
     }
 }

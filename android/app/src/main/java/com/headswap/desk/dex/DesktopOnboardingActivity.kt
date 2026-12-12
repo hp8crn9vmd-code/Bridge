@@ -68,42 +68,42 @@ class DesktopOnboardingActivity : Activity() {
         }
         ui.brand(header, 64)
         ui.text(header, getString(R.string.app_name), 27f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        ui.text(body, "Первоначальная настройка · ${step + 1} из 3", 15f)
-        ui.text(body, "Компоненты → Разрешения → Активация", 13f)
+        ui.text(body, "Initial setup · ${step + 1} of 3", 15f)
+        ui.text(body, "Components → Permissions → Activation", 13f)
         when (step) {
             0 -> components(body)
             1 -> permissions(body)
             else -> return
         }
-        if (step < 2) ui.button(body, "Далее") { moveTo(step + 1) }
+        if (step < 2) ui.button(body, "Next") { moveTo(step + 1) }
             .isEnabled = step != 0 || profileAvailable()
-        if (step > 0) ui.button(body, "Назад") { moveTo(step - 1) }
-        ui.button(body, "Закрыть настройку") { closeSetup() }
+        if (step > 0) ui.button(body, "Back") { moveTo(step - 1) }
+        ui.button(body, "Close setup") { closeSetup() }
     }
     private fun permissions(parent: LinearLayout) {
         val list = DesktopPermissionList(this, ui)
-        list.headswap(ui.section(parent, "Разрешения Bridge"))
-        list.drivedeck(ui.section(parent, "Разрешения DriveDesk"))
+        list.headswap(ui.section(parent, "Bridge permissions"))
+        list.drivedeck(ui.section(parent, "DriveDeck permissions"))
     }
     private fun components(parent: LinearLayout) {
-        val card = ui.section(parent, "1. Компоненты")
+        val card = ui.section(parent, "1. Components")
         val selected = DesktopComponents.selected(this).takeIf { prefs.desktopMode == DesktopModePolicy.ANDROID_DESKTOP }
         val name = selected?.let(DesktopProfilePicker::name) ?: when (prefs.desktopMode) {
             DesktopModePolicy.DRIVEDECK -> "DriveDeck"
             DesktopModePolicy.SAMSUNG_DEX -> "Samsung DeX"
             else -> "Android Desktop"
         }
-        ui.text(card, "Рабочий стол: $name", 18f, true)
+        ui.text(card, "Desktop: $name", 18f, true)
         ui.text(card, when (prefs.desktopMode) {
-            DesktopModePolicy.DRIVEDECK -> "Для выбранного рабочего стола установите DriveDeck · HeadSwap из комплекта или каталога ниже. Он показывает карту и музыку рядом. Обычная сборка DriveDeck не заменяет адаптированный компонент."
-            DesktopModePolicy.SAMSUNG_DEX -> "Используется рабочий стол Samsung. Для него отдельный компонент не нужен; способ доступа будет выбран на шаге активации."
-            else -> if (selected != null) "Выбран установленный совместимый компонент. Его обновления и разрешения доступны в каталоге."
-                else "Android Desktop уже встроен. Дополнительные компоненты устанавливать не обязательно."
+            DesktopModePolicy.DRIVEDECK -> "For the selected desktop, install DriveDeck · HeadSwap from the bundle or the catalog below. It shows the map and music side by side. The regular DriveDeck build does not replace the adapted component."
+            DesktopModePolicy.SAMSUNG_DEX -> "The Samsung desktop is used. It needs no separate component; the access method is chosen in the activation step."
+            else -> if (selected != null) "An installed compatible component is selected. Its updates and permissions are in the catalog."
+                else "Android Desktop is built in. Installing extra components is optional."
         })
-        ui.button(card, "Компоненты Bridge") { startActivity(Intent(this, ComponentUpdatesActivity::class.java)) }
-        ui.button(card, "Выбрать рабочий стол") { chooseProfile() }
-        ui.text(card, if (profileAvailable()) "Рабочий стол готов к настройке ✓"
-            else "Установите выбранный компонент или выберите встроенный Android Desktop, чтобы продолжить.", 14f)
+        ui.button(card, "Bridge components") { startActivity(Intent(this, ComponentUpdatesActivity::class.java)) }
+        ui.button(card, "Choose desktop") { chooseProfile() }
+        ui.text(card, if (profileAvailable()) "Desktop ready for setup ✓"
+            else "Install the selected component or choose the built-in Android Desktop to continue.", 14f)
     }
 
     private fun profileAvailable() = profileAvailable(this, prefs)
@@ -115,17 +115,17 @@ class DesktopOnboardingActivity : Activity() {
         DesktopProfilePicker.show(this, prefs.desktopMode, ::choiceUnlocked) { mode, entry, media ->
             if (DesktopBackendTransitionPolicy.requiresActivationEnd(DelegatedDesktopAccess.ownsActivation,
                     prefs.accessMode, prefs.accessModeFor(mode))) {
-                AlertDialog.Builder(this).setTitle("Смена способа доступа")
-                    .setMessage("Сначала завершите действующую активацию на экране «Активация», затем выберите этот рабочий стол.")
-                    .setPositiveButton("Открыть активацию") { _, _ -> openActivation() }
-                    .setNegativeButton("Отмена", null).show()
+                AlertDialog.Builder(this).setTitle("Change access method")
+                    .setMessage("First end the current activation on the “Activation” screen, then choose this desktop.")
+                    .setPositiveButton("Open activation") { _, _ -> openActivation() }
+                    .setNegativeButton("Cancel", null).show()
                 return@show
             }
             if (entry == null) DesktopComponents.clear(this)
             else if (!DesktopComponents.select(this, entry, media)) {
-                AlertDialog.Builder(this).setTitle("Компонент изменился")
-                    .setMessage("Откройте список профилей заново и проверьте установленный компонент.")
-                    .setPositiveButton("Понятно", null).show()
+                AlertDialog.Builder(this).setTitle("The component has changed")
+                    .setMessage("Reopen the profile list and check the installed component.")
+                    .setPositiveButton("Got it", null).show()
                 return@show
             }
             prefs.desktopMode = mode
@@ -174,9 +174,9 @@ class DesktopOnboardingActivity : Activity() {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))) {
                 try { activity.startActivity(intent); return } catch (_: RuntimeException) { }
             }
-            AlertDialog.Builder(activity).setTitle("Работа в фоне")
-                .setMessage("Откройте настройки телефона → Приложения → Bridge → Батарея и разрешите работу без ограничений.")
-                .setPositiveButton("Понятно", null).show()
+            AlertDialog.Builder(activity).setTitle("Background activity")
+                .setMessage("Open phone Settings → Apps → Bridge → Battery and allow unrestricted usage.")
+                .setPositiveButton("Got it", null).show()
         }
     }
 }

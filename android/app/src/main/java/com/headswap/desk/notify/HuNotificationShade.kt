@@ -141,11 +141,11 @@ internal class HuNotificationShade(context: Context) : AutoCloseable {
         }
         while (root.childCount > 1) root.removeViewAt(1)
         var downY = 0f
-        val handle = (root.getChildAt(0) as? Button) ?: button(ctx, "Уведомления") {
+        val handle = (root.getChildAt(0) as? Button) ?: button(ctx, "Notifications") {
             expanded = !expanded
             render()
         }.apply {
-            contentDescription = if (expanded) "Скрыть уведомления" else "Открыть шторку уведомлений"
+            contentDescription = if (expanded) "Hide notifications" else "Open the notification shade"
             setOnTouchListener { _, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> downY = event.rawY
@@ -161,17 +161,17 @@ internal class HuNotificationShade(context: Context) : AutoCloseable {
                 false
             }
         }
-        handle.text = if (expanded) "Уведомления  ▴" else "Уведомления · ${HuNotifications.items.size}  ▾"
-        handle.contentDescription = if (expanded) "Скрыть уведомления" else "Открыть шторку уведомлений"
+        handle.text = if (expanded) "Notifications  ▴" else "Notifications · ${HuNotifications.items.size}  ▾"
+        handle.contentDescription = if (expanded) "Hide notifications" else "Open the notification shade"
         if (handle.parent == null) root.addView(handle, LinearLayout.LayoutParams(-1, dp(48)))
         if (expanded) {
             val items = HuNotifications.items
             if (!reveal) {
-                root.addView(label(ctx, "Телефон заблокирован\nРазблокируйте его, чтобы прочитать уведомления.", 16f))
+                root.addView(label(ctx, "Phone locked\nUnlock it to read notifications.", 16f))
             } else if (!HuNotifications.connected) {
-                root.addView(label(ctx, "Разрешите Bridge доступ к уведомлениям в настройках телефона.", 16f))
+                root.addView(label(ctx, "Allow Bridge notification access in the phone settings.", 16f))
             } else if (items.isEmpty()) {
-                root.addView(label(ctx, "Новых уведомлений нет", 17f))
+                root.addView(label(ctx, "No new notifications", 17f))
             } else {
                 val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
                 for (item in items) {
@@ -184,11 +184,11 @@ internal class HuNotificationShade(context: Context) : AutoCloseable {
                         if (mayReveal()) HuNotificationGateway.open(app, displayId, item.key, item.pkg)
                     }
                     card.isFocusable = true
-                    card.contentDescription = "Открыть уведомление: ${item.who}"
+                    card.contentDescription = "Open notification: ${item.who}"
                     val top = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
                     top.addView(label(ctx, item.who, 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
                     top.addView(button(ctx, "×") { HuNotifications.dismiss(item.key) }.apply {
-                        contentDescription = "Убрать уведомление"
+                        contentDescription = "Dismiss notification"
                     }, LinearLayout.LayoutParams(dp(48), dp(48)))
                     card.addView(top)
                     card.addView(label(ctx, item.text, 18f).apply { maxLines = 8 })
@@ -196,7 +196,7 @@ internal class HuNotificationShade(context: Context) : AutoCloseable {
                     list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
                 }
                 root.addView(ScrollView(ctx).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
-                root.addView(button(ctx, "Очистить уведомления") { HuNotifications.clearAll() }, LinearLayout.LayoutParams(-1, dp(48)))
+                root.addView(button(ctx, "Clear notifications") { HuNotifications.clearAll() }, LinearLayout.LayoutParams(-1, dp(48)))
             }
         }
         val width = if (expanded) maxOf(dp(320), (currentWidth * 0.60).toInt()).coerceAtMost(currentWidth - dp(12))
