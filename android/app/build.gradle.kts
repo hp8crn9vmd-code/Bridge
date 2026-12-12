@@ -63,6 +63,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        // Arabic covers every string; Russian may lag behind and falls back to English (UX roadmap 1.1).
+        warning += "MissingTranslation"
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
