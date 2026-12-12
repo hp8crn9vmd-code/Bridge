@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- InstalledProfileCards.kt: moved from code for translation (UX roadmap 1.1) -->
+<resources>
+    <string name="cu_back">Back</string>
+    <string name="cu_bridge_components">Bridge components</string>
+    <string name="cu_main_app_build">Main app · %1$s (build %2$d)</string>
+    <string name="cu_check_for_bridge_updates">Check for Bridge updates</string>
+    <string name="cu_check_component_versions">Check component versions</string>
+    <string name="cu_downloading_and_verifying_the_apk">Downloading and verifying the APK…</string>
+    <string name="cu_install_from_file">Install from file…</string>
+    <string name="cu_continue_installation">Continue installation</string>
+    <string name="cu_uninstall_component">Uninstall component…</string>
+    <string name="cu_checking_the_installed_component">Checking the installed component…</string>
+    <string name="cu_drivedeck_permissions">DriveDeck permissions</string>
+    <string name="cu_the_apk_is_downloaded_from">The APK is downloaded from the component’s verified repository. Its signature and checksum are checked. Android confirms the installation.</string>
+    <string name="cu_not_installed">Not installed</string>
+    <string name="cu_installed_build">Installed: %1$s (build %2$d)</string>
+    <string name="cu_download">Download</string>
+    <string name="cu_update_to">Update to</string>
+    <string name="cu_could_not_check_the_component">Could not check the component.</string>
+    <string name="cu_checking_releases">Checking %1$s releases…</string>
+    <string name="cu_no_compatible_component_release_found">No compatible component release found.</string>
+    <string name="cu_available_to_install">Available to install.</string>
+    <string name="cu_up_to_date">Up to date.</string>
+    <string name="cu_a_new_version_is_available">A new version is available.</string>
+    <string name="cu_verified_build">Verified %1$s %2$s (build %3$d).</string>
+    <string name="cu_verifying_the_apk">Verifying the APK…</string>
+    <string name="cu_stop_the_component_session_and">Stop the component session and tap “Continue installation”.</string>
+    <string name="cu_allow_installs_from_bridge_as">Allow installs from Bridge as a source and come back here.</string>
+    <string name="cu_the_system_apk_installer_is">The system APK installer is unavailable.</string>
+    <string name="cu_could_not_open_the_system">Could not open the system dialog: %1$s</string>
+    <string name="cu_verifying_the_selected_apk">Verifying the selected APK…</string>
+    <string name="cu_installation_not_allowed_you_can">Installation not allowed. You can continue later.</string>
+    <string name="cu_component_installed">Component installed.</string>
+    <string name="cu_installation_not_completed_you_can">Installation not completed. You can try again.</string>
+    <string name="cu_component_uninstalled">Component uninstalled.</string>
+    <string name="cu_the_component_is_still_installed">The component is still installed.</string>
+    <string name="cu_no_extra_components_installed">No extra components installed.</string>
+    <string name="cu_version_build">Version %1$s (build %2$d) · %3$s</string>
+    <string name="cu_developer_s_update_page">Developer’s update page</string>
+    <string name="cu_update_from_apk">Update from APK…</string>
+    <string name="cu_stop_projection_with_this_component">Stop projection with this component and try again.</string>
+    <string name="cu_could_not_complete_the_action">Could not complete the action.</string>
+    <string name="cu_checking_the_apk_signature_and">Checking the APK signature and version…</string>
+    <string name="cu_could_not_open_dev_page">Could not open the developer’s page.</string>
+    <string name="cu_component_changed_reopen">The component has changed. Reopen its card.</string>
+    <string name="cu_system_dialog_unavailable">The system dialog is unavailable.</string>
+    <string name="cu_verified_version_build">Verified version %1$s (build %2$d).</string>
+    <string name="cu_allow_installs_source">Allow installs from Bridge as a source.</string>
+    <string name="cu_could_not_open_apk">Could not open the APK.</string>
+    <string name="cu_installation_not_allowed">Installation not allowed.</string>
+    <string name="cu_update_installed">Update installed.</string>
+    <string name="cu_installation_not_completed">Installation not completed.</string>
+    <string name="cu_stop_session_try_again">Stop the component session and try again.</string>
+    <string name="cu_could_not_open_file">Could not open the file.</string>
+</resources>

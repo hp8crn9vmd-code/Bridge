@@ -68,42 +68,42 @@ class DesktopOnboardingActivity : Activity() {
         }
         ui.brand(header, 64)
         ui.text(header, getString(R.string.app_name), 27f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        ui.text(body, "Initial setup · ${step + 1} of 3", 15f)
-        ui.text(body, "Components → Permissions → Activation", 13f)
+        ui.text(body, getString(R.string.onbd_initial_setup_of_3, step + 1), 15f)
+        ui.text(body, getString(R.string.onbd_components_permissions_activation), 13f)
         when (step) {
             0 -> components(body)
             1 -> permissions(body)
             else -> return
         }
-        if (step < 2) ui.button(body, "Next") { moveTo(step + 1) }
+        if (step < 2) ui.button(body, getString(R.string.onbd_next)) { moveTo(step + 1) }
             .isEnabled = step != 0 || profileAvailable()
-        if (step > 0) ui.button(body, "Back") { moveTo(step - 1) }
-        ui.button(body, "Close setup") { closeSetup() }
+        if (step > 0) ui.button(body, getString(R.string.onbd_back)) { moveTo(step - 1) }
+        ui.button(body, getString(R.string.onbd_close_setup)) { closeSetup() }
     }
     private fun permissions(parent: LinearLayout) {
         val list = DesktopPermissionList(this, ui)
-        list.headswap(ui.section(parent, "Bridge permissions"))
-        list.drivedeck(ui.section(parent, "DriveDeck permissions"))
+        list.headswap(ui.section(parent, getString(R.string.onbd_bridge_permissions)))
+        list.drivedeck(ui.section(parent, getString(R.string.onbd_drivedeck_permissions)))
     }
     private fun components(parent: LinearLayout) {
-        val card = ui.section(parent, "1. Components")
+        val card = ui.section(parent, getString(R.string.onbd_1_components))
         val selected = DesktopComponents.selected(this).takeIf { prefs.desktopMode == DesktopModePolicy.ANDROID_DESKTOP }
         val name = selected?.let(DesktopProfilePicker::name) ?: when (prefs.desktopMode) {
-            DesktopModePolicy.DRIVEDECK -> "DriveDeck"
-            DesktopModePolicy.SAMSUNG_DEX -> "Samsung DeX"
-            else -> "Android Desktop"
+            DesktopModePolicy.DRIVEDECK -> getString(R.string.onbd_drivedeck)
+            DesktopModePolicy.SAMSUNG_DEX -> getString(R.string.onbd_samsung_dex)
+            else -> getString(R.string.onbd_android_desktop)
         }
-        ui.text(card, "Desktop: $name", 18f, true)
+        ui.text(card, getString(R.string.onbd_desktop, name), 18f, true)
         ui.text(card, when (prefs.desktopMode) {
-            DesktopModePolicy.DRIVEDECK -> "DriveDeck is not available in Bridge: no build is signed for it. Choose Android Desktop."
-            DesktopModePolicy.SAMSUNG_DEX -> "The Samsung desktop is used. It needs no separate component; the access method is chosen in the activation step."
-            else -> if (selected != null) "An installed compatible component is selected. Its updates and permissions are in the catalog."
-                else "Android Desktop is built in. Installing extra components is optional."
+            DesktopModePolicy.DRIVEDECK -> getString(R.string.onbd_drivedeck_is_not_available_in)
+            DesktopModePolicy.SAMSUNG_DEX -> getString(R.string.onbd_the_samsung_desktop_is_used)
+            else -> if (selected != null) getString(R.string.onbd_an_installed_compatible_component_is)
+                else getString(R.string.onbd_android_desktop_is_built_in)
         })
-        ui.button(card, "Bridge components") { startActivity(Intent(this, ComponentUpdatesActivity::class.java)) }
-        ui.button(card, "Choose desktop") { chooseProfile() }
-        ui.text(card, if (profileAvailable()) "Desktop ready for setup ✓"
-            else "Install the selected component or choose the built-in Android Desktop to continue.", 14f)
+        ui.button(card, getString(R.string.onbd_bridge_components)) { startActivity(Intent(this, ComponentUpdatesActivity::class.java)) }
+        ui.button(card, getString(R.string.onbd_choose_desktop)) { chooseProfile() }
+        ui.text(card, if (profileAvailable()) getString(R.string.onbd_desktop_ready_for_setup)
+            else getString(R.string.onbd_install_the_selected_component_or), 14f)
     }
 
     private fun profileAvailable() = profileAvailable(this, prefs)
@@ -115,17 +115,17 @@ class DesktopOnboardingActivity : Activity() {
         DesktopProfilePicker.show(this, prefs.desktopMode, ::choiceUnlocked) { mode, entry, media ->
             if (DesktopBackendTransitionPolicy.requiresActivationEnd(DelegatedDesktopAccess.ownsActivation,
                     prefs.accessMode, prefs.accessModeFor(mode))) {
-                AlertDialog.Builder(this).setTitle("Change access method")
-                    .setMessage("First end the current activation on the “Activation” screen, then choose this desktop.")
-                    .setPositiveButton("Open activation") { _, _ -> openActivation() }
-                    .setNegativeButton("Cancel", null).show()
+                AlertDialog.Builder(this).setTitle(getString(R.string.onbd_change_access_method))
+                    .setMessage(getString(R.string.onbd_first_end_the_current_activation))
+                    .setPositiveButton(getString(R.string.onbd_open_activation)) { _, _ -> openActivation() }
+                    .setNegativeButton(getString(R.string.onbd_cancel), null).show()
                 return@show
             }
             if (entry == null) DesktopComponents.clear(this)
             else if (!DesktopComponents.select(this, entry, media)) {
-                AlertDialog.Builder(this).setTitle("The component has changed")
-                    .setMessage("Reopen the profile list and check the installed component.")
-                    .setPositiveButton("Got it", null).show()
+                AlertDialog.Builder(this).setTitle(getString(R.string.onbd_the_component_has_changed))
+                    .setMessage(getString(R.string.onbd_reopen_the_profile_list_and))
+                    .setPositiveButton(getString(R.string.onbd_got_it), null).show()
                 return@show
             }
             prefs.desktopMode = mode
@@ -174,9 +174,9 @@ class DesktopOnboardingActivity : Activity() {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))) {
                 try { activity.startActivity(intent); return } catch (_: RuntimeException) { }
             }
-            AlertDialog.Builder(activity).setTitle("Background activity")
-                .setMessage("Open phone Settings → Apps → Bridge → Battery and allow unrestricted usage.")
-                .setPositiveButton("Got it", null).show()
+            AlertDialog.Builder(activity).setTitle(getString(R.string.onbd_background_activity))
+                .setMessage(getString(R.string.onbd_open_phone_settings_apps_bridge))
+                .setPositiveButton(getString(R.string.onbd_got_it), null).show()
         }
     }
 }

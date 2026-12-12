@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hu_connecting_the_desktop">جارٍ توصيل سطح المكتب…</string>
+    <string name="hu_the_desktop_remains_open_until">يبقى سطح المكتب مفتوحاً حتى تنتهي جلسة CarLife</string>
+    <string name="hu_app_sidebar">الشريط الجانبي للتطبيقات</string>
+    <string name="hu_back">رجوع</string>
+    <string name="hu_home">الرئيسية</string>
+    <string name="hu_loading_apps">جارٍ تحميل التطبيقات…</string>
+    <string name="hu_no_apps_found">لم يُعثر على تطبيقات</string>
+    <string name="hu_android_desktop">سطح مكتب Android</string>
+    <string name="hu_could_not_get_the_app">تعذّر الحصول على قائمة التطبيقات. عُد إلى سطح المكتب مرة أخرى.</string>
+    <string name="hu_remove_from_sidebar">إزالة من الشريط الجانبي</string>
+    <string name="hu_pin_to_sidebar">تثبيت في الشريط الجانبي</string>
+    <string name="hu_open_the_panel">فتح لوحة «%1$s»</string>
+    <string name="hu_opening">جارٍ فتح %1$s…</string>
+    <string name="hu_component_is_unavailable">المكوّن «%1$s» غير متاح</string>
+    <string name="hu_the_desktop_connection_is_not">اتصال سطح المكتب غير جاهز بعد أو انتهى</string>
+    <string name="hu_may_use_a_window_that">قد يستخدم «%1$s» نافذة مفتوحة على الهاتف. هل تنقلها إلى الشاشة؟</string>
+    <string name="hu_open_on_head_unit">فتح على الشاشة</string>
+    <string name="hu_choose_another">اختيار غيره</string>
+    <string name="hu_choose_an_app_for_the">اختر تطبيقاً للنافذة الثانية.</string>
+    <string name="hu_turn_on_the_phone_screen">تشغيل شاشة الهاتف؟</string>
+    <string name="hu_dim_the_phone_screen">تعتيم شاشة الهاتف؟</string>
+    <string name="hu_turn_off_the_phone_screen">إطفاء شاشة الهاتف؟</string>
+    <string name="hu_request_from_the_panel">طلب من لوحة «%1$s».</string>
+    <string name="hu_cancel">إلغاء</string>
+    <string name="hu_no_app_is_set_for">لم يُحدَّد تطبيق لزر الشاشة هذا. اختر واحداً من قائمة التطبيقات.</string>
+    <string name="hu_navigation">الملاحة</string>
+    <string name="hu_music">الموسيقى</string>
+    <string name="hu_yes">نعم</string>
+</resources>

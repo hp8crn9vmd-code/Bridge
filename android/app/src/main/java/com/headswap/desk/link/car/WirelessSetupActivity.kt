@@ -1,5 +1,6 @@
 package com.headswap.desk.link.car
 
+import com.headswap.desk.R
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -37,32 +38,32 @@ class WirelessSetupActivity : Activity() {
         val scroll = ScrollView(this).apply { setBackgroundColor(ui.background); addView(content) }
         setContentView(scroll)
         ui.button(content, "‹ Connection") { finish() }
-        ui.text(content, "CarLife over Wi-Fi", 26f, true)
-        ui.text(content, "For head units with wireless CarLife. Bridge activation is a separate step on the home screen.")
-        val connection = ui.section(content, "Connection")
-        ui.toggle(connection, "Wireless connection", WirelessPrefs(this).enabled) {
+        ui.text(content, getString(R.string.wl_carlife_over_wi_fi), 26f, true)
+        ui.text(content, getString(R.string.wl_for_head_units_with_wireless))
+        val connection = ui.section(content, getString(R.string.wl_connection))
+        ui.toggle(connection, getString(R.string.wl_wireless_connection), WirelessPrefs(this).enabled) {
             WirelessPrefs(this).enabled = it
             updateStatus()
         }
         status = ui.text(connection, "")
-        ui.button(connection, "Allow connection") { withPermissions { updateStatus() } }
-        ui.button(connection, "Connect over Wi-Fi") { withPermissions { WirelessCarLife.startReady(this); updateStatus() } }
-        ui.text(connection, "Turn on the phone’s Wi-Fi and Bluetooth. Open wireless CarLife on the head unit. The connection, picture and sound go over Wi-Fi.")
-        ui.button(connection, "Open Wi-Fi") { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
-        ui.button(connection, "Open Bluetooth") { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+        ui.button(connection, getString(R.string.wl_allow_connection)) { withPermissions { updateStatus() } }
+        ui.button(connection, getString(R.string.wl_connect_over_wi_fi)) { withPermissions { WirelessCarLife.startReady(this); updateStatus() } }
+        ui.text(connection, getString(R.string.wl_turn_on_the_phone_s))
+        ui.button(connection, getString(R.string.wl_open_wi_fi)) { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
+        ui.button(connection, getString(R.string.wl_open_bluetooth)) { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
 
-        val car = ui.section(content, "My head unit")
+        val car = ui.section(content, getString(R.string.wl_my_head_unit))
         selectedCar = ui.text(car, "")
-        ui.text(car, "Choose the head unit’s paired Bluetooth device. When it appears, Bridge can start the connection automatically if desktop access is active.")
-        ui.button(car, "Choose head unit") { withPermissions { CarPairing.start(this) } }
-        ui.button(car, "Forget head unit") { CarPairing.forget(this); updateStatus() }
+        ui.text(car, getString(R.string.wl_choose_the_head_unit_s))
+        ui.button(car, getString(R.string.wl_choose_head_unit)) { withPermissions { CarPairing.start(this) } }
+        ui.button(car, getString(R.string.wl_forget_head_unit)) { CarPairing.forget(this); updateStatus() }
 
-        val wifi = ui.section(content, "Head unit network")
+        val wifi = ui.section(content, getString(R.string.wl_head_unit_network))
         network = ui.text(wifi, "")
-        ui.text(wifi, "Wi-Fi Direct is set up over Bluetooth automatically. If the head unit uses its own hotspot, enter its network. If it connects to the phone’s hotspot, turn the hotspot on in Android settings.")
-        ui.button(wifi, "Set head unit network") { editNetwork() }
-        ui.button(wifi, "Remove network") { CarWifi(this).clear(); updateStatus() }
-        ui.text(content, "This mode requires the head unit itself to support wireless CarLife. Bluetooth alone is not enough.")
+        ui.text(wifi, getString(R.string.wl_wi_fi_direct_is_set))
+        ui.button(wifi, getString(R.string.wl_set_head_unit_network)) { editNetwork() }
+        ui.button(wifi, getString(R.string.wl_remove_network)) { CarWifi(this).clear(); updateStatus() }
+        ui.text(content, getString(R.string.wl_this_mode_requires_the_head))
     }
 
     override fun onResume() { super.onResume(); main.removeCallbacks(refresh); main.post(refresh) }
@@ -71,17 +72,17 @@ class WirelessSetupActivity : Activity() {
     private fun updateStatus() {
         if (!::status.isInitialized) return
         status.text = WirelessCarLife.unavailableReason(this) ?: when {
-            CarLifeState.wirelessSession && CarLifeState.running -> "CarLife connected over Wi-Fi"
+            CarLifeState.wirelessSession && CarLifeState.running -> getString(R.string.wl_carlife_connected_over_wi_fi)
             CarLifeState.wireless != null -> CarLifeState.wireless
-            else -> "Ready to connect"
+            else -> getString(R.string.wl_ready_to_connect)
         }
-        selectedCar.text = CarProfile(this).let { it.btName ?: if (it.isSet) "Head unit selected" else "No head unit selected yet" }
-        network.text = CarWifi(this).ssid?.let { "Saved network: $it" } ?: "No network set manually"
+        selectedCar.text = CarProfile(this).let { it.btName ?: if (it.isSet) getString(R.string.wl_head_unit_selected) else getString(R.string.wl_no_head_unit_selected_yet) }
+        network.text = CarWifi(this).ssid?.let { getString(R.string.wl_saved_network, it) } ?: getString(R.string.wl_no_network_set_manually)
     }
 
     private fun withPermissions(action: () -> Unit) {
         if (!WirelessPrefs(this).enabled) {
-            status.text = "Turn on wireless connection first"
+            status.text = getString(R.string.wl_turn_on_wireless_connection_first)
             return
         }
         val missing = WirelessCarLife.missingPermissions(this)
@@ -110,28 +111,28 @@ class WirelessSetupActivity : Activity() {
         val saved = CarWifi(this)
         val box = ui.column().apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0) }
         val name = EditText(this).apply {
-            hint = "Head unit Wi-Fi network name"
+            hint = getString(R.string.wl_head_unit_wi_fi_network)
             setSingleLine(true)
             setText(saved.ssid)
         }
         val password = EditText(this).apply {
-            hint = "Password, empty for an open network"
+            hint = getString(R.string.wl_password_empty_for_an_open)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
             isSaveEnabled = false
             setText(saved.pass)
         }
         box.addView(name); box.addView(password)
-        val dialog = AlertDialog.Builder(this).setTitle("Head unit network").setView(box)
-            .setPositiveButton("Save", null).setNegativeButton("Cancel", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle(getString(R.string.wl_head_unit_network)).setView(box)
+            .setPositiveButton(getString(R.string.wl_save), null).setNegativeButton(getString(R.string.wl_cancel), null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val ssid = name.text.toString()
                 val pass = password.text.toString()
                 if (ssid.isBlank() || ssid.toByteArray(Charsets.UTF_8).size > 32) {
-                    name.error = "Enter a network name up to 32 bytes"
+                    name.error = getString(R.string.wl_enter_a_network_name_up)
                 } else if (pass.isNotEmpty() && pass.length !in 8..63) {
-                    password.error = "The password must be 8–63 characters"
+                    password.error = getString(R.string.wl_the_password_must_be_8)
                 } else {
                     saved.save(ssid, pass)
                     dialog.dismiss()

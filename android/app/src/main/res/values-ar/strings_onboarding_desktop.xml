@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onbd_initial_setup_of_3">الإعداد الأولي · %1$d من 3</string>
+    <string name="onbd_components_permissions_activation">المكوّنات ← الأذونات ← التفعيل</string>
+    <string name="onbd_next">التالي</string>
+    <string name="onbd_back">رجوع</string>
+    <string name="onbd_close_setup">إغلاق الإعداد</string>
+    <string name="onbd_bridge_permissions">أذونات Bridge</string>
+    <string name="onbd_drivedeck_permissions">أذونات DriveDeck</string>
+    <string name="onbd_1_components">1. المكوّنات</string>
+    <string name="onbd_drivedeck">DriveDeck</string>
+    <string name="onbd_samsung_dex">Samsung DeX</string>
+    <string name="onbd_android_desktop">سطح مكتب Android</string>
+    <string name="onbd_desktop">سطح المكتب: %1$s</string>
+    <string name="onbd_drivedeck_is_not_available_in">DriveDeck غير متاح في Bridge: لا توجد نسخة موقّعة له. اختر سطح مكتب Android.</string>
+    <string name="onbd_the_samsung_desktop_is_used">يُستخدم سطح مكتب Samsung. لا يحتاج إلى مكوّن منفصل، وتُختار طريقة الوصول في خطوة التفعيل.</string>
+    <string name="onbd_an_installed_compatible_component_is">تم اختيار مكوّن متوافق مثبّت. تحديثاته وأذوناته في الكتالوج.</string>
+    <string name="onbd_android_desktop_is_built_in">سطح مكتب Android مدمج. تثبيت مكوّنات إضافية اختياري.</string>
+    <string name="onbd_bridge_components">مكوّنات Bridge</string>
+    <string name="onbd_choose_desktop">اختيار سطح المكتب</string>
+    <string name="onbd_desktop_ready_for_setup">سطح المكتب جاهز للإعداد ✓</string>
+    <string name="onbd_install_the_selected_component_or">ثبّت المكوّن المختار أو اختر سطح مكتب Android المدمج للمتابعة.</string>
+    <string name="onbd_change_access_method">تغيير طريقة الوصول</string>
+    <string name="onbd_first_end_the_current_activation">أنهِ التفعيل الحالي أولاً من شاشة «التفعيل»، ثم اختر سطح المكتب هذا.</string>
+    <string name="onbd_open_activation">فتح التفعيل</string>
+    <string name="onbd_cancel">إلغاء</string>
+    <string name="onbd_the_component_has_changed">تغيّر المكوّن</string>
+    <string name="onbd_reopen_the_profile_list_and">أعد فتح قائمة الملفات الشخصية وتحقق من المكوّن المثبّت.</string>
+    <string name="onbd_got_it">حسناً</string>
+    <string name="onbd_background_activity">النشاط في الخلفية</string>
+    <string name="onbd_open_phone_settings_apps_bridge">افتح إعدادات الهاتف ← التطبيقات ← Bridge ← البطارية واسمح بالاستخدام غير المقيّد.</string>
+</resources>

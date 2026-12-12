@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wl_carlife_over_wi_fi">CarLife عبر Wi-Fi</string>
+    <string name="wl_for_head_units_with_wireless">للشاشات التي تدعم CarLife اللاسلكي. تفعيل Bridge خطوة منفصلة في الشاشة الرئيسية.</string>
+    <string name="wl_connection">الاتصال</string>
+    <string name="wl_wireless_connection">الاتصال اللاسلكي</string>
+    <string name="wl_allow_connection">السماح بالاتصال</string>
+    <string name="wl_connect_over_wi_fi">الاتصال عبر Wi-Fi</string>
+    <string name="wl_turn_on_the_phone_s">شغّل Wi-Fi وBluetooth في الهاتف، وافتح CarLife اللاسلكي على الشاشة. يمر الاتصال والصورة والصوت عبر Wi-Fi.</string>
+    <string name="wl_open_wi_fi">فتح Wi-Fi</string>
+    <string name="wl_open_bluetooth">فتح Bluetooth</string>
+    <string name="wl_my_head_unit">شاشتي</string>
+    <string name="wl_choose_the_head_unit_s">اختر جهاز Bluetooth المقترن الخاص بالشاشة. عند ظهوره يستطيع Bridge بدء الاتصال تلقائياً إذا كان الوصول إلى سطح المكتب مفعّلاً.</string>
+    <string name="wl_choose_head_unit">اختيار الشاشة</string>
+    <string name="wl_forget_head_unit">نسيان الشاشة</string>
+    <string name="wl_head_unit_network">شبكة الشاشة</string>
+    <string name="wl_wi_fi_direct_is_set">يُضبط Wi-Fi Direct تلقائياً عبر Bluetooth. إذا كانت الشاشة تستخدم نقطة اتصال خاصة بها فأدخل شبكتها. وإذا كانت تتصل بنقطة اتصال الهاتف فشغّلها من إعدادات Android.</string>
+    <string name="wl_set_head_unit_network">ضبط شبكة الشاشة</string>
+    <string name="wl_remove_network">إزالة الشبكة</string>
+    <string name="wl_this_mode_requires_the_head">يتطلب هذا الوضع أن تدعم الشاشة نفسها CarLife اللاسلكي. Bluetooth وحده لا يكفي.</string>
+    <string name="wl_carlife_connected_over_wi_fi">CarLife متصل عبر Wi-Fi</string>
+    <string name="wl_ready_to_connect">جاهز للاتصال</string>
+    <string name="wl_head_unit_selected">تم اختيار الشاشة</string>
+    <string name="wl_no_head_unit_selected_yet">لم تُختر شاشة بعد</string>
+    <string name="wl_no_network_set_manually">لم تُضبط شبكة يدوياً</string>
+    <string name="wl_turn_on_wireless_connection_first">شغّل الاتصال اللاسلكي أولاً</string>
+    <string name="wl_head_unit_wi_fi_network">اسم شبكة Wi-Fi الخاصة بالشاشة</string>
+    <string name="wl_password_empty_for_an_open">كلمة المرور، فارغة للشبكة المفتوحة</string>
+    <string name="wl_save">حفظ</string>
+    <string name="wl_cancel">إلغاء</string>
+    <string name="wl_enter_a_network_name_up">أدخل اسم شبكة حتى 32 بايت</string>
+    <string name="wl_the_password_must_be_8">يجب أن تكون كلمة المرور من 8 إلى 63 حرفاً</string>
+    <string name="wl_saved_network">الشبكة المحفوظة: %1$s</string>
+</resources>
