@@ -10,7 +10,7 @@ class ComponentCatalogTest {
     private val sha = "a".repeat(64)
     private fun release(tag: String, code: Int, version: String = "0.6.7"): JSONObject {
         val name = "DriveDeck-HeadSwap-$version-code$code.apk"
-        val url = "https://github.com/${UpdateLogic.REPO}/releases/download/$tag/$name"
+        val url = "https://github.com/${UpdateLogic.COMPONENT_REPO}/releases/download/$tag/$name"
         return JSONObject().put("tag_name", tag).put("prerelease", true).put("assets", JSONArray().put(
             JSONObject().put("name", name).put("size", 1550).put("digest", "sha256:$sha")
                 .put("state", "uploaded").put("browser_download_url", url)))
@@ -28,7 +28,7 @@ class ComponentCatalogTest {
         assertEquals(2L, latest.code)
         assertEquals("0.52-headswap.2", latest.version)
         assertNull(ComponentCatalog.newest(page(item), dd, null))
-        a.put("browser_download_url", "https://github.com/${UpdateLogic.REPO}/releases/download/$tag/$name")
+        a.put("browser_download_url", "https://github.com/${UpdateLogic.COMPONENT_REPO}/releases/download/$tag/$name")
         assertNull(ComponentCatalog.newest(page(item), spec, null))
     }
     @Test fun perAppDpiCompanionCanUpdateAnExistingCode304FromAHostRelease() {
