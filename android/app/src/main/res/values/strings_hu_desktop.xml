@@ -2,7 +2,6 @@
 <!-- AndroidDesktopActivity.kt: moved from code for translation (UX roadmap 1.1) -->
 <resources>
     <string name="hu_connecting_the_desktop">Connecting the desktop…</string>
-    <string name="hu_the_desktop_remains_open_until">The desktop remains open until its CarLife session ends</string>
     <string name="hu_app_sidebar">App sidebar</string>
     <string name="hu_back">Back</string>
     <string name="hu_home">Home</string>

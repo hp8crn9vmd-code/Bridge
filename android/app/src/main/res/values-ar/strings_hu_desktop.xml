@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hu_connecting_the_desktop">جارٍ توصيل سطح المكتب…</string>
-    <string name="hu_the_desktop_remains_open_until">يبقى سطح المكتب مفتوحاً حتى تنتهي جلسة CarLife</string>
     <string name="hu_app_sidebar">الشريط الجانبي للتطبيقات</string>
     <string name="hu_back">رجوع</string>
     <string name="hu_home">الرئيسية</string>

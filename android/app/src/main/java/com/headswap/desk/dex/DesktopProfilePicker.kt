@@ -9,7 +9,7 @@ import com.headswap.desk.component.DesktopComponents
 
 /** Profile names belong to the phone UI. Independent profiles run on the Android Desktop engine. */
 internal object DesktopProfilePicker {
-    fun name(entry: DesktopComponentEntry) = when {
+    fun name(activity: Activity, entry: DesktopComponentEntry) = when {
         entry.modeId != "carbridge" -> entry.label
         entry.packageName == "com.example.headswap.panel.carbridgepreview" ->
             if (entry.dashboard) activity.getString(R.string.prof_carbridge_bridge_panel) else activity.getString(R.string.prof_carbridge_sdk_test)
@@ -38,7 +38,7 @@ internal object DesktopProfilePicker {
                 text = activity.getString(R.string.prof_allow_showing_the_current_track)
                 isChecked = DesktopComponents.mediaAllowed(activity, entry)
             } else null
-            val dialog = AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_use_the_profile, name(entry)))
+            val dialog = AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_use_the_profile, name(activity, entry)))
                 .setMessage(activity.getString(R.string.prof_details, entry.appLabel, entry.packageName, entry.componentName.className, entry.versionName, entry.versionCode, entry.signerSha256.sorted().joinToString("\n")))
                 .setPositiveButton(activity.getString(R.string.prof_use)) { _, _ -> if (unlocked()) apply(DesktopModePolicy.ANDROID_DESKTOP, entry, media?.isChecked == true) }
                 .setNegativeButton(activity.getString(R.string.prof_cancel), null)
@@ -48,7 +48,7 @@ internal object DesktopProfilePicker {
         builtin(activity.getString(R.string.prof_android_desktop), DesktopModePolicy.ANDROID_DESKTOP)
         val carBridgeTitle = when (carBridge.size) {
             0 -> activity.getString(R.string.prof_carbridge_not_installed)
-            1 -> name(carBridge.single())
+            1 -> name(activity, carBridge.single())
             else -> activity.getString(R.string.prof_carbridge)
         }
         row(carBridgeTitle, selected?.modeId == "carbridge") {
@@ -67,7 +67,7 @@ internal object DesktopProfilePicker {
             builtin(activity.getString(R.string.prof_drivedeck), DesktopModePolicy.DRIVEDECK)
         if (SamsungDexCapability.isAvailable(activity)) builtin(activity.getString(R.string.prof_samsung_dex_shizuku), DesktopModePolicy.SAMSUNG_DEX)
         for (entry in installed.filterNot { it.modeId == "carbridge" }) {
-            row("${name(entry)} · ${entry.packageName}", selected?.componentName == entry.componentName) { choose(entry) }
+            row("${name(activity, entry)} · ${entry.packageName}", selected?.componentName == entry.componentName) { choose(entry) }
         }
         AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_desktop_profile))
             .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, index ->

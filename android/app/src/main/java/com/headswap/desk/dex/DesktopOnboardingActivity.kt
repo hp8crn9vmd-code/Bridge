@@ -174,9 +174,9 @@ class DesktopOnboardingActivity : Activity() {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))) {
                 try { activity.startActivity(intent); return } catch (_: RuntimeException) { }
             }
-            AlertDialog.Builder(activity).setTitle(getString(R.string.onbd_background_activity))
-                .setMessage(getString(R.string.onbd_open_phone_settings_apps_bridge))
-                .setPositiveButton(getString(R.string.onbd_got_it), null).show()
+            AlertDialog.Builder(activity).setTitle(activity.getString(R.string.onbd_background_activity))
+                .setMessage(activity.getString(R.string.onbd_open_phone_settings_apps_bridge))
+                .setPositiveButton(activity.getString(R.string.onbd_got_it), null).show()
         }
     }
 }

@@ -290,7 +290,7 @@ class AndroidDesktopActivity : Activity() {
         if (::pane.isInitialized && ownsDisplay()) { if (dashboard) revealProfile() else pane.home() }
     }
 
-    @Deprecated(getString(R.string.hu_the_desktop_remains_open_until))
+    @Deprecated("The desktop remains open until its CarLife session ends")
     override fun onBackPressed() {
         if (::pane.isInitialized && ownsDisplay()) {
             if (dashboard && !targetVisible) musicPane.back()
