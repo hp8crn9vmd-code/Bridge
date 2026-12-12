@@ -9,6 +9,7 @@
 !/docs/screenshot.jpg
 /pc-headunit/out/
 /pc-headunit/certs/
+/tools/headunit-emulator/out/
 
 # python
 **/.pytest_cache/
