@@ -88,7 +88,7 @@ class DesktopOnboardingActivity : Activity() {
     private fun components(parent: LinearLayout) {
         val card = ui.section(parent, getString(R.string.onbd_1_components))
         val selected = DesktopComponents.selected(this).takeIf { prefs.desktopMode == DesktopModePolicy.ANDROID_DESKTOP }
-        val name = selected?.let(DesktopProfilePicker::name) ?: when (prefs.desktopMode) {
+        val name = selected?.let { DesktopProfilePicker.name(this, it) } ?: when (prefs.desktopMode) {
             DesktopModePolicy.DRIVEDECK -> getString(R.string.onbd_drivedeck)
             DesktopModePolicy.SAMSUNG_DEX -> getString(R.string.onbd_samsung_dex)
             else -> getString(R.string.onbd_android_desktop)
