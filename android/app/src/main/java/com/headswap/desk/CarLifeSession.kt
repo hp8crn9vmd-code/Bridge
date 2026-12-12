@@ -140,6 +140,7 @@ class CarLifeSession(
     private val navigationStreetPresentation = NavigationStreetPresentation(cfg.metaNaviStreetNames)
 
     private val t0 = SystemClock.elapsedRealtime()
+    private val writeStall = com.headswap.desk.link.WriteStallGuard()
     private val metrics = com.headswap.desk.diag.SessionMetrics(t0, runCatching { thermal.batteryPercent() }.getOrDefault(-1))
     private val desktopAudioOutputLease = DesktopAudioOutputLease(t0)
     private val desktopVideoDelivery = DesktopVideoDelivery()
@@ -248,6 +249,7 @@ class CarLifeSession(
         sched.scheduleWithFixedDelay({ tick() }, 1, 1, TimeUnit.SECONDS)
         sched.scheduleWithFixedDelay({ pauseHeartbeat() }, PAUSE_HEARTBEAT_MS, PAUSE_HEARTBEAT_MS, TimeUnit.MILLISECONDS)
         sched.scheduleWithFixedDelay({ adaptBitrate() }, 1000, BITRATE_POLL_MS, TimeUnit.MILLISECONDS)
+        sched.scheduleWithFixedDelay({ checkWriteStall() }, 1000, com.headswap.desk.link.WriteStallGuard.POLL_MS, TimeUnit.MILLISECONDS)
         sched.scheduleWithFixedDelay({ mobisKeepalive() }, MOBIS_KEEPALIVE_POLL_MS, MOBIS_KEEPALIVE_POLL_MS, TimeUnit.MILLISECONDS)
         sched.scheduleWithFixedDelay({
             if (navigationEnabled) bridge.refreshDesktopNavigation(this)
@@ -1774,13 +1776,35 @@ class CarLifeSession(
 
     private fun thermalName(status: Int): String = THERMAL_NAMES.getOrElse(status) { "$status" }
 
+    /** Roadmap 1.3: suspend the encoder while one video write is blocked, resume with a key frame. */
+    private fun checkWriteStall() {
+        try {
+            if (closed.get()) return
+            val age = transport.videoWriteAgeMs
+            when (writeStall.update(age)) {
+                com.headswap.desk.link.WriteStallGuard.Action.SUSPEND -> {
+                    val applied = bridge.setVideoSuspended(this, true)
+                    AppLog.i("VIDEO STALL: ГУ не читает ${age} мс, энкодер ${if (applied) "приостановлен" else "не найден"} (#${writeStall.stalls})")
+                }
+                com.headswap.desk.link.WriteStallGuard.Action.RESUME -> {
+                    val applied = bridge.setVideoSuspended(this, false)
+                    source?.requestKeyFrame()
+                    AppLog.i("VIDEO STALL: запись пошла, энкодер ${if (applied) "возобновлён с ключевым кадром" else "не найден"}")
+                }
+                null -> Unit
+            }
+        } catch (e: Exception) {
+            AppLog.e("VIDEO STALL", e)
+        }
+    }
+
     /** Roadmap 1.1: one `SESSION METRICS` line per session (docs/ROADMAP.md). */
     private fun logMetrics(reason: String) {
         try {
             val now = SystemClock.elapsedRealtime()
             metrics.sample(now, vFrames, transport.videoWriteAgeMs, thermalStatus)
             AppLog.i(metrics.line(now, reason, transport.caps.kind, vFrames, thermal.batteryPercent(),
-                transport.framingLost, transport.framingRecovered, transport.framingRecoveredUnder1s), ui = false)
+                transport.framingLost, transport.framingRecovered, transport.framingRecoveredUnder1s, writeStall.stalls), ui = false)
         } catch (e: Exception) {
             AppLog.e("SESSION METRICS", e)
         }
