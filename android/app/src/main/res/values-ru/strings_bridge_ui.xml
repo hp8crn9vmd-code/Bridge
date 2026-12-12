@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_phone_screen">Экран телефона</string>
+    <string name="bridge_link_idle">Отключено</string>
+    <string name="bridge_link_connecting">Подключение</string>
+    <string name="bridge_link_connected">Подключено</string>
+    <string name="bridge_desktop_navigation">Навигация</string>
+    <string name="bridge_desktop_music">Музыка</string>
+    <string name="bridge_desktop_pin_hint">Удерживайте и перетащите приложение, чтобы закрепить его на панели.</string>
+</resources>

@@ -66,17 +66,18 @@ class DesktopOnboardingActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             body.addView(this, LinearLayout.LayoutParams(-1, -2))
         }
-        ui.brand(header, 64)
+        ui.brand(header, 48)
         ui.text(header, getString(R.string.app_name), 27f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         ui.text(body, "Первоначальная настройка · ${step + 1} из 3", 15f)
         ui.text(body, "Компоненты → Разрешения → Активация", 13f)
+        ui.setupProgress(body, step + 1)
         when (step) {
             0 -> components(body)
             1 -> permissions(body)
             else -> return
         }
         if (step < 2) ui.button(body, "Далее") { moveTo(step + 1) }
-            .isEnabled = step != 0 || profileAvailable()
+            .also(ui::primary).isEnabled = step != 0 || profileAvailable()
         if (step > 0) ui.button(body, "Назад") { moveTo(step - 1) }
         ui.button(body, "Закрыть настройку") { closeSetup() }
     }

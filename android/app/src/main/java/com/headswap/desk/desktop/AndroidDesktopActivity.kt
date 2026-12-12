@@ -12,7 +12,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -40,6 +39,7 @@ import com.headswap.desk.component.DesktopComponentEntry
 import com.headswap.desk.component.DesktopComponents
 import com.headswap.desk.component.PanelLaunchSession
 import com.headswap.desk.AppLog
+import com.headswap.desk.BrandArtwork
 import com.headswap.desk.BridgeService
 import com.headswap.desk.CarLifeState
 import com.headswap.desk.component.api.ProfileContract
@@ -52,6 +52,7 @@ import com.headswap.desk.R
 import com.headswap.desk.dex.DexState
 import com.headswap.desk.embed.EmbeddedSessionRegistry
 import com.headswap.desk.embed.GuidancePaneVisibility
+import com.headswap.desk.ui.BridgeAppearance
 import java.util.concurrent.Executors
 
 /** Own launcher for the session's second display. It never becomes the phone's HOME app. */
@@ -184,6 +185,11 @@ class AndroidDesktopActivity : Activity() {
     private data class LoadedApps(val entries: List<DesktopAppCatalog.Entry>, val icons: Map<String, Drawable>)
 
     private lateinit var panelButton: Button
+    private lateinit var catalogActions: LinearLayout
+    private lateinit var navigationButton: Button
+    private lateinit var musicButton: Button
+    private var compactCatalog = false
+    private val appTileHeight get() = dp(if (compactCatalog) 92 else 120)
     private var panelChoice: DesktopComponentEntry? = null
     @Volatile private var panelSession: PanelLaunchSession? = null
     @Volatile private var panelPlaced = false
@@ -312,7 +318,7 @@ class AndroidDesktopActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR // The rail stays on the physical left in every locale.
             visibility = View.INVISIBLE
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(BridgeAppearance.canvas)
         }
         layout.setOnApplyWindowInsetsListener { view, insets ->
             val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -321,16 +327,18 @@ class AndroidDesktopActivity : Activity() {
         }
         val displayWidth = resources.displayMetrics.widthPixels
         val displayHeight = resources.displayMetrics.heightPixels
-        val railWidth = dp(72).coerceAtMost(displayWidth / 5)
-        val buttonHeight = dp(60).coerceAtMost(displayHeight / 4)
+        compactCatalog = displayHeight < dp(320) || displayWidth < dp(500)
+        val railWidth = dp(if (compactCatalog) 64 else 72).coerceAtMost(displayWidth / 5)
+        val buttonHeight = dp(if (compactCatalog) 52 else 60).coerceAtMost(displayHeight / 4)
         sidebar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(23, 30, 39))
+            setPadding(dp(5), dp(6), dp(5), dp(6))
+            setBackgroundColor(BridgeAppearance.surface)
         }
         rail = ListView(this).apply {
             adapter = railAdapter
             divider = null
-            setSelector(android.graphics.drawable.ColorDrawable(Color.argb(105, 70, 165, 110)))
+            setSelector(android.graphics.drawable.ColorDrawable(Color.argb(55, 255, 205, 112)))
             contentDescription = "Панель приложений"
             setOnItemClickListener { _, _, position, _ -> pinnedEntries.getOrNull(position)?.let { launchApp(it) } }
             setOnItemLongClickListener { _, row, position, _ ->
@@ -340,6 +348,10 @@ class AndroidDesktopActivity : Activity() {
         }
         railDrag = DesktopRailDrag(layout, rail, ::dropOnRail, ::showPinMenu)
         sidebar.addView(rail, LinearLayout.LayoutParams(-1, 0, 1f))
+        sidebar.addView(View(this).apply {
+            setBackgroundColor(BridgeAppearance.border)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(6); bottomMargin = dp(3) })
         backButton = navButton("Назад", com.headswap.desk.R.drawable.desktop_back) {
             if (ownsDisplay()) pane.back()
         }
@@ -377,7 +389,7 @@ class AndroidDesktopActivity : Activity() {
             setChildInputFocus(dashboard && panelPlaced)
             menu.visibility = View.VISIBLE
             if (dashboard) targetGuidance.show(false)
-            status.setTextColor(Color.rgb(180, 190, 203))
+            status.setTextColor(BridgeAppearance.muted)
             status.text = when {
                 entries.isNotEmpty() -> catalogHint()
                 loading -> "Загружаю приложения…"
@@ -389,39 +401,58 @@ class AndroidDesktopActivity : Activity() {
         appsWindow.addView(pane.view, FrameLayout.LayoutParams(-1, -1))
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
-            setPadding(dp(24), dp(18), dp(24), dp(12))
+            setBackgroundColor(BridgeAppearance.canvas)
+            val gutter = dp(if (compactCatalog) 12 else 22)
+            setPadding(gutter, dp(if (compactCatalog) 8 else 16), gutter, dp(10))
         }
-        body.addView(TextView(this).apply {
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val brandSize = dp(if (compactCatalog) 32 else 42)
+        header.addView(ImageView(this).apply {
+            setImageBitmap(BrandArtwork.bitmap(resources))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(brandSize, brandSize).apply { marginEnd = dp(10) })
+        header.addView(TextView(this).apply {
             text = "Android Desktop"
-            textSize = 28f
-            setTextColor(Color.WHITE)
+            textSize = if (compactCatalog) 21f else 26f
+            setTextColor(BridgeAppearance.text)
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(8), 0, dp(8), dp(6))
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            isAccessibilityHeading = true
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        body.addView(header, LinearLayout.LayoutParams(-1, -2))
         status = TextView(this).apply {
             text = "Подключение рабочего стола…"
             textSize = 15f
-            setTextColor(Color.rgb(180, 190, 203))
-            setPadding(dp(8), 0, dp(8), dp(16))
+            setTextColor(BridgeAppearance.muted)
+            setPadding(0, dp(4), 0, dp(10))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         body.addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        panelButton = Button(this).apply {
-            isAllCaps = false
+        panelButton = catalogButton("").apply {
             visibility = View.GONE
             setOnClickListener { panelChoice?.let(::openPanel) }
         }
-        body.addView(panelButton, LinearLayout.LayoutParams(-1, -2))
+        body.addView(panelButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        catalogActions = LinearLayout(this).apply { visibility = View.GONE }
+        navigationButton = catalogButton(getString(R.string.bridge_desktop_navigation), R.drawable.ic_desktop_direction).apply {
+            setOnClickListener { if (ownsDisplay()) openHardwareCategory(Intent.CATEGORY_APP_MAPS) }
+        }
+        musicButton = catalogButton(getString(R.string.bridge_desktop_music), R.drawable.ic_desktop_music).apply {
+            setOnClickListener { if (ownsDisplay()) openHardwareCategory(Intent.CATEGORY_APP_MUSIC) }
+        }
+        catalogActions.addView(navigationButton, LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = dp(6) })
+        catalogActions.addView(musicButton, LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) })
+        body.addView(catalogActions, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(12) })
+        body.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateCatalogActions() }
         grid = GridView(this).apply {
             numColumns = GridView.AUTO_FIT
-            columnWidth = dp(156)
+            columnWidth = dp(if (compactCatalog) 112 else 144)
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
-            horizontalSpacing = dp(12)
-            verticalSpacing = dp(12)
-            setPadding(dp(8), dp(4), dp(8), dp(12))
+            horizontalSpacing = dp(if (compactCatalog) 8 else 12)
+            verticalSpacing = horizontalSpacing
+            setPadding(0, dp(3), 0, dp(10))
             clipToPadding = false
-            setSelector(android.graphics.drawable.ColorDrawable(Color.argb(105, 70, 165, 110)))
+            setSelector(android.graphics.drawable.ColorDrawable(Color.argb(55, 255, 205, 112)))
             adapter = this@AndroidDesktopActivity.adapter
             setOnItemClickListener { _, _, position, _ -> entries.getOrNull(position)?.let { launchApp(it) } }
             setOnItemLongClickListener { _, card, position, _ ->
@@ -437,6 +468,32 @@ class AndroidDesktopActivity : Activity() {
         menu = body
         appsWindow.addView(menu, FrameLayout.LayoutParams(-1, -1))
         setContentView(layout)
+    }
+
+    private fun updateCatalogActions() {
+        val next = if (!dashboard && entries.isNotEmpty() && menu.width >= dp(360) && menu.height >= dp(320))
+            View.VISIBLE else View.GONE
+        if (catalogActions.visibility != next) catalogActions.visibility = next
+    }
+
+    private fun catalogButton(label: String, icon: Int? = null) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 16f
+        minHeight = dp(52)
+        gravity = Gravity.CENTER
+        setPaddingRelative(dp(12), dp(6), dp(12), dp(6))
+        setTextColor(BridgeAppearance.text)
+        backgroundTintList = null
+        background = BridgeAppearance.action(dp(14))
+        icon?.let {
+            val drawable = getDrawable(it)?.mutate()?.apply {
+                setTint(BridgeAppearance.accent)
+                setBounds(0, 0, dp(22), dp(22))
+            }
+            compoundDrawablePadding = dp(6)
+            setCompoundDrawablesRelative(drawable, null, null, null)
+        }
     }
 
     private fun setChildInputFocus(open: Boolean) {
@@ -474,9 +531,8 @@ class AndroidDesktopActivity : Activity() {
     private fun navButton(label: String, icon: Int, action: () -> Unit) = ImageButton(this).apply {
         setImageResource(icon)
         contentDescription = label
-        val background = android.util.TypedValue()
-        theme.resolveAttribute(android.R.attr.selectableItemBackground, background, true)
-        setBackgroundResource(background.resourceId)
+        background = BridgeAppearance.action(dp(10), BridgeAppearance.surface, Color.TRANSPARENT)
+        setColorFilter(BridgeAppearance.text)
         scaleType = ImageView.ScaleType.FIT_CENTER
         val inset = minOf(dp(16), resources.displayMetrics.heightPixels / 18, resources.displayMetrics.widthPixels / 24)
         setPadding(inset, inset, inset, inset)
@@ -526,10 +582,11 @@ class AndroidDesktopActivity : Activity() {
         entries = selected
         if (changed) adapter.notifyDataSetChanged()
         refreshPins()
+        updateCatalogActions()
         grid.visibility = View.VISIBLE
         if (status.text == "Загружаю приложения…" || status.text == "Подключение рабочего стола…") {
             status.text = if (entries.isEmpty()) "Приложения не найдены" else catalogHint()
-            status.setTextColor(Color.rgb(180, 190, 203))
+            status.setTextColor(BridgeAppearance.muted)
         }
     }
 
@@ -677,7 +734,7 @@ class AndroidDesktopActivity : Activity() {
         autoOpenPanel = false
         if (!dashboard) revokePanel() else showTarget()
         status.text = "Открывается ${entry.label}…"
-        status.setTextColor(Color.rgb(180, 190, 203))
+        status.setTextColor(BridgeAppearance.muted)
         val owner = panelChoice
         val session = panelSession
         if (!dashboard) { pane.open(entry, requestedByPanel); return }
@@ -699,6 +756,7 @@ class AndroidDesktopActivity : Activity() {
     private fun enterDashboard() {
         targetGuidance.show(false)
         dashboard = true
+        updateCatalogActions()
         musicVisible = true
         sidebar.visibility = View.GONE
         musicOnRight = false
@@ -714,6 +772,7 @@ class AndroidDesktopActivity : Activity() {
     private fun leaveDashboard() {
         targetGuidance.show(false)
         dashboard = false
+        updateCatalogActions()
         profileExposed = false
         confirmMove?.dismiss()
         phoneConfirmation?.dismiss()
@@ -791,7 +850,8 @@ class AndroidDesktopActivity : Activity() {
             }.create())
     }
 
-    private fun catalogHint() = if (dashboard) "Выберите приложение для второго окна." else CATALOG_HINT
+    private fun catalogHint() = if (dashboard) "Выберите приложение для второго окна."
+        else getString(R.string.bridge_desktop_pin_hint)
 
     private fun ownedHardwareDialog(): AlertDialog? {
         if (!visible || isDestroyed || !ownsDisplay()) return null
@@ -854,7 +914,7 @@ class AndroidDesktopActivity : Activity() {
             if (!view.isShown || values.isEmpty()) return
             val point = IntArray(2); view.getLocationOnScreen(point)
             val first = view.getChildAt(0)
-            val rowHeight = first?.height?.takeIf { it > 0 } ?: dp(if (prefix == "app:") 144 else 62)
+            val rowHeight = first?.height?.takeIf { it > 0 } ?: if (view === grid) appTileHeight else dp(62)
             val gap = if (view === grid) grid.verticalSpacing else 0
             val originY = (first?.top ?: view.paddingTop) - view.firstVisiblePosition / columns * (rowHeight + gap)
             val width = (view.width - view.paddingLeft - view.paddingRight) / columns
@@ -869,6 +929,8 @@ class AndroidDesktopActivity : Activity() {
             }
         }
         button("panel", panelButton)
+        button("navigation", navigationButton)
+        button("music", musicButton)
         rows(grid, entries, "app:", grid.numColumns.coerceAtLeast(1))
         rows(rail, pinnedEntries, "rail:", 1)
         button("back", backButton)
@@ -878,7 +940,7 @@ class AndroidDesktopActivity : Activity() {
     private fun paintKnob(view: View, id: String) {
         view.foreground = if (knobFocus.visible && knobFocus.selected == id) GradientDrawable().apply {
             setColor(Color.TRANSPARENT)
-            setStroke(dp(3).coerceAtLeast(2), Color.rgb(84, 215, 147))
+            setStroke(dp(3).coerceAtLeast(2), BridgeAppearance.accent)
             cornerRadius = dp(12).toFloat()
         } else null
     }
@@ -891,7 +953,11 @@ class AndroidDesktopActivity : Activity() {
         for (i in 0 until rail.childCount) pinnedEntries.getOrNull(rail.firstVisiblePosition + i)?.let {
             paintKnob(rail.getChildAt(i), "rail:" + it.key)
         }
-        paintKnob(panelButton, "panel"); paintKnob(backButton, "back"); paintKnob(homeButton, "home")
+        paintKnob(panelButton, "panel")
+        paintKnob(navigationButton, "navigation")
+        paintKnob(musicButton, "music")
+        paintKnob(backButton, "back")
+        paintKnob(homeButton, "home")
     }
 
     /** Android-defined application categories, with explicit user choice if there is no default. */
@@ -968,26 +1034,20 @@ class AndroidDesktopActivity : Activity() {
             val card = (convertView as? LinearLayout) ?: LinearLayout(this@AndroidDesktopActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(12), dp(14), dp(12), dp(10))
-                layoutParams = android.widget.AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(144))
-                fun tile(color: Int) = GradientDrawable().apply {
-                    setColor(color)
-                    cornerRadius = dp(14).toFloat()
-                }
-                background = StateListDrawable().apply {
-                    addState(intArrayOf(android.R.attr.state_pressed), tile(Color.rgb(49, 66, 88)))
-                    addState(intArrayOf(android.R.attr.state_selected), tile(Color.rgb(49, 66, 88)))
-                    addState(intArrayOf(), tile(Color.rgb(22, 27, 35)))
-                }
+                setPadding(dp(10), dp(if (compactCatalog) 8 else 12), dp(10), dp(6))
+                layoutParams = android.widget.AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, appTileHeight)
+                background = BridgeAppearance.action(dp(16), BridgeAppearance.surface)
+                val iconSize = dp(if (compactCatalog) 34 else 48)
                 addView(ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER },
-                    LinearLayout.LayoutParams(dp(52), dp(52)))
+                    LinearLayout.LayoutParams(iconSize, iconSize))
                 addView(TextView(context).apply {
-                    textSize = 16f
-                    setTextColor(Color.WHITE)
+                    textSize = if (compactCatalog) 14f else 16f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(BridgeAppearance.text)
                     gravity = Gravity.CENTER
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(0, dp(10), 0, 0)
+                    setPadding(0, dp(5), 0, 0)
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
                 descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             }
@@ -998,9 +1058,5 @@ class AndroidDesktopActivity : Activity() {
             paintKnob(card, "app:" + entry.key)
             return card
         }
-    }
-
-    private companion object {
-        const val CATALOG_HINT = "Удерживайте приложение и перетащите его на панель слева"
     }
 }

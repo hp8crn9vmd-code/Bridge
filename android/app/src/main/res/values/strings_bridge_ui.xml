@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_phone_screen">Phone display</string>
+    <string name="bridge_link_idle">Disconnected</string>
+    <string name="bridge_link_connecting">Connecting</string>
+    <string name="bridge_link_connected">Connected</string>
+    <string name="bridge_desktop_navigation">Navigation</string>
+    <string name="bridge_desktop_music">Music</string>
+    <string name="bridge_desktop_pin_hint">Hold and drag an app to pin it to the sidebar.</string>
+</resources>

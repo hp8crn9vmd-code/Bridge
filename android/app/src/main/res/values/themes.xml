@@ -2,9 +2,9 @@
 <resources>
     <!-- Setup uses a dark canvas; native fields and system icons must match it in light mode too. -->
     <style name="Theme.Headswap.Dex" parent="android:Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#10151E</item>
-        <item name="android:colorBackground">#10151E</item>
-        <item name="android:colorAccent">#F2B33D</item>
+        <item name="android:windowBackground">#0C1017</item>
+        <item name="android:colorBackground">#0C1017</item>
+        <item name="android:colorAccent">#FFCD70</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>

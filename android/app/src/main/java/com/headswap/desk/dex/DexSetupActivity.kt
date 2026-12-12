@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Build
@@ -23,6 +24,7 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
@@ -43,6 +45,7 @@ import com.headswap.desk.component.DesktopComponents
 import com.headswap.desk.MainActivity
 import com.headswap.desk.R
 import com.headswap.desk.ui.Actions
+import com.headswap.desk.ui.BridgeAppearance
 import com.headswap.desk.link.car.CarLifeConnectionMode
 import com.headswap.desk.link.car.WirelessPrefs
 import com.headswap.desk.link.car.WirelessCarLife
@@ -78,6 +81,8 @@ open class DexSetupActivity : Activity() {
     private lateinit var setupDoneButton: Button
     private var setupRequested = false
     private var phoneReplyAttempt: String? = null
+    private lateinit var connectionLabel: TextView
+    private lateinit var phoneControls: LinearLayout
     private lateinit var connectButton: Button
     private lateinit var connectButtonHint: TextView
     private lateinit var phoneActivationSection: LinearLayout
@@ -528,7 +533,15 @@ open class DexSetupActivity : Activity() {
             isFillViewport = true
             content.setPadding(dp(16), dp(12), dp(16), dp(20))
             content.isFocusableInTouchMode = true
-            addView(content)
+            val page = FrameLayout(this@DexSetupActivity)
+            page.addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+            page.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+                val targetWidth = (right - left).coerceAtMost(dp(620))
+                if (targetWidth > 0 && content.layoutParams.width != targetWidth) {
+                    content.layoutParams = (content.layoutParams as FrameLayout.LayoutParams).apply { width = targetWidth }
+                }
+            }
+            addView(page, FrameLayout.LayoutParams(-1, -2))
             frame.addView(this, FrameLayout.LayoutParams(-1, -1))
         }
         val home = ui.column()
@@ -538,12 +551,17 @@ open class DexSetupActivity : Activity() {
         setContentView(frame)
 
         val header = LinearLayout(this).apply {
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(5))
             home.addView(this, LinearLayout.LayoutParams(-1, -2))
         }
-        ui.brand(header, 48)
-        ui.text(header, getString(R.string.app_name), 23f, true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        ui.button(header, "Настройки") { openSettings(true) }.layoutParams = LinearLayout.LayoutParams(-2, -2)
+        ui.brand(header, 44)
+        ui.text(header, getString(R.string.app_name), 28f, true).apply {
+            isAccessibilityHeading = true
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        ui.button(header, "Настройки") { openSettings(true) }.layoutParams =
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) }
         installedVersions = ui.text(home, "", 12f)
         renderInstalledVersions()
         initialSetupSection = ui.section(home)
@@ -552,37 +570,61 @@ open class DexSetupActivity : Activity() {
         ui.text(initialSetupIntro, "Три коротких шага: DriveDeck, разрешения и активация. Пройдите настройку перед первым подключением к магнитоле.", 14f)
         ui.button(initialSetupIntro, "Настроить приложение") {
             startActivity(Intent(this, DesktopOnboardingActivity::class.java))
-        }
+        }.also(ui::primary)
         settingsNavigator = DesktopSettingsNavigator(ui, settingsPage, settings) {
             if (wizardStep) returnToWizardPermissions() else if (intent.getBooleanExtra(EXTRA_RETURN_TO_SETUP, false)) finish() else openSettings(false)
         }
         val activation = settingsNavigator.subpage("activation", "Активация", "")
-        if (wizardStep) ui.text(activation, "Первоначальная настройка · 3 из 3", 14f)
+        if (wizardStep) {
+            ui.text(activation, "Первоначальная настройка · 3 из 3", 14f)
+            ui.setupProgress(activation, 3)
+        }
         activationStatus = ui.text(activation, "", 20f, true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         activationStatusHint = ui.text(activation, "", 14f)
         activationProgress = ProgressBar(this).apply {
             visibility = View.GONE
             activation.addView(this, LinearLayout.LayoutParams(dp(28), dp(28)))
         }
-        val connection = ui.section(home, "Подключение")
-        title = ui.text(connection, "Готов к настройке", 22f, true)
-        hint = ui.text(connection, "", 15f)
-        accessHint = ui.text(connection, "", 13f)
-        progress = ProgressBar(this).apply {
+        val connection = ui.section(home).apply {
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+                Color.rgb(35, 50, 70), BridgeAppearance.surface)).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), BridgeAppearance.border)
+            }
+        }
+        connectionLabel = ui.text(connection, "CarLife", 13f, true).apply {
+            letterSpacing = 0.04f
+            compoundDrawablePadding = dp(8)
+        }
+        title = ui.text(connection, "Готов к настройке", 29f, true).apply {
+            isAccessibilityHeading = true
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        hint = ui.text(connection, "", 15f).apply { setLineSpacing(dp(2).toFloat(), 1f) }
+        accessHint = ui.text(connection, "", 13f).apply { setPadding(0, dp(7), 0, dp(10)) }
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            indeterminateTintList = ColorStateList.valueOf(BridgeAppearance.accent)
             visibility = View.GONE
-            connection.addView(this, LinearLayout.LayoutParams(dp(28), dp(28)))
+            connection.addView(this, LinearLayout.LayoutParams(-1, dp(6)).apply {
+                topMargin = dp(3)
+                bottomMargin = dp(8)
+            })
         }
         connectButton = ui.button(connection, "Подключить") {
             // Honor the action the user saw, even if USB disconnected since the last refresh.
             if (connectionButtonState.stopsSession) stop() else beginConnect(explicit = true)
-        }
+        }.also(ui::primary)
         connectButtonHint = ui.text(connection, "Нажмите ещё раз, чтобы отменить подключение.", 13f).apply { visibility = View.GONE }
-        phoneScreenButton = ui.button(connection, "Выключить панель телефона") { togglePhoneScreen() }
-        phoneCurtainButton = ui.button(connection, "Погасить экран телефона") {
+        setupAccessButton = ui.button(connection, "Активировать") { openActivationSetup() }
+
+        phoneControls = ui.section(home, getString(R.string.bridge_phone_screen)).apply { visibility = View.GONE }
+        phoneScreenButton = ui.button(phoneControls, "Выключить панель телефона") { togglePhoneScreen() }
+        phoneCurtainButton = ui.button(phoneControls, "Погасить экран телефона") {
             phoneIdle.showNow(manualCurtain = true)
         }
-        phoneScreenHint = ui.text(connection, "", 13f)
-        setupAccessButton = ui.button(connection, "Активировать") { openActivationSetup() }
+        phoneScreenHint = ui.text(phoneControls, "", 13f)
 
         val profile = ui.section(home, "Профиль")
         desktopChoice = ui.button(profile, "Профиль: $desktopProfileName ▾") {
@@ -1834,16 +1876,27 @@ open class DexSetupActivity : Activity() {
                 permissionAction != null || shizukuPermissionToken != null,
             connectionPending = armed || monitorBridge && BridgeService.alive,
         )
+        val stateChanged = connectionButtonState != state
         connectionButtonState = state
         connectButton.updateText(state.label)
-        val color = when (state) {
-            DesktopConnectionButtonPolicy.State.IDLE -> Color.rgb(30, 120, 65)
-            DesktopConnectionButtonPolicy.State.CONNECTING, DesktopConnectionButtonPolicy.State.CONNECTED -> Color.rgb(183, 40, 43)
+        when (state) {
+            DesktopConnectionButtonPolicy.State.IDLE ->
+                ui.actionStyle(connectButton, BridgeAppearance.accent, BridgeAppearance.onAccent)
+            DesktopConnectionButtonPolicy.State.CONNECTING ->
+                ui.actionStyle(connectButton, BridgeAppearance.control, BridgeAppearance.text)
+            DesktopConnectionButtonPolicy.State.CONNECTED ->
+                ui.actionStyle(connectButton, BridgeAppearance.dangerSurface, BridgeAppearance.danger)
         }
-        if (connectButton.backgroundTintList?.defaultColor != color) {
-            connectButton.backgroundTintList = ColorStateList.valueOf(color)
+        if (stateChanged || connectionLabel.compoundDrawablesRelative[0] == null) {
+            val (color, label) = when (state) {
+                DesktopConnectionButtonPolicy.State.IDLE -> BridgeAppearance.muted to R.string.bridge_link_idle
+                DesktopConnectionButtonPolicy.State.CONNECTING -> BridgeAppearance.accent to R.string.bridge_link_connecting
+                DesktopConnectionButtonPolicy.State.CONNECTED -> BridgeAppearance.ready to R.string.bridge_link_connected
+            }
+            val dot = BridgeAppearance.panel(color, dp(4)).apply { setBounds(0, 0, dp(8), dp(8)) }
+            connectionLabel.setCompoundDrawablesRelative(dot, null, null, null)
+            connectionLabel.stateDescription = getString(label)
         }
-        connectButton.setTextColor(Color.WHITE)
         connectButton.isEnabled = !phoneLaunchCommitted && !PhonePairingService.active
         connectButton.contentDescription = state.label
         connectButton.tooltipText = null
@@ -1862,6 +1915,7 @@ open class DexSetupActivity : Activity() {
         val available = prefs.useDesktopService && BridgeService.alive && DexState.running && !stopped &&
             (prefs.desktopPanelControl || DexState.phoneScreenOff)
         val visibility = if (available) View.VISIBLE else View.GONE
+        phoneControls.visibility = if (available || DexState.phoneScreenOff) View.VISIBLE else View.GONE
         val mode = prefs.phoneScreenMode
         val canBlankPanel = available && prefs.desktopPanelControl && (prefs.useShizuku || prefs.useDelegated && DelegatedPanelAccess.isAvailable(this))
         idleModeChoice.updateText("Способ отключения: ${mode.label} ▾")

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.View
@@ -16,13 +15,13 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import com.headswap.desk.ui.BridgeAppearance
 
 /** Shared spacing and controls for the phone's connection and settings screens. */
 internal class DesktopSetupViews(private val context: Context) {
-    val background = Color.rgb(16, 21, 30)
-    private val cardColor = Color.rgb(28, 36, 49)
-    private val primary = Color.rgb(238, 243, 250)
-    private val secondary = Color.rgb(183, 197, 214)
+    val background = BridgeAppearance.canvas
+    private val primary = BridgeAppearance.text
+    private val secondary = BridgeAppearance.muted
 
     fun dp(value: Int) = (context.resources.displayMetrics.density * value + 0.5f).toInt()
     fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -35,13 +34,10 @@ internal class DesktopSetupViews(private val context: Context) {
     }
 
     fun section(parent: LinearLayout, heading: String? = null): LinearLayout = column().apply {
-        setPadding(dp(14), dp(10), dp(14), dp(12))
-        background = GradientDrawable().apply {
-            setColor(cardColor)
-            cornerRadius = dp(14).toFloat()
-        }
-        parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        if (heading != null) text(this, heading, 18f, true)
+        setPadding(dp(18), dp(14), dp(18), dp(16))
+        background = BridgeAppearance.panel(BridgeAppearance.surface, dp(20), BridgeAppearance.border)
+        parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        if (heading != null) text(this, heading, 18f, true).isAccessibilityHeading = true
     }
 
     fun group(parent: LinearLayout): LinearLayout = column().apply {
@@ -64,16 +60,40 @@ internal class DesktopSetupViews(private val context: Context) {
         minHeight = dp(48)
         setSingleLine(false)
         setPadding(dp(12), dp(8), dp(12), dp(8))
-        val shape = GradientDrawable().apply {
-            cornerRadius = dp(8).toFloat()
-            setColor(ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-                intArrayOf(Color.rgb(36, 45, 58), Color.rgb(46, 60, 78))))
-        }
         backgroundTintList = null
-        background = RippleDrawable(ColorStateList.valueOf(Color.argb(50, 255, 255, 255)), shape, null)
+        background = BridgeAppearance.action(dp(12))
         setTextColor(primary)
         setOnClickListener { action() }
         parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(2) })
+    }
+
+    fun primary(button: Button) {
+        button.minimumHeight = dp(56)
+        button.setTypeface(button.typeface, Typeface.BOLD)
+        actionStyle(button, BridgeAppearance.accent, BridgeAppearance.onAccent)
+    }
+
+    fun actionStyle(button: Button, fill: Int, ink: Int) {
+        if (button.tag == fill) return
+        button.tag = fill
+        button.background = BridgeAppearance.action(dp(12), fill, fill)
+        button.setTextColor(ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+            intArrayOf(secondary, ink)))
+    }
+
+    fun setupProgress(parent: LinearLayout, current: Int) {
+        val track = LinearLayout(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        parent.addView(track, LinearLayout.LayoutParams(-1, dp(4)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(12)
+        })
+        repeat(3) { index ->
+            track.addView(View(context).apply {
+                background = BridgeAppearance.panel(if (index < current) BridgeAppearance.accent else BridgeAppearance.border, dp(2))
+            }, LinearLayout.LayoutParams(0, -1, 1f).apply { if (index > 0) marginStart = dp(5) })
+        }
     }
 
     class HelpRow(val view: LinearLayout, val info: Button)
@@ -126,8 +146,7 @@ internal class DesktopSetupViews(private val context: Context) {
             isClickable = true
             isFocusable = true
             contentDescription = label
-            background = RippleDrawable(ColorStateList.valueOf(Color.argb(45, 255, 255, 255)),
-                GradientDrawable().apply { setColor(cardColor); cornerRadius = dp(10).toFloat() }, null)
+            background = BridgeAppearance.action(dp(12), BridgeAppearance.surface)
             accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
