@@ -143,6 +143,7 @@ class CarLifeSession(
     private val writeStall = com.headswap.desk.link.WriteStallGuard()
     private val metrics = com.headswap.desk.diag.SessionMetrics(t0, runCatching { thermal.batteryPercent() }.getOrDefault(-1),
         runCatching { thermal.processCpu() }.getOrDefault(emptyList()))
+    private val threadCpuStart = runCatching { thermal.threadCpu() }.getOrDefault(emptyMap())
     private val desktopAudioOutputLease = DesktopAudioOutputLease(t0)
     private val desktopVideoDelivery = DesktopVideoDelivery()
 
@@ -1807,6 +1808,8 @@ class CarLifeSession(
             AppLog.i(metrics.line(now, reason, transport.caps.kind, vFrames, thermal.batteryPercent(),
                 transport.framingLost, transport.framingRecovered, transport.framingRecoveredUnder1s, writeStall.stalls,
                 thermal.processCpu()), ui = false)
+            AppLog.i("SESSION THREADS cpuPct " + com.headswap.desk.diag.ProcessCpu.topThreads(threadCpuStart,
+                thermal.threadCpu(), now - t0), ui = false)
         } catch (e: Exception) {
             AppLog.e("SESSION METRICS", e)
         }

@@ -34,15 +34,39 @@ class PhoneThermal(ctx: Context) : ThermalSource {
         -1
     }
 
+    private val msPerTick by lazy { 1000.0 / Os.sysconf(OsConstants._SC_CLK_TCK).coerceAtLeast(1) }
+
+    /**
+     * The app's processes: those ActivityManager reports, plus any /proc entry owned by this UID (Android can leave
+     * a service process out of runningAppProcesses).
+     */
     override fun processCpu(): List<ProcessCpu> = try {
-        val msPerTick = 1000.0 / Os.sysconf(OsConstants._SC_CLK_TCK).coerceAtLeast(1)
         val uid = android.os.Process.myUid()
-        am?.runningAppProcesses.orEmpty().filter { it.uid == uid }.mapNotNull { p ->
-            val ticks = runCatching { ProcessCpu.ticks(File("/proc/${p.pid}/stat").readText()) }.getOrNull()
-            ticks?.let { ProcessCpu(p.processName, p.pid, (it * msPerTick).toLong()) }
+        val names = HashMap<Int, String>()
+        am?.runningAppProcesses.orEmpty().filter { it.uid == uid }.forEach { names[it.pid] = it.processName }
+        File("/proc").list().orEmpty().mapNotNull { it.toIntOrNull() }.forEach { pid ->
+            if (pid !in names && runCatching { Os.stat("/proc/$pid").st_uid == uid }.getOrDefault(false)) {
+                val cmd = runCatching { File("/proc/$pid/cmdline").readText().substringBefore('\u0000') }.getOrNull()
+                if (!cmd.isNullOrBlank()) names[pid] = cmd
+            }
+        }
+        names.mapNotNull { (pid, name) ->
+            val ticks = runCatching { ProcessCpu.ticks(File("/proc/$pid/stat").readText()) }.getOrNull()
+            ticks?.let { ProcessCpu(name, pid, (it * msPerTick).toLong()) }
         }
     } catch (_: Exception) {
         emptyList()
+    }
+
+    override fun threadCpu(): Map<Int, Pair<String, Long>> = try {
+        File("/proc/self/task").list().orEmpty().mapNotNull { it.toIntOrNull() }.mapNotNull { tid ->
+            val stat = runCatching { File("/proc/self/task/$tid/stat").readText() }.getOrNull() ?: return@mapNotNull null
+            val name = ProcessCpu.comm(stat) ?: return@mapNotNull null
+            val ticks = ProcessCpu.ticks(stat) ?: return@mapNotNull null
+            tid to (name to (ticks * msPerTick).toLong())
+        }.toMap()
+    } catch (_: Exception) {
+        emptyMap()
     }
 
     private companion object {

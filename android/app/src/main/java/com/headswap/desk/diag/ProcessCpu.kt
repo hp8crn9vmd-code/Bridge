@@ -15,6 +15,30 @@ data class ProcessCpu(val name: String, val pid: Int, val cpuMs: Long) {
             return utime + stime
         }
 
+        /** Thread or process name from /proc/<id>/stat (between the first '(' and the last ')'). */
+        fun comm(stat: String): String? {
+            val open = stat.indexOf('(')
+            val close = stat.lastIndexOf(')')
+            return if (open < 0 || close <= open) null else stat.substring(open + 1, close)
+        }
+
+        /**
+         * The threads that used the most CPU between two snapshots (thread name -> CPU ms), as a share of one core.
+         * Numbered pools ("binder:123_4", "pool-2-thread-7") are summed under one name with '#' for the numbers.
+         */
+        fun topThreads(start: Map<Int, Pair<String, Long>>, end: Map<Int, Pair<String, Long>>, wallMs: Long, limit: Int = 8): String {
+            if (wallMs <= 0 || end.isEmpty()) return "?"
+            val byName = HashMap<String, Long>()
+            for ((tid, value) in end) {
+                val (name, ms) = value
+                val before = start[tid]?.takeIf { it.first == name }?.second ?: 0L
+                byName.merge(name.replace(Regex("\\d+"), "#"), maxOf(0L, ms - before), Long::plus)
+            }
+            return byName.entries.filter { it.value > 0 }.sortedByDescending { it.value }.take(limit)
+                .joinToString(" ") { "\"${it.key}\"=" + String.format(Locale.ROOT, "%.1f", it.value * 100.0 / wallMs) }
+                .ifEmpty { "?" }
+        }
+
         /** "app" for the main process, the part after ':' for the others (":delegated" -> "delegated"). */
         fun shortName(processName: String) = processName.substringAfter(':', "app")
 

@@ -34,4 +34,22 @@ class ProcessCpuTest {
         assertEquals("?", ProcessCpu.usage(emptyList(), emptyList(), 60_000))
         assertEquals("?", ProcessCpu.usage(emptyList(), listOf(ProcessCpu("com.headswap.desk", 1, 5)), 0))
     }
+
+    @Test
+    fun commIsTheNameInsideTheOuterParentheses() {
+        assertEquals("aa-gl-relay", ProcessCpu.comm("123 (aa-gl-relay) S 1 2"))
+        assertEquals("odd) name", ProcessCpu.comm("123 (odd) name) S 1 2"))
+        assertNull(ProcessCpu.comm("no parens"))
+    }
+
+    @Test
+    fun topThreadsSumsNumberedPoolsAndSortsByUse() {
+        val start = mapOf(1 to ("main" to 1_000L), 2 to ("binder:42_1" to 100L), 3 to ("binder:42_2" to 0L), 4 to ("aa-gl-relay" to 500L))
+        val end = mapOf(1 to ("main" to 4_000L), 2 to ("binder:42_1" to 1_100L), 3 to ("binder:42_2" to 1_000L),
+            4 to ("aa-gl-relay" to 500L), 5 to ("enc-drain" to 6_000L))
+        assertEquals("\"enc-drain\"=10.0 \"main\"=5.0 \"binder:#_#\"=3.3",
+            ProcessCpu.topThreads(start, end, 60_000))
+        assertEquals("\"enc-drain\"=10.0", ProcessCpu.topThreads(start, end, 60_000, limit = 1))
+        assertEquals("?", ProcessCpu.topThreads(start, emptyMap(), 60_000))
+    }
 }
