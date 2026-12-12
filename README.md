@@ -51,6 +51,10 @@ See [INSTALL.md](INSTALL.md) for step-by-step setup and every setting.
 
 If something does not work, open **Settings → Maintenance → Send log** in Bridge and attach the log to an [issue](https://github.com/hp8crn9vmd-code/Bridge/issues). Say which phone, Android version and head unit you use.
 
+## Roadmap
+
+The five-phase development plan and its progress are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Building and releases
 
 - Build instructions and third-party components: [BUILDING.md](BUILDING.md).
