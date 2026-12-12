@@ -5,7 +5,7 @@ name: Release
 #   SIGNING_STORE_PASSWORD   keystore password
 #   SIGNING_KEY_ALIAS        key alias
 #   SIGNING_KEY_PASSWORD     key password
-# A tag vX.Y.Z publishes the APK to the GitHub release of that tag. The tag can be pushed with git, or created
+# A tag vX.Y.Z (or X.Y.Z) publishes the APK to the GitHub release of that tag. The tag can be pushed with git, or created
 # on github.com with "Draft a new release" -> new tag vX.Y.Z on main -> Publish: the workflow then attaches the
 # signed APK to that release. A manual run only uploads the APK as a workflow artifact.
 
@@ -65,8 +65,9 @@ jobs:
           [ -n "$name" ] && [ -n "$code" ] || { echo "::error::versionName/versionCode not found"; exit 1; }
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$name" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName $name (expected v$name)"
+          # Accept both vX.Y.Z and X.Y.Z, since a tag typed on github.com often lacks the v.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$name" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName $name (expected v$name or $name)"
             exit 1
           fi
 
