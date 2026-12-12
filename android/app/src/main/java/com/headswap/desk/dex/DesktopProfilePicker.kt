@@ -61,7 +61,9 @@ internal object DesktopProfilePicker {
                     .setNegativeButton("Cancel", null).show()
             }
         }
-        builtin("DriveDeck", DesktopModePolicy.DRIVEDECK)
+        // Roadmap 4.5: DriveDeck is listed only while a copy signed for Bridge is installed (or it is the current choice).
+        if (currentMode == DesktopModePolicy.DRIVEDECK || DesktopModePolicy.driveDeckAvailable(activity))
+            builtin("DriveDeck", DesktopModePolicy.DRIVEDECK)
         if (SamsungDexCapability.isAvailable(activity)) builtin("Samsung DeX · Shizuku", DesktopModePolicy.SAMSUNG_DEX)
         for (entry in installed.filterNot { it.modeId == "carbridge" }) {
             row("${name(entry)} · ${entry.packageName}", selected?.componentName == entry.componentName) { choose(entry) }

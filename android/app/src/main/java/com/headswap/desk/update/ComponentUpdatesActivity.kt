@@ -58,6 +58,8 @@ class ComponentUpdatesActivity : Activity() {
         ui.button(mainApp, "Check for Bridge updates") { Updater.check(this, manual = true) }
         val savedCards = state?.getBundle("components")
         DesktopComponent.entries.forEachIndexed { index, spec ->
+            // An unpublished component keeps its card only while a copy is installed, so it can still be removed.
+            if (!spec.published && runCatching { ComponentPackages.installed(this, spec) }.getOrNull() == null) return@forEachIndexed
             // Retain a pending installer/picker from the former single-card screen on recreation.
             val saved = savedCards?.getBundle(spec.pkg) ?: state?.takeIf { savedCards == null && spec == legacyTarget }
             cards += ComponentCard(spec, REQUEST_BASE + index * REQUEST_STRIDE, ui, root, saved)

@@ -19,7 +19,6 @@ Each release contains `Bridge-X.Y.Z.apk` and `SHA256SUMS.txt`. Once Bridge is in
   | Profile | What appears on the head unit | What to install on the phone |
   | --- | --- | --- |
   | Android Desktop | A desktop with an app sidebar and navigation on the left | Bridge (built in) |
-  | DriveDeck | A car launcher with a map and music player; two apps can run side by side | Bridge and an adapted DriveDeck APK signed with the same key as Bridge |
   | CarBridge and other v1 profiles | A standalone car interface on the Bridge display | Bridge and a compatible APK from the profile developer |
   | Samsung DeX | The DeX desktop on a compatible Samsung phone | Bridge with Shizuku or built-in ADB |
 
@@ -37,13 +36,11 @@ See [INSTALL.md](INSTALL.md) for step-by-step setup and every setting.
 
 ## On the head unit
 
-| Android Desktop home screen | Two apps in DriveDeck |
+| Android Desktop home screen | An app on the head unit |
 | --- | --- |
-| [![App list on the head unit](docs/screenshots/08-hu-sidebar.png)](docs/screenshots/08-hu-sidebar.png) | [![Two apps side by side in DriveDeck on the head unit](docs/screenshots/06-hu-drivedeck-two-apps.png)](docs/screenshots/06-hu-drivedeck-two-apps.png) |
+| [![App list on the head unit](docs/screenshots/08-hu-sidebar.png)](docs/screenshots/08-hu-sidebar.png) | [![The Clock app opened on the head unit](docs/screenshots/04-hu-clock.png)](docs/screenshots/04-hu-clock.png) |
 
-| Full-screen Yandex Maps in DriveDeck | DriveDeck button settings |
-| --- | --- |
-| [![Round Back and Home buttons over the map](docs/screenshots/10-hu-drivedeck-fullscreen.png)](docs/screenshots/10-hu-drivedeck-fullscreen.png) | [![Separate toggles for Back and Home](docs/screenshots/11-hu-drivedeck-controls.png)](docs/screenshots/11-hu-drivedeck-controls.png) |
+The DriveDeck profile of HeadSwap Desktop is not offered in Bridge: no DriveDeck build is signed with Bridge's key.
 
 [Pinning an app to the sidebar](docs/screenshots/09-hu-pin.png) · [All screenshots](docs/screenshots)
 
