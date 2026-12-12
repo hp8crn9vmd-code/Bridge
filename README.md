@@ -50,7 +50,7 @@ If something does not work, open **Settings → Maintenance → Send log** in Br
 
 ## Roadmap
 
-The five-phase development plan and its progress are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+The five-phase development plan and its progress are tracked in [docs/ROADMAP.md](docs/ROADMAP.md). The interface and user experience plan is in [docs/UX_ROADMAP.md](docs/UX_ROADMAP.md).
 
 ## Building and releases
 
