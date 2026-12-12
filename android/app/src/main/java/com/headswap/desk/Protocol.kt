@@ -452,7 +452,12 @@ class FrameParser(
             val len = Wire.u32(buf, start + 4)
             // CarLife channels start at 1. A shifted stream often reads as channel 0 with a large length (the time and
             // type words of a heartbeat), which used to stall the parser waiting for bytes that never come.
-            if (chan < 1 || chan > 0xFF || len < 0 || len > Wire.MAX_OUTER_LEN) {
+            // A shifted read of a data message turns its time and type words into a header: chan = the time value and
+            // len = the type (0x000N_xxxx, at least 128 KB), so the parser would swallow seconds of real traffic before
+            // noticing. Head units never send a single frame that large; one that claims it must prove its inner header.
+            val bad = chan < 1 || chan > 0xFF || len < 0 || len > Wire.MAX_OUTER_LEN ||
+                (len > MAX_UNVERIFIED_LEN && (strongHeader(start) ?: break) == false)
+            if (bad) {
                 // Invalid framing may actually point into PCM. Do not log interpreted sample bytes.
                 resyncing = true
                 skipped = 0
@@ -513,6 +518,11 @@ class FrameParser(
 
     /** Байт в буфере, ещё не составивших целое сообщение. */
     fun pending() = end - start
+
+    companion object {
+        /** Largest frame accepted without an inner-header check: one CMD message (u16 body) with its header. */
+        const val MAX_UNVERIFIED_LEN = 8 + 0xFFFF
+    }
 
     private fun ensure(n: Int) {
         if (end + n <= buf.size) return
