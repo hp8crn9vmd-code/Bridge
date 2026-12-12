@@ -20,10 +20,15 @@ object HeadUnitProfiles {
 
     /** Preference name of one per-unit value. Keys are hex, so names cannot collide with global settings. */
     fun pref(key: String, name: String): String {
-        require(key.matches(Regex("[0-9a-f]{16}"))) { "Invalid head unit key" }
+        require(valid(key)) { "Invalid head unit key" }
         return "hu.$key.$name"
     }
 
+    fun valid(key: String?): Boolean = key != null && KEY.matches(key)
+
+    private val KEY = Regex("[0-9a-f]{16}")
+
+    // The global names are kept as they were before profiles, so existing settings become every unit's default.
     const val RESOLUTION = "desktop_resolution"
     const val CUSTOM_SIZE = "desktop_custom_size"
     const val DENSITY = "desktop_density"

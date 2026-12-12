@@ -1716,7 +1716,8 @@ open class DexSetupActivity : Activity() {
         densityHelp = when {
             !enabled -> "Stop the connection to change picture settings."
             !desktop -> "DeX over ADB uses 1280 × 720. The selected DPI applies from the next connection."
-            else -> "Changes take effect from the next connection. “Auto” picks the DPI from the resolution."
+            else -> "Changes take effect from the next connection. “Auto” picks the DPI from the resolution." +
+                (if (prefs.currentHeadUnit != null) " Resolution and interface size are saved for the last connected head unit and restored when it connects again; another head unit keeps its own." else "")
         }
         applyingAccessChoice = true
         try { usbAudioChoice.control.isChecked = prefs.usbPlaybackAudio } finally { applyingAccessChoice = false }
