@@ -5,11 +5,15 @@ name: Release
 #   SIGNING_STORE_PASSWORD   keystore password
 #   SIGNING_KEY_ALIAS        key alias
 #   SIGNING_KEY_PASSWORD     key password
-# A pushed tag vX.Y.Z publishes a GitHub release; a manual run only uploads the APK as a workflow artifact.
+# A tag vX.Y.Z publishes the APK to the GitHub release of that tag. The tag can be pushed with git, or created
+# on github.com with "Draft a new release" -> new tag vX.Y.Z on main -> Publish: the workflow then attaches the
+# signed APK to that release. A manual run only uploads the APK as a workflow artifact.
 
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -125,14 +129,21 @@ jobs:
           path: ${{ steps.apk.outputs.file }}
           if-no-files-found: error
 
+      # Idempotent: the tag push and the release event may both run; the concurrency group serialises them.
       - name: Publish GitHub release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tag="$GITHUB_REF_NAME"
           notes="Bridge ${{ steps.version.outputs.name }} (versionCode ${{ steps.version.outputs.code }})
 
           APK SHA-256: \`${{ steps.apk.outputs.sha }}\`
           Signing certificate SHA-256: \`${{ steps.apk.outputs.cert }}\`"
-          gh release create "$GITHUB_REF_NAME" "${{ steps.apk.outputs.file }}" \
-            --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes" --verify-tag
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "${{ steps.apk.outputs.file }}" --clobber
+            gh release edit "$tag" --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes"
+          else
+            gh release create "$tag" "${{ steps.apk.outputs.file }}" \
+              --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes" --verify-tag
+          fi
