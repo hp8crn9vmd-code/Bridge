@@ -36,13 +36,13 @@ class SessionMetrics(private val startMs: Long, private val batteryStartPct: Int
 
     @Synchronized fun line(
         nowMs: Long, reason: String, transport: String, framesSent: Long, batteryEndPct: Int,
-        framingLost: Int, framingRecovered: Int, recoveredUnder1s: Int,
+        framingLost: Int, framingRecovered: Int, recoveredUnder1s: Int, videoStalls: Int = 0,
     ): String {
         val avgFps = if (videoMs > 0) videoFrames * 1000.0 / videoMs else Double.NaN
         val battery = if (batteryStartPct >= 0 && batteryEndPct >= 0) "$batteryStartPct->$batteryEndPct" else "?"
         return "SESSION METRICS durS=${(nowMs - startMs) / 1000} transport=$transport frames=$framesSent " +
             "avgFps=${num(avgFps)} minFps=${num(minFps)} maxVideoWriteMs=$maxVideoWriteMs " +
-            "framingLost=$framingLost framingRecovered=$framingRecovered recoveredUnder1s=$recoveredUnder1s " +
+            "framingLost=$framingLost framingRecovered=$framingRecovered recoveredUnder1s=$recoveredUnder1s videoStalls=$videoStalls " +
             "thermalMax=$thermalMax batteryPct=$battery why=\"${reason.replace('"', '\'')}\""
     }
 

@@ -2848,6 +2848,15 @@ class AaBridgeCore(
         return true
     }
 
+    /** Roadmap 1.3: suspend encoding while the head unit does not read; false = no encoder or an obsolete link. */
+    @Synchronized
+    fun setVideoSuspended(owner: CarlifeLink, on: Boolean): Boolean {
+        if (link !== owner) return false
+        val t = transcoder ?: return false
+        t.setSuspended(on)
+        return true
+    }
+
     /** Sample current policies only after owning the encoder, and ignore an obsolete link's timer. */
     @Synchronized
     fun applyVideoTuning(owner: CarlifeLink, bitrate: (() -> Int)? = null, fps: (() -> Int)? = null): Boolean {

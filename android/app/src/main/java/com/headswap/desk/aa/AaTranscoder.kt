@@ -552,6 +552,15 @@ class AaTranscoder(
         relay?.startIntro(banner)
     }
 
+    override fun setSuspended(on: Boolean) {
+        try {
+            encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_SUSPEND, if (on) 1 else 0) })
+            if (!on) requestSyncFrame()
+        } catch (e: Exception) {
+            log("транскодер: setSuspended($on): ${e.message}")
+        }
+    }
+
     override fun requestSyncFrame() {
         try {
             encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })

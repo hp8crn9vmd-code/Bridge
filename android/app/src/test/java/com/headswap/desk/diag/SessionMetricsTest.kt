@@ -49,6 +49,7 @@ class SessionMetricsTest {
             assertEquals("2", field(l, "framingLost"))
             assertEquals("1", field(l, "framingRecovered"))
             assertEquals("1", field(l, "recoveredUnder1s"))
+            assertEquals("0", field(l, "videoStalls"))
             assertTrue(l, l.endsWith("why=\"read error: 'EIO'\""))
         } finally {
             Locale.setDefault(saved)

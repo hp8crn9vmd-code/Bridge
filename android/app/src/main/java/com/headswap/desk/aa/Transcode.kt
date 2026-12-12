@@ -79,6 +79,9 @@ interface VideoTranscoder {
     /** Сменить битрейт энкодера на лету (адаптация под скорость слива ГУ), без пересоздания кодека. Ошибки не бросает. */
     fun setBitrate(bps: Int) {}
 
+    /** Suspend or resume encoder input (MediaCodec PARAMETER_KEY_SUSPEND); resuming asks for a key frame. */
+    fun setSuspended(on: Boolean) {}
+
     /** Строка статистики за окно с прошлого вызова (задержка декодер->энкодер, fps, повторы). */
     fun statsLine(): String
 
