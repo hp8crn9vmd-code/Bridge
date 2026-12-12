@@ -209,8 +209,8 @@ class ProtocolTest {
         val after = version() + heartbeat() + version()
         for (step in listOf(1, 7, 8, 12, 20, 1000)) {
             val skipped = ArrayList<Long>()
-            var lost = 0
-            val p = FrameParser(onDesync = { lost++ }) { skipped.add(it) }
+            var losses = 0
+            val p = FrameParser(onDesync = { losses++ }) { skipped.add(it) }
             val got = types(p, hb + lost + heartbeat() + after, step)
             assertEquals("step=$step", 1, p.resyncs)
             assertFalse(p.searching)
@@ -218,7 +218,7 @@ class ProtocolTest {
             assertEquals("step=$step", listOf(Ch.CMD to Msg.HU_PROTOCOL_VERSION, Ch.VIDEO to Msg.VIDEO_HEARTBEAT,
                 Ch.CMD to Msg.HU_PROTOCOL_VERSION), got.takeLast(3))
             assertTrue(skipped.single() > 0)
-            assertEquals("step=$step", 1, lost)
+            assertEquals("step=$step", 1, losses)
         }
     }
 
