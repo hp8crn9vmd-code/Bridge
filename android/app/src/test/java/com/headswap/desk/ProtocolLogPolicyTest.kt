@@ -121,10 +121,11 @@ class ProtocolLogPolicyTest {
     }
 
     @Test fun malformedFramingErrorsDoNotReencodeUnknownSampleBytes() {
-        fun outer(value: Byte) = assertThrows(ProtocolDesync::class.java) {
-            FrameParser().feed(ByteArray(16) { value }, 0, 16) { _, _ -> fail("Invalid frame accepted") }
-        }.message
-        assertEquals(outer(0x51), outer(0x52))
+        for (value in listOf<Byte>(0x51, 0x52)) {
+            val p = FrameParser { fail("Sample bytes taken for a header") }
+            p.feed(ByteArray(16) { value }, 0, 16) { _, _ -> fail("Invalid frame accepted") }
+            assertTrue(p.searching)
+        }
         fun inner(value: Byte) = assertThrows(BadInnerHeader::class.java) {
             InnerCodec.read(Ch.MEDIA, DataInputStream(ByteArrayInputStream(ByteArray(12) { value })))
         }.message

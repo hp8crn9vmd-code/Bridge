@@ -415,11 +415,26 @@ class ProtocolDesync(msg: String) : Exception(msg)
 /**
  * Накопительный разбор внешнего заголовка: читаемые из USB куски могут резаться как угодно,
  * сообщения собираются из потока байт, границы transfer не важны.
+ *
+ * Resync: an AOA transfer can be lost (stale data from the previous session after reopening the accessory, or a
+ * stalled head unit), which shifts every later frame. On an invalid outer header the parser no longer gives up for
+ * the rest of the session: it skips bytes until a header whose channel, length and inner header all agree, reports
+ * the skipped bytes through [onResync] and continues. Normal parsing keeps the lenient check, so head units that
+ * split one inner message over several outer frames are not affected.
  */
-class FrameParser {
+class FrameParser(private val onResync: (skipped: Long) -> Unit = {}) {
     private var buf = ByteArray(32768)
     private var start = 0
     private var end = 0
+    private var resyncing = false
+    private var skipped = 0L
+
+    /** Number of times the stream lost and regained framing. */
+    var resyncs = 0
+        private set
+
+    /** True while bytes are being skipped in search of the next valid header. */
+    val searching get() = resyncing
 
     /** Подать очередной кусок; sink вызывается на каждое полное сообщение. */
     fun feed(data: ByteArray, off: Int, n: Int, sink: (chan: Int, inner: ByteArray) -> Unit) {
@@ -427,13 +442,18 @@ class FrameParser {
         System.arraycopy(data, off, buf, end, n)
         end += n
         while (true) {
+            if (resyncing && !seek()) break
             val have = end - start
             if (have < 8) break
             val chan = Wire.u32(buf, start)
             val len = Wire.u32(buf, start + 4)
-            if (chan < 0 || chan > 0xFF || len < 0 || len > Wire.MAX_OUTER_LEN) {
+            // CarLife channels start at 1. A shifted stream often reads as channel 0 with a large length (the time and
+            // type words of a heartbeat), which used to stall the parser waiting for bytes that never come.
+            if (chan < 1 || chan > 0xFF || len < 0 || len > Wire.MAX_OUTER_LEN) {
                 // Invalid framing may actually point into PCM. Do not log interpreted sample bytes.
-                throw ProtocolDesync("плохой внешний заголовок ($have доступных байт)")
+                resyncing = true
+                skipped = 0
+                continue
             }
             if (have < 8 + len) break
             val inner = buf.copyOfRange(start + 8, start + 8 + len)
@@ -444,6 +464,47 @@ class FrameParser {
             start = 0
             end = 0
         }
+    }
+
+    /**
+     * Skip to the next strong header. Returns true when parsing can continue at [start]; false when more bytes are
+     * needed (a possible header is kept at [start], or the last bytes that could still begin one).
+     */
+    private fun seek(): Boolean {
+        while (end - start >= 8) {
+            when (strongHeader(start)) {
+                true -> {
+                    resyncing = false
+                    resyncs++
+                    onResync(skipped)
+                    return true
+                }
+                null -> return false
+                false -> {
+                    start++
+                    skipped++
+                }
+            }
+        }
+        return false
+    }
+
+    /** true: a header that cannot be a misaligned read; false: not a header; null: need more bytes to decide. */
+    private fun strongHeader(o: Int): Boolean? {
+        val chan = Wire.u32(buf, o)
+        if (chan < Ch.CMD || chan > Ch.TOUCH) return false
+        val len = Wire.u32(buf, o + 4)
+        val cmd = Ch.isCmdStyle(chan)
+        val hdr = if (cmd) 8 else 12
+        if (len < hdr || len > Wire.MAX_OUTER_LEN) return false
+        if (end - o < 8 + hdr) return null
+        val i = o + 8
+        val declared = if (cmd) Wire.u16(buf, i) else Wire.u32(buf, i)
+        val limit = if (cmd) InnerAssembler.MAX_CMD_DECLARED else InnerAssembler.MAX_STREAM_DECLARED
+        if (declared < 0 || declared > limit) return false
+        if (Wire.u32(buf, i + if (cmd) 4 else 8) ushr 16 != chan) return false
+        // Whole message, several messages in one frame, or a header-only frame (body in following frames).
+        return len >= hdr + declared || len == hdr
     }
 
     /** Байт в буфере, ещё не составивших целое сообщение. */
@@ -540,6 +601,9 @@ class InnerAssembler {
 
     /** Сколько каналов сейчас ждут тело. */
     fun waiting() = pending.size
+
+    /** Drop partial messages, for example after the outer stream lost framing. */
+    fun reset() = pending.clear()
 
     companion object {
         const val MAX_CMD_DECLARED = 1024 * 1024
