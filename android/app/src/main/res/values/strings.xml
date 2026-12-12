@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Default language is English; Russian lives in values-ru. Area-specific strings: strings_<area>.xml. -->
+<!-- Default language is English; Russian lives in values-ru, Arabic in values-ar. Area-specific strings: strings_<area>.xml. -->
 <resources>
     <string name="app_name" translatable="false">Bridge</string>
     <string name="notif_channel_bridge" translatable="false">Bridge</string>
@@ -11,4 +11,5 @@
     <!-- Language names are written in their own language and are not translated. -->
     <string name="lang_en" translatable="false">English</string>
     <string name="lang_ru" translatable="false">Русский</string>
+    <string name="lang_ar" translatable="false">العربية</string>
 </resources>

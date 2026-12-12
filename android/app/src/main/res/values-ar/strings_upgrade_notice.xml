@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upg_title">لا مزيد من خدمة إمكانية الوصول!</string>
+    <string name="upg_lead">لم يعد Bridge يطلب إذن إمكانية الوصول، ولم يعد يعيد تشغيل خادم وحدة الرأس تلقائيًا.</string>
+    <string name="upg_pros">المزايا</string>
+    <string name="upg_pro_1">لا حاجة لفتح قفل الهاتف للاتصال</string>
+    <string name="upg_pro_2">لا حاجة للسماح بإعدادات إمكانية الوصول الخطرة</string>
+    <string name="upg_pro_3">خادم AA لا يكاد يستهلك البطارية في الخلفية</string>
+    <string name="upg_cons">العيوب</string>
+    <string name="upg_con_1">تشغّل خادم وحدة الرأس بنفسك مرة واحدة</string>
+    <string name="upg_con_2">إذا أغلقه Android، مرة في الأسبوع مثلًا، شغّله مجددًا</string>
+    <string name="upg_con_3">يبقى الإشعار في لوحة الإشعارات، ويمكنك <b>ببساطة</b> سحبه لإخفائه</string>
+    <string name="upg_notif_when">27 د</string>
+    <string name="upg_notif_text">خادم وحدة الرأس يعمل</string>
+    <string name="upg_ok">فهمت</string>
+</resources>

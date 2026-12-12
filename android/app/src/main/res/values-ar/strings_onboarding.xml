@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="step_aa_dev_title">شغّل وضع المطور في Android Auto</string>
+    <string-array name="step_aa_dev_list">
+        <item>اضغط «فتح Android Auto»</item>
+        <item>مرّر إلى أسفل الصفحة</item>
+        <item>اضغط «الإصدار» 10 مرات ثم أكّد</item>
+    </string-array>
+    <string name="step_aa_dev_primary">فتح Android Auto</string>
+    <string name="step_aa_dev_short">وضع المطور في Android Auto</string>
+
+    <string name="step_aa_unknown_title">اسمح بالتثبيت من مصادر غير معروفة</string>
+    <string-array name="step_aa_unknown_list">
+        <item>اضغط «فتح Android Auto»</item>
+        <item>اضغط ⋮ واختر «إعدادات المطور»</item>
+        <item>مرّر إلى «مصادر غير معروفة»</item>
+        <item>فعّل المربع</item>
+    </string-array>
+    <string name="step_aa_unknown_hint">بدون ذلك لن يعرض Android Auto التطبيقات المثبتة من خارج Google Play.</string>
+    <string name="step_aa_unknown_primary">فتح Android Auto</string>
+    <string name="step_aa_unknown_short">مصادر غير معروفة</string>
+
+    <string name="step_autostart_title">شغّل خادم وحدة الرأس</string>
+    <string-array name="step_autostart_list">
+        <item>اضغط «فتح Android Auto»</item>
+        <item>اضغط ⋮ في أعلى الشاشة</item>
+        <item>اختر «تشغيل خادم وحدة الرأس»</item>
+    </string-array>
+    <string name="step_autostart_hint">يكفي تشغيله مرة واحدة: يبقى خادم وحدة الرأس يعمل في الخلفية ولا يوقفه Bridge. إذا أغلقه Android من تلقاء نفسه فشغّله مجددًا من إعدادات Android Auto. لم يعد هناك تشغيل تلقائي عبر إمكانية الوصول، لذا يجب تشغيل الخادم يدويًا.</string>
+    <string name="step_autostart_primary">فتح Android Auto</string>
+    <string name="step_autostart_short">خادم وحدة الرأس</string>
+
+    <string name="step_notif_title">شغّل الإشعارات</string>
+    <string-array name="step_notif_list">
+        <item>اضغط «سماح» أسفل الشاشة</item>
+        <item>اضغط «سماح» في نافذة Android «هل تريد السماح لـ Bridge بإرسال إشعارات إليك؟»</item>
+    </string-array>
+    <string name="step_notif_hint">تعرض لوحة الإشعارات حالة الاتصال، ولن يُغلق Android تطبيق Bridge والشاشة مطفأة.</string>
+    <string name="step_notif_short">الإشعارات</string>
+
+    <string name="step_background_title">أزل قيود البطارية</string>
+    <string-array name="step_background_list">
+        <item>اضغط «إزالة قيود البطارية»</item>
+        <item>اختر «بلا قيود»</item>
+        <item>ارجع واضغط «التشغيل التلقائي»</item>
+        <item>مرّر إلى Bridge وفعّل المفتاح</item>
+    </string-array>
+    <string name="step_background_primary">إزالة قيود البطارية</string>
+    <string name="step_background_extra">التشغيل التلقائي</string>
+    <string name="step_background_short">العمل في الخلفية</string>
+
+    <string name="step_mic_title">اسمح بالوصول إلى الميكروفون</string>
+    <string-array name="step_mic_list">
+        <item>اضغط «سماح» أسفل الشاشة</item>
+        <item>اضغط «أثناء استخدام التطبيق»</item>
+    </string-array>
+    <string name="step_mic_hint">مطلوب لاستدعاء المساعد الصوتي.</string>
+    <string name="step_mic_short">الميكروفون</string>
+
+    <string name="step_bluetooth_title">شغّل Bluetooth</string>
+    <string-array name="step_bluetooth_list">
+        <item>اضغط «فتح Bluetooth»</item>
+        <item>شغّل Bluetooth</item>
+        <item>اتصل بوحدة الرأس</item>
+    </string-array>
+    <string name="step_bluetooth_hint">مطلوب للمكالمات: في Android Auto تمر المكالمات عبر Bluetooth فقط.</string>
+    <string name="step_bluetooth_primary">فتح Bluetooth</string>
+    <string name="step_bluetooth_short">Bluetooth للمكالمات</string>
+
+    <string name="step_location_title">شغّل الموقع</string>
+    <string-array name="step_location_list">
+        <item>اضغط «فتح إعدادات الموقع»</item>
+        <item>فعّل مفتاح «استخدام الموقع»</item>
+    </string-array>
+    <string name="step_location_hint">بدونه تعرض خرائط Google وتطبيقات الخرائط الأخرى في Android Auto رسالة «يلزم الوصول إلى الموقع».</string>
+    <string name="step_location_primary">فتح إعدادات الموقع</string>
+    <string name="step_location_short">الموقع للخرائط</string>
+
+    <string name="step_first_title">عند أول اتصال</string>
+    <string-array name="step_first_list">
+        <item>افتح قفل الهاتف وصِل الكابل بوحدة الرأس</item>
+        <item>فعّل «الاستخدام افتراضيًا مع ملحق USB هذا»</item>
+        <item>اضغط «موافق»</item>
+    </string-array>
+    <string name="step_first_hint">إذا عرضت وحدة الرأس شاشة «启动CarLife» فاضغط ذلك الزر.</string>
+    <string name="step_first_primary">فهمت</string>
+    <string name="step_first_short">أول اتصال</string>
+
+    <string name="onb_already_done">تم بالفعل</string>
+    <string name="onb_skip">تخطٍّ</string>
+    <string name="onb_allow">سماح</string>
+    <string name="onb_later">لاحقًا</string>
+    <string name="onb_back">رجوع</string>
+    <string name="onb_next">التالي</string>
+    <string name="onb_got_it">فهمت</string>
+    <string name="onb_step_progress">الخطوة %1$d من %2$d</string>
+    <string name="onb_done_chip">مكتملة</string>
+
+    <string name="onb_checklist_title">فحص الجاهزية</string>
+    <string name="onb_all_ready">كل شيء جاهز للرحلة</string>
+    <string name="onb_ready_count">جاهز %1$d من %2$d</string>
+    <string name="onb_checklist_hint">اضغط على أي بند لفتح خطوته.</string>
+    <string name="onb_done">تم</string>
+    <string name="onb_status_marked">مُعلَّم</string>
+    <string name="onb_status_ready">جاهز</string>
+    <string name="onb_status_unmarked">غير مُعلَّم</string>
+    <string name="onb_status_off">غير مُشغَّل</string>
+    <string name="step_car_title">ما سيارتك؟</string>
+    <string name="step_car_short">السيارة</string>
+    <string name="step_car_body">سنملأ الإعدادات التي جرّبها المجتمع على هذه السيارة. يمكن للمستخدمين ذوي الخبرة تخطي هذه الخطوة.</string>
+</resources>
