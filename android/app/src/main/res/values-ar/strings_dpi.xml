@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dpi_back">رجوع</string>
+    <string name="dpi_fix_app_dpi">تصحيح DPI للتطبيقات</string>
+    <string name="dpi_enable_dpi_correction">تفعيل تصحيح DPI</string>
+    <string name="dpi_for_apps_in_the_list">للتطبيقات الموجودة في القائمة، يرفع Bridge الدقة الداخلية ويعرض الصورة بحجم نافذة الشاشة الأصلي. يُطبَّق الاختيار من اتصال سطح مكتب Android أو DriveDeck التالي.</string>
+    <string name="dpi_apps">التطبيقات</string>
+    <string name="dpi_add_app">إضافة تطبيق</string>
+    <string name="dpi_yandex_maps">Yandex Maps</string>
+    <string name="dpi_yandex_navigator">Yandex Navigator</string>
+    <string name="dpi_the_list_is_empty_add">القائمة فارغة. أضف تطبيقاً لتصحيح DPI.</string>
+    <string name="dpi_remove_from_the_list">إزالة %1$s من القائمة</string>
+    <string name="dpi_search_by_name_or_package">ابحث بالاسم أو اسم الحزمة</string>
+    <string name="dpi_no_apps_found">لم يُعثر على تطبيقات</string>
+    <string name="dpi_cancel">إلغاء</string>
+</resources>

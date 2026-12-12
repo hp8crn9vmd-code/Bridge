@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DpiCorrectionActivity.kt: moved from code for translation (UX roadmap 1.1) -->
+<resources>
+    <string name="dpi_back">Back</string>
+    <string name="dpi_fix_app_dpi">Fix app DPI</string>
+    <string name="dpi_enable_dpi_correction">Enable DPI correction</string>
+    <string name="dpi_for_apps_in_the_list">For apps in the list, Bridge raises the internal resolution and shows the picture at the original head unit window size. The selection applies from the next Android Desktop or DriveDeck connection.</string>
+    <string name="dpi_apps">Apps</string>
+    <string name="dpi_add_app">Add app</string>
+    <string name="dpi_yandex_maps">Yandex Maps</string>
+    <string name="dpi_yandex_navigator">Yandex Navigator</string>
+    <string name="dpi_the_list_is_empty_add">The list is empty. Add an app for DPI correction.</string>
+    <string name="dpi_remove_from_the_list">Remove %1$s from the list</string>
+    <string name="dpi_search_by_name_or_package">Search by name or package</string>
+    <string name="dpi_no_apps_found">No apps found</string>
+    <string name="dpi_cancel">Cancel</string>
+</resources>

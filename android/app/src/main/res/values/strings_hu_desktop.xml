@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AndroidDesktopActivity.kt: moved from code for translation (UX roadmap 1.1) -->
+<resources>
+    <string name="hu_connecting_the_desktop">Connecting the desktop…</string>
+    <string name="hu_app_sidebar">App sidebar</string>
+    <string name="hu_back">Back</string>
+    <string name="hu_home">Home</string>
+    <string name="hu_loading_apps">Loading apps…</string>
+    <string name="hu_no_apps_found">No apps found</string>
+    <string name="hu_android_desktop">Android Desktop</string>
+    <string name="hu_could_not_get_the_app">Could not get the app list. Return to the desktop again.</string>
+    <string name="hu_remove_from_sidebar">Remove from sidebar</string>
+    <string name="hu_pin_to_sidebar">Pin to sidebar</string>
+    <string name="hu_open_the_panel">Open the “%1$s” panel</string>
+    <string name="hu_opening">Opening %1$s…</string>
+    <string name="hu_component_is_unavailable">Component “%1$s” is unavailable</string>
+    <string name="hu_the_desktop_connection_is_not">The desktop connection is not ready yet or has already ended</string>
+    <string name="hu_may_use_a_window_that">“%1$s” may use a window that is already open on the phone. Move it to the head unit?</string>
+    <string name="hu_open_on_head_unit">Open on head unit</string>
+    <string name="hu_choose_another">Choose another</string>
+    <string name="hu_choose_an_app_for_the">Choose an app for the second window.</string>
+    <string name="hu_turn_on_the_phone_screen">Turn on the phone screen?</string>
+    <string name="hu_dim_the_phone_screen">Dim the phone screen?</string>
+    <string name="hu_turn_off_the_phone_screen">Turn off the phone screen?</string>
+    <string name="hu_request_from_the_panel">Request from the “%1$s” panel.</string>
+    <string name="hu_cancel">Cancel</string>
+    <string name="hu_no_app_is_set_for">No app is set for this head unit button. Choose one in the app list.</string>
+    <string name="hu_navigation">Navigation</string>
+    <string name="hu_music">Music</string>
+    <string name="hu_yes">Yes</string>
+</resources>

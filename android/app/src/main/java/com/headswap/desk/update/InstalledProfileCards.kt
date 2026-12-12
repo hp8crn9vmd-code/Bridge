@@ -1,5 +1,6 @@
 package com.headswap.desk.update
 
+import com.headswap.desk.R
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
@@ -68,27 +69,27 @@ internal class InstalledProfileCards(private val activity: Activity, private val
 
     private fun render() {
         group.removeAllViews()
-        if (loaded && cards.isEmpty()) ui.text(group, "No extra components installed.")
+        if (loaded && cards.isEmpty()) ui.text(group, activity.getString(R.string.cu_no_extra_components_installed))
         for (card in cards) {
             val row = ui.section(group, card.title)
             val entry = card.entry
-            ui.text(row, "Version ${entry.versionName} (build ${entry.versionCode}) · ${entry.packageName}")
+            ui.text(row, activity.getString(R.string.cu_version_build, entry.versionName, entry.versionCode, entry.packageName))
             if (card.description.isNotEmpty()) ui.text(row, card.description)
             card.page?.let { page ->
-                ui.button(row, "Developer’s update page") {
+                ui.button(row, activity.getString(R.string.cu_developer_s_update_page)) {
                     runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)).addCategory(Intent.CATEGORY_BROWSABLE)) }
-                        .onFailure { select(entry); message = "Could not open the developer’s page."; render() }
+                        .onFailure { select(entry); message = activity.getString(R.string.cu_could_not_open_dev_page); render() }
                 }.isEnabled = !busy
             }
-            ui.button(row, "Update from APK…") {
+            ui.button(row, activity.getString(R.string.cu_update_from_apk)) {
                 select(entry)
                 open(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/vnd.android.package-archive"), PICK)
             }.isEnabled = !busy
-            ui.button(row, "Uninstall component…") { select(entry); remove() }.isEnabled = !busy
+            ui.button(row, activity.getString(R.string.cu_uninstall_component)) { select(entry); remove() }.isEnabled = !busy
             if (entry.componentName == target && entry.signerSha256 == pins) {
                 if (message.isNotEmpty()) ui.text(row, message)
-                if (pending != null) ui.button(row, "Continue installation") { verifyPending() }.isEnabled = !busy
+                if (pending != null) ui.button(row, activity.getString(R.string.cu_continue_installation)) { verifyPending() }.isEnabled = !busy
             }
         }
     }
@@ -100,9 +101,9 @@ internal class InstalledProfileCards(private val activity: Activity, private val
 
     private fun live(): DesktopComponentEntry {
         val entry = target?.let { DesktopComponents.installed(activity, it) }
-        check(entry != null && entry.signerSha256 == pins && entry.modeId == mode) { "The component has changed. Reopen its card." }
+        check(entry != null && entry.signerSha256 == pins && entry.modeId == mode) { activity.getString(R.string.cu_component_changed_reopen) }
         check(!CarLifeState.running || DesktopComponents.selected(activity)?.packageName != entry.packageName) {
-            "Stop projection with this component and try again."
+            activity.getString(R.string.cu_stop_projection_with_this_component)
         }
         return entry
     }
@@ -116,7 +117,7 @@ internal class InstalledProfileCards(private val activity: Activity, private val
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 busy = false
                 result.fold({ value -> runCatching { done(value) }.onFailure { message = it.message.orEmpty() } },
-                    { message = it.message ?: "Could not complete the action." })
+                    { message = it.message ?: activity.getString(R.string.cu_could_not_complete_the_action) })
                 render()
             }
         }
@@ -124,46 +125,46 @@ internal class InstalledProfileCards(private val activity: Activity, private val
 
     private fun open(intent: Intent, code: Int) {
         try { activity.startActivityForResult(intent, code) }
-        catch (_: RuntimeException) { message = "The system dialog is unavailable."; render() }
+        catch (_: RuntimeException) { message = activity.getString(R.string.cu_system_dialog_unavailable); render() }
     }
 
-    private fun remove() = work("Checking the installed component…", ::live) { entry ->
+    private fun remove() = work(activity.getString(R.string.cu_checking_the_installed_component), ::live) { entry ->
         open(ComponentPackages.uninstallIntent(activity, entry.packageName), REMOVE)
     }
 
     private fun prepared(apk: PreparedComponent) {
         pending = apk.file
-        message = "Verified version ${apk.version} (build ${apk.code})."
+        message = activity.getString(R.string.cu_verified_version_build, apk.version, apk.code)
         if (!activity.hasWindowFocus()) return
         if (activity.packageManager.canRequestPackageInstalls()) {
             open(ComponentPackages.installerIntent(activity, apk), INSTALL)
         } else {
-            message = "Allow installs from Bridge as a source."
+            message = activity.getString(R.string.cu_allow_installs_source)
             open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")), SOURCE)
         }
     }
 
     private fun verifyPending() {
         val file = pending ?: return
-        work("Verifying the APK…", { ComponentPackages.validateProfile(activity, live(), file) }, ::prepared)
+        work(activity.getString(R.string.cu_verifying_the_apk), { ComponentPackages.validateProfile(activity, live(), file) }, ::prepared)
     }
 
     fun result(code: Int, result: Int, data: Intent?): Boolean {
         when (code) {
             PICK -> if (result == Activity.RESULT_OK) data?.data?.let { uri ->
-                work("Checking the APK signature and version…", {
+                work(activity.getString(R.string.cu_checking_the_apk_signature_and), {
                     val entry = live()
-                    checkNotNull(activity.contentResolver.openInputStream(uri)) { "Could not open the APK." }
+                    checkNotNull(activity.contentResolver.openInputStream(uri)) { activity.getString(R.string.cu_could_not_open_apk) }
                         .use { ComponentPackages.stageProfile(activity, entry, it) }
                 }, ::prepared)
             }
             SOURCE -> if (activity.packageManager.canRequestPackageInstalls()) verifyPending()
-                else message = "Installation not allowed."
-            INSTALL -> if (result == Activity.RESULT_OK) { pending = null; message = "Update installed." }
-                else message = "Installation not completed."
+                else message = activity.getString(R.string.cu_installation_not_allowed)
+            INSTALL -> if (result == Activity.RESULT_OK) { pending = null; message = activity.getString(R.string.cu_update_installed) }
+                else message = activity.getString(R.string.cu_installation_not_completed)
             REMOVE -> {
                 if (result == Activity.RESULT_OK) target?.let { DesktopComponents.clearIfRemoved(activity, it.packageName) }
-                else message = "The component is still installed."
+                else message = activity.getString(R.string.cu_the_component_is_still_installed)
             }
             else -> return false
         }

@@ -1,5 +1,6 @@
 package com.headswap.desk.dex
 
+import com.headswap.desk.R
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -36,16 +37,16 @@ class DpiCorrectionActivity : Activity() {
             setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24))
         }
         setContentView(ScrollView(this).apply { setBackgroundColor(ui.background); addView(page) })
-        ui.button(page, "Back") { finish() }
-        ui.text(page, "Fix app DPI", 23f, true)
+        ui.button(page, getString(R.string.dpi_back)) { finish() }
+        ui.text(page, getString(R.string.dpi_fix_app_dpi), 23f, true)
         val settings = ui.section(page)
-        val correction = ui.toggle(settings, "Enable DPI correction", prefs.compactMapSymbols) { prefs.compactMapSymbols = it }
-        ui.help(correction.row, "Enable DPI correction") {
-            "For apps in the list, Bridge raises the internal resolution and shows the picture at the original head unit window size. The selection applies from the next Android Desktop or DriveDeck connection."
+        val correction = ui.toggle(settings, getString(R.string.dpi_enable_dpi_correction), prefs.compactMapSymbols) { prefs.compactMapSymbols = it }
+        ui.help(correction.row, getString(R.string.dpi_enable_dpi_correction)) {
+            getString(R.string.dpi_for_apps_in_the_list)
         }
-        val apps = ui.section(page, "Apps")
+        val apps = ui.section(page, getString(R.string.dpi_apps))
         rows = ui.group(apps)
-        add = ui.button(apps, "Add app") { chooseApp() }
+        add = ui.button(apps, getString(R.string.dpi_add_app)) { chooseApp() }
         renderRows()
     }
 
@@ -73,15 +74,15 @@ class DpiCorrectionActivity : Activity() {
     override fun onDestroy() { loader.shutdownNow(); super.onDestroy() }
 
     private fun label(pkg: String): String = installed[pkg] ?: when (pkg) {
-        "ru.yandex.yandexmaps" -> "Yandex Maps"
-        "ru.yandex.yandexnavi" -> "Yandex Navigator"
+        "ru.yandex.yandexmaps" -> getString(R.string.dpi_yandex_maps)
+        "ru.yandex.yandexnavi" -> getString(R.string.dpi_yandex_navigator)
         else -> pkg
     }
 
     private fun renderRows() {
         rows.removeAllViews()
         val selected = prefs.dpiCorrectionPackages
-        if (selected.isEmpty()) ui.text(rows, "The list is empty. Add an app for DPI correction.")
+        if (selected.isEmpty()) ui.text(rows, getString(R.string.dpi_the_list_is_empty_add))
         for (pkg in selected.sortedBy(::label)) {
             val row = LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -96,7 +97,7 @@ class DpiCorrectionActivity : Activity() {
             ui.text(labels, label(pkg), 16f, true)
             ui.text(labels, pkg, 12f)
             row.addView(ImageButton(this).apply {
-                contentDescription = "Remove ${label(pkg)} from the list"
+                contentDescription = getString(R.string.dpi_remove_from_the_list, label(pkg))
                 setImageResource(android.R.drawable.ic_menu_delete)
                 setOnClickListener {
                     prefs.dpiCorrectionPackages = prefs.dpiCorrectionPackages - pkg
@@ -109,9 +110,9 @@ class DpiCorrectionActivity : Activity() {
     private fun chooseApp() {
         val available = installed.keys.filterNot(prefs.dpiCorrectionPackages::contains)
         val content = ui.column().apply { setPadding(ui.dp(16), 0, ui.dp(16), 0) }
-        val search = EditText(this).apply { hint = "Search by name or package"; setSingleLine(true) }
+        val search = EditText(this).apply { hint = getString(R.string.dpi_search_by_name_or_package); setSingleLine(true) }
         val list = ListView(this)
-        val empty = android.widget.TextView(this).apply { text = "No apps found"; gravity = Gravity.CENTER }
+        val empty = android.widget.TextView(this).apply { text = getString(R.string.dpi_no_apps_found); gravity = Gravity.CENTER }
         content.addView(search)
         content.addView(list, LinearLayout.LayoutParams(-1, ui.dp(280)))
         content.addView(empty)
@@ -131,8 +132,8 @@ class DpiCorrectionActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         })
-        val dialog = AlertDialog.Builder(this).setTitle("Add app").setView(content)
-            .setNegativeButton("Cancel", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle(getString(R.string.dpi_add_app)).setView(content)
+            .setNegativeButton(getString(R.string.dpi_cancel), null).create()
         list.setOnItemClickListener { _, _, position, _ ->
             prefs.dpiCorrectionPackages = prefs.dpiCorrectionPackages + visible[position]
             renderRows()

@@ -246,7 +246,7 @@ class AndroidDesktopActivity : Activity() {
         if (dashboard) updateTargetGuidance()
         if (!ownsDisplay()) {
             layout.visibility = View.INVISIBLE
-            status.text = "Connecting the desktop…"
+            status.text = getString(R.string.hu_connecting_the_desktop)
         }
         window.insetsController?.apply {
             hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
@@ -331,7 +331,7 @@ class AndroidDesktopActivity : Activity() {
             adapter = railAdapter
             divider = null
             setSelector(android.graphics.drawable.ColorDrawable(Color.argb(105, 70, 165, 110)))
-            contentDescription = "App sidebar"
+            contentDescription = getString(R.string.hu_app_sidebar)
             setOnItemClickListener { _, _, position, _ -> pinnedEntries.getOrNull(position)?.let { launchApp(it) } }
             setOnItemLongClickListener { _, row, position, _ ->
                 pinnedEntries.getOrNull(position)?.let { showPinMenu(row, it) }
@@ -340,11 +340,11 @@ class AndroidDesktopActivity : Activity() {
         }
         railDrag = DesktopRailDrag(layout, rail, ::dropOnRail, ::showPinMenu)
         sidebar.addView(rail, LinearLayout.LayoutParams(-1, 0, 1f))
-        backButton = navButton("Back", com.headswap.desk.R.drawable.desktop_back) {
+        backButton = navButton(getString(R.string.hu_back), com.headswap.desk.R.drawable.desktop_back) {
             if (ownsDisplay()) pane.back()
         }
         sidebar.addView(backButton, LinearLayout.LayoutParams(-1, buttonHeight))
-        homeButton = navButton("Home", com.headswap.desk.R.drawable.desktop_home) {
+        homeButton = navButton(getString(R.string.hu_home), com.headswap.desk.R.drawable.desktop_home) {
             if (ownsDisplay()) { autoOpenPanel = false; pane.home() }
         }
         sidebar.addView(homeButton, LinearLayout.LayoutParams(-1, buttonHeight))
@@ -380,8 +380,8 @@ class AndroidDesktopActivity : Activity() {
             status.setTextColor(Color.rgb(180, 190, 203))
             status.text = when {
                 entries.isNotEmpty() -> catalogHint()
-                loading -> "Loading apps…"
-                else -> "No apps found"
+                loading -> getString(R.string.hu_loading_apps)
+                else -> getString(R.string.hu_no_apps_found)
             }
             grid.smoothScrollToPosition(0)
         }, onError = ::showError, guidanceVisibility = targetGuidance)
@@ -393,14 +393,14 @@ class AndroidDesktopActivity : Activity() {
             setPadding(dp(24), dp(18), dp(24), dp(12))
         }
         body.addView(TextView(this).apply {
-            text = "Android Desktop"
+            text = getString(R.string.hu_android_desktop)
             textSize = 28f
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(8), 0, dp(8), dp(6))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         status = TextView(this).apply {
-            text = "Connecting the desktop…"
+            text = getString(R.string.hu_connecting_the_desktop)
             textSize = 15f
             setTextColor(Color.rgb(180, 190, 203))
             setPadding(dp(8), 0, dp(8), dp(16))
@@ -486,7 +486,7 @@ class AndroidDesktopActivity : Activity() {
     private fun loadApps() {
         if (loading || !ownsDisplay()) return
         loading = true
-        if (entries.isEmpty()) status.text = "Loading apps…"
+        if (entries.isEmpty()) status.text = getString(R.string.hu_loading_apps)
         loader.execute {
             val result = runCatching {
                 val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -514,7 +514,7 @@ class AndroidDesktopActivity : Activity() {
                     if (entries != it.entries) showEntries(it.entries)
                     updateVisibleIcons()
                 }, onFailure = {
-                    showError("Could not get the app list. Return to the desktop again.")
+                    showError(getString(R.string.hu_could_not_get_the_app))
                     AppLog.i("Android Desktop catalog: ${it.javaClass.simpleName}", false)
                 })
             }
@@ -527,8 +527,8 @@ class AndroidDesktopActivity : Activity() {
         if (changed) adapter.notifyDataSetChanged()
         refreshPins()
         grid.visibility = View.VISIBLE
-        if (status.text == "Loading apps…" || status.text == "Connecting the desktop…") {
-            status.text = if (entries.isEmpty()) "No apps found" else catalogHint()
+        if (status.text == getString(R.string.hu_loading_apps) || status.text == getString(R.string.hu_connecting_the_desktop)) {
+            status.text = if (entries.isEmpty()) getString(R.string.hu_no_apps_found) else catalogHint()
             status.setTextColor(Color.rgb(180, 190, 203))
         }
     }
@@ -573,7 +573,7 @@ class AndroidDesktopActivity : Activity() {
         val pinned = pinnedEntries.any { it.key == entry.key }
         val popup = PopupMenu(this, anchor)
         popup.setForceShowIcon(true)
-        popup.menu.add(if (pinned) "Remove from sidebar" else "Pin to sidebar").setIcon(
+        popup.menu.add(if (pinned) getString(R.string.hu_remove_from_sidebar) else getString(R.string.hu_pin_to_sidebar)).setIcon(
             if (pinned) R.drawable.desktop_unpin else R.drawable.desktop_pin)
         popup.setOnMenuItemClickListener {
             if (ownsDisplay()) {
@@ -596,7 +596,7 @@ class AndroidDesktopActivity : Activity() {
                 panelChoice = choice
                 panelButton.visibility = if (choice != null && !dashboard) View.VISIBLE else View.GONE
                 if (choice != null) {
-                    panelButton.text = "Open the “${choice.label}” panel"
+                    panelButton.text = getString(R.string.hu_open_the_panel, choice.label)
                     if (autoOpenPanel) openPanel(choice)
                 }
                 autoOpenPanel = false
@@ -654,11 +654,11 @@ class AndroidDesktopActivity : Activity() {
                 }
             }
             panelSession = session
-            if (!dashboard) status.text = "Opening ${entry.label}…"
+            if (!dashboard) status.text = getString(R.string.hu_opening, entry.label)
             providerPane.openComponent(entry, session::attach)
         } catch (e: Exception) {
             providerPane.home()
-            showError("Component “${entry.label}” is unavailable")
+            showError(getString(R.string.hu_component_is_unavailable, entry.label))
         }
     }
 
@@ -671,12 +671,12 @@ class AndroidDesktopActivity : Activity() {
     private fun launchApp(entry: DesktopAppCatalog.Entry, requestedByPanel: Boolean = false,
         allowTaskMove: Boolean = false) {
         if (!ownsDisplay()) {
-            showError("The desktop connection is not ready yet or has already ended")
+            showError(getString(R.string.hu_the_desktop_connection_is_not))
             return
         }
         autoOpenPanel = false
         if (!dashboard) revokePanel() else showTarget()
-        status.text = "Opening ${entry.label}…"
+        status.text = getString(R.string.hu_opening, entry.label)
         status.setTextColor(Color.rgb(180, 190, 203))
         val owner = panelChoice
         val session = panelSession
@@ -687,12 +687,12 @@ class AndroidDesktopActivity : Activity() {
         pane.open(entry, requestedByPanel, DesktopAppPane.DashboardLaunch(owner, allowTaskMove, current) {
             if (!current() || confirmMove?.isShowing == true) return@DashboardLaunch
             confirmMove = showHardwareDialog(AlertDialog.Builder(this).setTitle("Открыть на головном устройстве?")
-                .setMessage("“${entry.label}” may use a window that is already open on the phone. Move it to the head unit?")
-                .setPositiveButton("Open on head unit") { _, _ ->
+                .setMessage(getString(R.string.hu_may_use_a_window_that, entry.label))
+                .setPositiveButton(getString(R.string.hu_open_on_head_unit)) { _, _ ->
                     musicPane.ifComponentForeground(owner) {
                         if (current()) launchApp(entry, requestedByPanel, allowTaskMove = true)
                     }
-                }.setNegativeButton("Choose another") { _, _ -> if (current()) { showTarget(); pane.home() } }.create())
+                }.setNegativeButton(getString(R.string.hu_choose_another)) { _, _ -> if (current()) { showTarget(); pane.home() } }.create())
         })
     }
 
@@ -708,7 +708,7 @@ class AndroidDesktopActivity : Activity() {
         musicPane.view.visibility = View.VISIBLE
         panelButton.visibility = View.GONE
         layoutDashboard()
-        status.text = "Choose an app for the second window."
+        status.text = getString(R.string.hu_choose_an_app_for_the)
     }
 
     private fun leaveDashboard() {
@@ -772,13 +772,13 @@ class AndroidDesktopActivity : Activity() {
         val restore = if (curtain) PhoneScreenIdleController.phoneCurtainVisible() ?: return else DexState.phoneScreenOff
         if (!curtain && !(prefs.useShizuku || prefs.useDelegated && DelegatedPanelAccess.isAvailable(this))) return
         val title = when {
-            restore -> "Turn on the phone screen?"
-            curtain -> "Dim the phone screen?"
-            else -> "Turn off the phone screen?"
+            restore -> getString(R.string.hu_turn_on_the_phone_screen)
+            curtain -> getString(R.string.hu_dim_the_phone_screen)
+            else -> getString(R.string.hu_turn_off_the_phone_screen)
         }
         phoneConfirmation = showHardwareDialog(AlertDialog.Builder(this).setTitle(title)
-            .setMessage("Request from the “${provider.label}” panel.")
-            .setNegativeButton("Cancel", null).setPositiveButton("Yes") { _, _ ->
+            .setMessage(getString(R.string.hu_request_from_the_panel, provider.label))
+            .setNegativeButton(getString(R.string.hu_cancel), null).setPositiveButton(getString(R.string.hu_yes)) { _, _ ->
                 musicPane.ifComponentForeground(provider) {
                     if (available() && curtain == (prefs.phoneScreenMode == PhoneIdleMode.CURTAIN)) {
                         if (curtain) PhoneScreenIdleController.setPhoneCurtain(!restore)
@@ -791,7 +791,7 @@ class AndroidDesktopActivity : Activity() {
             }.create())
     }
 
-    private fun catalogHint() = if (dashboard) "Choose an app for the second window." else CATALOG_HINT
+    private fun catalogHint() = if (dashboard) getString(R.string.hu_choose_an_app_for_the) else CATALOG_HINT
 
     private fun ownedHardwareDialog(): AlertDialog? {
         if (!visible || isDestroyed || !ownsDisplay()) return null
@@ -916,13 +916,13 @@ class AndroidDesktopActivity : Activity() {
         if (selected != null) { launchApp(selected); return }
         if (choices.isEmpty()) {
             pane.home()
-            showError("No app is set for this head unit button. Choose one in the app list.")
+            showError(getString(R.string.hu_no_app_is_set_for))
             return
         }
         categoryChoice = showHardwareDialog(AlertDialog.Builder(this)
-            .setTitle(if (category == Intent.CATEGORY_APP_MAPS) "Navigation" else "Music")
+            .setTitle(if (category == Intent.CATEGORY_APP_MAPS) getString(R.string.hu_navigation) else getString(R.string.hu_music))
             .setItems(choices.map { it.label }.toTypedArray()) { _, index -> if (ownsDisplay()) launchApp(choices[index]) }
-            .setNegativeButton("Cancel", null).create()) { dismissed ->
+            .setNegativeButton(getString(R.string.hu_cancel), null).create()) { dismissed ->
                 if (categoryChoice === dismissed) categoryChoice = null
             }
     }

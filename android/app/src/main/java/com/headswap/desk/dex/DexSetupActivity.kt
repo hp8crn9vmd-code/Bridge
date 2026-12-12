@@ -133,7 +133,7 @@ open class DexSetupActivity : Activity() {
         }
     }
     private val desktopProfileName: String get() = selectedPanel?.takeIf { prefs.desktopMode == DesktopModePolicy.ANDROID_DESKTOP }
-        ?.let(DesktopProfilePicker::name) ?: DesktopModePolicy.label(prefs.desktopMode)
+        ?.let { DesktopProfilePicker.name(this, it) } ?: DesktopModePolicy.label(prefs.desktopMode)
     private val desktopName: String get() = if (prefs.useDesktopService) desktopProfileName else "DeX"
     private lateinit var setup: LinearLayout
     private lateinit var shizukuSetup: LinearLayout

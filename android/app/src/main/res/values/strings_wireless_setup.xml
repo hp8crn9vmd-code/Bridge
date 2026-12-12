@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WirelessSetupActivity.kt: moved from code for translation (UX roadmap 1.1) -->
+<resources>
+    <string name="wl_carlife_over_wi_fi">CarLife over Wi-Fi</string>
+    <string name="wl_for_head_units_with_wireless">For head units with wireless CarLife. Bridge activation is a separate step on the home screen.</string>
+    <string name="wl_connection">Connection</string>
+    <string name="wl_wireless_connection">Wireless connection</string>
+    <string name="wl_allow_connection">Allow connection</string>
+    <string name="wl_connect_over_wi_fi">Connect over Wi-Fi</string>
+    <string name="wl_turn_on_the_phone_s">Turn on the phone’s Wi-Fi and Bluetooth. Open wireless CarLife on the head unit. The connection, picture and sound go over Wi-Fi.</string>
+    <string name="wl_open_wi_fi">Open Wi-Fi</string>
+    <string name="wl_open_bluetooth">Open Bluetooth</string>
+    <string name="wl_my_head_unit">My head unit</string>
+    <string name="wl_choose_the_head_unit_s">Choose the head unit’s paired Bluetooth device. When it appears, Bridge can start the connection automatically if desktop access is active.</string>
+    <string name="wl_choose_head_unit">Choose head unit</string>
+    <string name="wl_forget_head_unit">Forget head unit</string>
+    <string name="wl_head_unit_network">Head unit network</string>
+    <string name="wl_wi_fi_direct_is_set">Wi-Fi Direct is set up over Bluetooth automatically. If the head unit uses its own hotspot, enter its network. If it connects to the phone’s hotspot, turn the hotspot on in Android settings.</string>
+    <string name="wl_set_head_unit_network">Set head unit network</string>
+    <string name="wl_remove_network">Remove network</string>
+    <string name="wl_this_mode_requires_the_head">This mode requires the head unit itself to support wireless CarLife. Bluetooth alone is not enough.</string>
+    <string name="wl_carlife_connected_over_wi_fi">CarLife connected over Wi-Fi</string>
+    <string name="wl_ready_to_connect">Ready to connect</string>
+    <string name="wl_head_unit_selected">Head unit selected</string>
+    <string name="wl_no_head_unit_selected_yet">No head unit selected yet</string>
+    <string name="wl_no_network_set_manually">No network set manually</string>
+    <string name="wl_turn_on_wireless_connection_first">Turn on wireless connection first</string>
+    <string name="wl_head_unit_wi_fi_network">Head unit Wi-Fi network name</string>
+    <string name="wl_password_empty_for_an_open">Password, empty for an open network</string>
+    <string name="wl_save">Save</string>
+    <string name="wl_cancel">Cancel</string>
+    <string name="wl_enter_a_network_name_up">Enter a network name up to 32 bytes</string>
+    <string name="wl_the_password_must_be_8">The password must be 8–63 characters</string>
+    <string name="wl_saved_network">Saved network: %1$s</string>
+</resources>

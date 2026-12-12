@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DesktopOnboardingActivity.kt: moved from code for translation (UX roadmap 1.1) -->
+<resources>
+    <string name="onbd_initial_setup_of_3">Initial setup · %1$d of 3</string>
+    <string name="onbd_components_permissions_activation">Components → Permissions → Activation</string>
+    <string name="onbd_next">Next</string>
+    <string name="onbd_back">Back</string>
+    <string name="onbd_close_setup">Close setup</string>
+    <string name="onbd_bridge_permissions">Bridge permissions</string>
+    <string name="onbd_drivedeck_permissions">DriveDeck permissions</string>
+    <string name="onbd_1_components">1. Components</string>
+    <string name="onbd_drivedeck">DriveDeck</string>
+    <string name="onbd_samsung_dex">Samsung DeX</string>
+    <string name="onbd_android_desktop">Android Desktop</string>
+    <string name="onbd_desktop">Desktop: %1$s</string>
+    <string name="onbd_drivedeck_is_not_available_in">DriveDeck is not available in Bridge: no build is signed for it. Choose Android Desktop.</string>
+    <string name="onbd_the_samsung_desktop_is_used">The Samsung desktop is used. It needs no separate component; the access method is chosen in the activation step.</string>
+    <string name="onbd_an_installed_compatible_component_is">An installed compatible component is selected. Its updates and permissions are in the catalog.</string>
+    <string name="onbd_android_desktop_is_built_in">Android Desktop is built in. Installing extra components is optional.</string>
+    <string name="onbd_bridge_components">Bridge components</string>
+    <string name="onbd_choose_desktop">Choose desktop</string>
+    <string name="onbd_desktop_ready_for_setup">Desktop ready for setup ✓</string>
+    <string name="onbd_install_the_selected_component_or">Install the selected component or choose the built-in Android Desktop to continue.</string>
+    <string name="onbd_change_access_method">Change access method</string>
+    <string name="onbd_first_end_the_current_activation">First end the current activation on the “Activation” screen, then choose this desktop.</string>
+    <string name="onbd_open_activation">Open activation</string>
+    <string name="onbd_cancel">Cancel</string>
+    <string name="onbd_the_component_has_changed">The component has changed</string>
+    <string name="onbd_reopen_the_profile_list_and">Reopen the profile list and check the installed component.</string>
+    <string name="onbd_got_it">Got it</string>
+    <string name="onbd_background_activity">Background activity</string>
+    <string name="onbd_open_phone_settings_apps_bridge">Open phone Settings → Apps → Bridge → Battery and allow unrestricted usage.</string>
+</resources>

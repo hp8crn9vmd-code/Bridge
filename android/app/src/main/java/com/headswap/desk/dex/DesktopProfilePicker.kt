@@ -1,5 +1,6 @@
 package com.headswap.desk.dex
 
+import com.headswap.desk.R
 import android.app.Activity
 import android.app.AlertDialog
 import android.widget.CheckBox
@@ -8,11 +9,11 @@ import com.headswap.desk.component.DesktopComponents
 
 /** Profile names belong to the phone UI. Independent profiles run on the Android Desktop engine. */
 internal object DesktopProfilePicker {
-    fun name(entry: DesktopComponentEntry) = when {
+    fun name(activity: Activity, entry: DesktopComponentEntry) = when {
         entry.modeId != "carbridge" -> entry.label
         entry.packageName == "com.example.headswap.panel.carbridgepreview" ->
-            if (entry.dashboard) "CarBridge · Bridge panel" else "CarBridge · SDK test"
-        else -> "CarBridge"
+            if (entry.dashboard) activity.getString(R.string.prof_carbridge_bridge_panel) else activity.getString(R.string.prof_carbridge_sdk_test)
+        else -> activity.getString(R.string.prof_carbridge)
     }
 
     fun show(activity: Activity, currentMode: Int, unlocked: () -> Boolean, apply: (Int, DesktopComponentEntry?, Boolean) -> Unit) {
@@ -34,44 +35,44 @@ internal object DesktopProfilePicker {
             if (!unlocked()) return
             if (entry == selected && !entry.dashboard) return
             val media = if (entry.dashboard) CheckBox(activity).apply {
-                text = "Allow showing the current track and album art and controlling playback"
+                text = activity.getString(R.string.prof_allow_showing_the_current_track)
                 isChecked = DesktopComponents.mediaAllowed(activity, entry)
             } else null
-            val dialog = AlertDialog.Builder(activity).setTitle("Use the ${name(entry)} profile?")
-                .setMessage("App: ${entry.appLabel}\nPackage: ${entry.packageName}\nActivity: ${entry.componentName.className}\nVersion: ${entry.versionName} (${entry.versionCode})\nCertificate SHA-256:\n${entry.signerSha256.sorted().joinToString("\n")}\n\nThe profile will be able to show its own interface and request opening regular apps in the head unit window.")
-                .setPositiveButton("Use") { _, _ -> if (unlocked()) apply(DesktopModePolicy.ANDROID_DESKTOP, entry, media?.isChecked == true) }
-                .setNegativeButton("Cancel", null)
+            val dialog = AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_use_the_profile, name(activity, entry)))
+                .setMessage(activity.getString(R.string.prof_details, entry.appLabel, entry.packageName, entry.componentName.className, entry.versionName, entry.versionCode, entry.signerSha256.sorted().joinToString("\n")))
+                .setPositiveButton(activity.getString(R.string.prof_use)) { _, _ -> if (unlocked()) apply(DesktopModePolicy.ANDROID_DESKTOP, entry, media?.isChecked == true) }
+                .setNegativeButton(activity.getString(R.string.prof_cancel), null)
             if (media != null) dialog.setView(media)
             dialog.show()
         }
-        builtin("Android Desktop", DesktopModePolicy.ANDROID_DESKTOP)
+        builtin(activity.getString(R.string.prof_android_desktop), DesktopModePolicy.ANDROID_DESKTOP)
         val carBridgeTitle = when (carBridge.size) {
-            0 -> "CarBridge · not installed"
-            1 -> name(carBridge.single())
-            else -> "CarBridge"
+            0 -> activity.getString(R.string.prof_carbridge_not_installed)
+            1 -> name(activity, carBridge.single())
+            else -> activity.getString(R.string.prof_carbridge)
         }
         row(carBridgeTitle, selected?.modeId == "carbridge") {
             when (carBridge.size) {
-                0 -> AlertDialog.Builder(activity).setTitle("CarBridge profile")
-                    .setMessage("This profile needs a compatible panel APK from the CarBridge author. The standalone CarBridge Offline v0.43 app does not declare the HeadSwap panel interface.")
-                    .setPositiveButton("Got it", null).show()
+                0 -> AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_carbridge_profile))
+                    .setMessage(activity.getString(R.string.prof_this_profile_needs_a_compatible))
+                    .setPositiveButton(activity.getString(R.string.perm_got_it), null).show()
                 1 -> choose(carBridge.single())
-                else -> AlertDialog.Builder(activity).setTitle("CarBridge profile · choose a component")
+                else -> AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_carbridge_profile_choose_a_component))
                     .setItems(carBridge.map { "${it.appLabel}\n${it.componentName.flattenToShortString()}" }.toTypedArray()) { _, index -> choose(carBridge[index]) }
-                    .setNegativeButton("Cancel", null).show()
+                    .setNegativeButton(activity.getString(R.string.prof_cancel), null).show()
             }
         }
         // Roadmap 4.5: DriveDeck is listed only while a copy signed for Bridge is installed (or it is the current choice).
         if (currentMode == DesktopModePolicy.DRIVEDECK || DesktopModePolicy.driveDeckAvailable(activity))
-            builtin("DriveDeck", DesktopModePolicy.DRIVEDECK)
-        if (SamsungDexCapability.isAvailable(activity)) builtin("Samsung DeX · Shizuku", DesktopModePolicy.SAMSUNG_DEX)
+            builtin(activity.getString(R.string.prof_drivedeck), DesktopModePolicy.DRIVEDECK)
+        if (SamsungDexCapability.isAvailable(activity)) builtin(activity.getString(R.string.prof_samsung_dex_shizuku), DesktopModePolicy.SAMSUNG_DEX)
         for (entry in installed.filterNot { it.modeId == "carbridge" }) {
-            row("${name(entry)} · ${entry.packageName}", selected?.componentName == entry.componentName) { choose(entry) }
+            row("${name(activity, entry)} · ${entry.packageName}", selected?.componentName == entry.componentName) { choose(entry) }
         }
-        AlertDialog.Builder(activity).setTitle("Desktop profile")
+        AlertDialog.Builder(activity).setTitle(activity.getString(R.string.prof_desktop_profile))
             .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, index ->
                 dialog.dismiss()
                 if (unlocked()) actions[index]()
-            }.setNegativeButton("Cancel", null).show()
+            }.setNegativeButton(activity.getString(R.string.prof_cancel), null).show()
     }
 }

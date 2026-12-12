@@ -1,5 +1,6 @@
 package com.headswap.desk.update
 
+import com.headswap.desk.R
 import com.headswap.desk.dex.DesktopPermissionList
 import android.app.Activity
 import android.os.Bundle
@@ -28,8 +29,8 @@ class ComponentPermissionsActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         setContentView(scroll)
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; root.addView(this) }
-        ui.button(header, "Back") { finish() }
-        ui.text(root, "DriveDeck permissions", 25f, true)
+        ui.button(header, getString(R.string.cu_back)) { finish() }
+        ui.text(root, getString(R.string.cu_drivedeck_permissions), 25f, true)
         DesktopPermissionList(this, ui).drivedeck(ui.section(root))
     }
 }
