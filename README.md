@@ -59,6 +59,7 @@ The five-phase development plan and its progress are tracked in [docs/ROADMAP.md
 
 - Build instructions and third-party components: [BUILDING.md](BUILDING.md).
 - Every push and pull request runs the build, unit tests and lint (`.github/workflows/ci.yml`).
+- Testing without a car: a CarLife head unit emulator for the PC, with a live window, in [tools/headunit-emulator](tools/headunit-emulator/README.md). CI also runs the app's protocol code against it.
 - Raising `versionName` in `android/app/build.gradle.kts` on `main` publishes a signed release automatically (`.github/workflows/release.yml`). The release description comes from `docs/release-notes/X.Y.Z.md`.
 
 ## Credits and project history
