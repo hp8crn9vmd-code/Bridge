@@ -10,7 +10,7 @@ You need Android 13 or later. **Wi-Fi** activation needs a Wi-Fi network for a m
 
 1. Install `Bridge-X.Y.Z.apk` on the phone. If Android asks, allow installs from the browser or file manager you opened the file with.
 2. On a new installation, Bridge opens the setup wizard: **Components → Permissions → Activation**.
-   - On the first step, tap **Choose desktop → Android Desktop**. It is built in and needs nothing else.
+   - New installations start on **Android Desktop**. It is built in and needs nothing else. To change the profile, use **Choose desktop** here or **Profile** on the home screen.
    - **DriveDeck** needs an adapted DriveDeck APK signed with the same key as Bridge. The adapted DriveDeck published for HeadSwap Desktop is signed with a different key, so Bridge rejects it. If you have a compatible build, install it with **Install from file…** on the DriveDeck card.
    - When you update, the profile you chose before is kept.
 3. On the second step, the permissions of each app are shown on separate rows.
