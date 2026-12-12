@@ -796,7 +796,7 @@ open class DexSetupActivity : Activity() {
 
     /** Local installed package versions only; never called from the periodic status renderer. */
     private fun renderInstalledVersions() {
-        driveDeckInstalled = runCatching { ComponentPackages.trustedInstalled(this, DesktopComponent.DRIVEDECK) != null }.getOrDefault(false)
+        driveDeckInstalled = DesktopModePolicy.driveDeckAvailable(this)
         val components = DesktopComponent.entries.mapNotNull { spec ->
             val info = try { ComponentPackages.installed(this, spec) }
                 catch (_: SecurityException) { null }
@@ -1682,9 +1682,9 @@ open class DexSetupActivity : Activity() {
         adbOptions.updateText(if (manualAdbOpen) "Hide manual entry" else "Enter the address and ports manually")
         desktopChoice.updateText("Profile: $desktopProfileName ▾")
         desktopChoice.isEnabled = enabled
-        installProfileButton.visibility = if (prefs.desktopMode == DesktopModePolicy.DRIVEDECK && !driveDeckInstalled) View.VISIBLE else View.GONE
+        installProfileButton.visibility = View.GONE // Roadmap 4.5: no installable desktop component is offered for DriveDeck
         desktopChoiceHint.updateText(if (prefs.desktopMode == DesktopModePolicy.DRIVEDECK && !driveDeckInstalled)
-            "For this profile, install DriveDeck · HeadSwap from Components. The regular DriveDeck will not work."
+            "DriveDeck is not available in Bridge: no build is signed for it. Choose Android Desktop in Profile."
             else if (!enabled) "Stop the connection to change the profile."
             else when (prefs.desktopMode) {
                 DesktopModePolicy.DRIVEDECK -> "Map and player side by side on the head unit screen."
@@ -1902,7 +1902,7 @@ open class DexSetupActivity : Activity() {
     private fun beginConnect(explicit: Boolean) {
         if (!visible || endingComputerAccess || phoneLaunchCommitted || PhonePairingService.active) return
         if (prefs.desktopMode == DesktopModePolicy.DRIVEDECK && !driveDeckInstalled) {
-            showState("Install DriveDeck · HeadSwap", "Open Components and install the adapted DriveDeck, then return to the connection.")
+            showState("DriveDeck is not available", "Choose Android Desktop in Profile, then connect again.")
             return
         }
         if (DesktopBackendTransitionPolicy.blocksProjection(DelegatedDesktopAccess.ownsActivation, prefs.accessMode)) {

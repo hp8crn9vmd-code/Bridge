@@ -95,7 +95,7 @@ class DesktopOnboardingActivity : Activity() {
         }
         ui.text(card, "Desktop: $name", 18f, true)
         ui.text(card, when (prefs.desktopMode) {
-            DesktopModePolicy.DRIVEDECK -> "For the selected desktop, install DriveDeck · HeadSwap from the bundle or the catalog below. It shows the map and music side by side. The regular DriveDeck build does not replace the adapted component."
+            DesktopModePolicy.DRIVEDECK -> "DriveDeck is not available in Bridge: no build is signed for it. Choose Android Desktop."
             DesktopModePolicy.SAMSUNG_DEX -> "The Samsung desktop is used. It needs no separate component; the access method is chosen in the activation step."
             else -> if (selected != null) "An installed compatible component is selected. Its updates and permissions are in the catalog."
                 else "Android Desktop is built in. Installing extra components is optional."
@@ -161,7 +161,7 @@ class DesktopOnboardingActivity : Activity() {
 
     companion object {
         internal fun profileAvailable(context: Context, prefs: DexPrefs): Boolean = when (prefs.desktopMode) {
-            DesktopModePolicy.DRIVEDECK -> runCatching { ComponentPackages.trustedInstalled(context, DesktopComponent.DRIVEDECK) != null }.getOrDefault(false)
+            DesktopModePolicy.DRIVEDECK -> DesktopModePolicy.driveDeckAvailable(context)
             DesktopModePolicy.SAMSUNG_DEX -> SamsungDexCapability.isAvailable(context)
             else -> true
         }

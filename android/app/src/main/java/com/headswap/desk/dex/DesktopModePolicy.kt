@@ -10,6 +10,11 @@ object DesktopModePolicy {
     const val DRIVEDECK_HOME_CLASS = "ru.drivedeck.launcher.MainActivity"
     private const val SAMSUNG_HOME = "com.sec.android.app.launcher/com.honeyspace.dexservice.SecondaryLauncher"
 
+    /** A DriveDeck copy signed for Bridge is installed. Roadmap 4.5: none is published, so this is normally false. */
+    fun driveDeckAvailable(context: android.content.Context): Boolean = runCatching {
+        com.headswap.desk.update.ComponentPackages.trustedInstalled(context, com.headswap.desk.update.DesktopComponent.DRIVEDECK) != null
+    }.getOrDefault(false)
+
     fun requireMode(mode: Int) {
         require(mode == SAMSUNG_DEX || mode == ANDROID_DESKTOP || mode == DRIVEDECK) { "Unknown desktop mode" }
     }

@@ -5,8 +5,11 @@ import com.headswap.desk.dex.DesktopModePolicy
 
 /** An explicit allowlist: neither a stock launcher nor HeadSwap Desktop is an installable component. */
 enum class DesktopComponent(val title: String, val pkg: String, val assetPrefix: String, val tagPrefix: String, val minCode: Long,
-                            val repository: String = UpdateLogic.COMPONENT_REPO, val publisherSha256: String? = null) {
-    DRIVEDECK("DriveDeck · HeadSwap", DesktopModePolicy.DRIVEDECK_PACKAGE, "DriveDeck-HeadSwap", "component-drivedeck-", 263L),
+                            val repository: String = UpdateLogic.COMPONENT_REPO, val publisherSha256: String? = null,
+                            /** Offered in the catalog. Roadmap 4.5: no DriveDeck build is signed with Bridge's key, so it is not offered. */
+                            val published: Boolean = true) {
+    DRIVEDECK("DriveDeck · HeadSwap", DesktopModePolicy.DRIVEDECK_PACKAGE, "DriveDeck-HeadSwap", "component-drivedeck-", 263L,
+        published = false),
     CARBRIDGE("CarBridge · HeadSwap", "com.example.carbridge.headswap", "CarBridge-", "v", 2L,
         "kukulkanod-source/CarBridge-0.52-HeadSwap-profile",
         "4cb7c733435e69d2da1056711aa97021dfd5fd0235863cf76dc96c3406887d52");
