@@ -228,7 +228,7 @@ class BridgeService : Service() {
         cancelLinkWait()
         CarLifeState.wireless = null
         btProbe.stop("USB disconnected")
-        AppLog.i("DESKTOP USB detached: keep 8s desktop grace and activation ($reason)", false)
+        AppLog.i("DESKTOP USB detached: keep ${BridgeHost.GRACE_MS / 1000}s desktop grace and activation ($reason)", false)
         val current = session
         if (current?.transportKind == TransportCaps.USB_AOA.kind) current.close("физически отключён USB")
         else if (host == null) finish() // Existing host grace/teardown owns its own deadline and ACK.
@@ -1354,7 +1354,7 @@ class BridgeService : Service() {
         if (h == null) {
             if (((!wifiBMode && !usbToAirPending) || stopRequested) && usbHandoffFrom !== s) finish()
         } else {
-            // The user chose to retain the existing 8-second desktop grace on physical detach.
+            // Physical detach keeps the desktop warm for BridgeHost.GRACE_MS (30 s, roadmap 1.4).
             // Only explicit Stop tears it down immediately; reconnect can reuse the warm host.
             h.onUsbSessionClosed(immediate = stopRequested)
             if (!stopRequested && s.transportKind == TransportCaps.USB_AOA.kind) {

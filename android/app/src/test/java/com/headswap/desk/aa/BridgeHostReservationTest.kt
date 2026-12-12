@@ -46,7 +46,7 @@ class BridgeHostReservationTest {
             assertTrue(host.onUsbSessionStarted())
             host.onUsbSessionClosed(false)
             val old = scheduler.deadlines.single()
-            assertEquals(8_000L, old.millis)
+            assertEquals(BridgeHost.GRACE_MS, old.millis)
             assertTrue(host.reserveSession()) // Before CarLife construction, not after s.start().
             old.runDequeued() // cancel(false) cannot recall a callback already running.
             assertFalse(host.isDead)

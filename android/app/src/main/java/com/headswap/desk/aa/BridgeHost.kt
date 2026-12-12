@@ -178,7 +178,11 @@ class BridgeHost(
     }
 
     companion object {
-        /** Сколько держать AA-сессию живой после потери USB. */
-        const val GRACE_MS = 8_000L
+        /**
+         * How long the AA session (and with it the desktop and open apps) stays warm after USB is lost.
+         * 30 s, not the upstream 8 s: in the 2026-12-12 log 6 of 14 physical reconnects took 8.2-25.5 s
+         * and lost the desktop; 30 s covers all of them, and only real unplugs (56 s, 71 s) expire.
+         */
+        const val GRACE_MS = 30_000L
     }
 }
