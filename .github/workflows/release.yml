@@ -5,9 +5,11 @@ name: Release
 #   SIGNING_STORE_PASSWORD   keystore password
 #   SIGNING_KEY_ALIAS        key alias
 #   SIGNING_KEY_PASSWORD     key password
-# A tag vX.Y.Z publishes the APK to the GitHub release of that tag. The tag can be pushed with git, or created
+# A tag vX.Y.Z (or X.Y.Z) publishes the APK to the GitHub release of that tag. The tag can be pushed with git, or created
 # on github.com with "Draft a new release" -> new tag vX.Y.Z on main -> Publish: the workflow then attaches the
-# signed APK to that release. A manual run only uploads the APK as a workflow artifact.
+# signed APK to that release. A manual run (Actions -> Release -> Run workflow) uploads the APK as a workflow
+# artifact; with "publish" ticked it also creates the tag vX.Y.Z from versionName and publishes the release.
+# "commit" builds an earlier commit instead of the head of the selected branch.
 
 on:
   push:
@@ -15,6 +17,15 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Create tag vX.Y.Z and publish the GitHub release"
+        type: boolean
+        default: false
+      commit:
+        description: "Commit SHA to build (empty: head of the selected branch)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -32,6 +43,8 @@ jobs:
       PLATFORM: "android-37.0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.ref }}
 
       - uses: actions/setup-java@v4
         with:
@@ -65,8 +78,9 @@ jobs:
           [ -n "$name" ] && [ -n "$code" ] || { echo "::error::versionName/versionCode not found"; exit 1; }
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$name" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName $name (expected v$name)"
+          # Accept both vX.Y.Z and X.Y.Z, since a tag typed on github.com often lacks the v.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$name" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName $name (expected v$name or $name)"
             exit 1
           fi
 
@@ -131,11 +145,21 @@ jobs:
 
       # Idempotent: the tag push and the release event may both run; the concurrency group serialises them.
       - name: Publish GitHub release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v${{ steps.version.outputs.name }}"
+            sha=$(git rev-parse HEAD)
+            # A tag that already exists must point at the commit just built.
+            if git fetch --quiet origin "refs/tags/$tag" 2>/dev/null && [ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$sha" ]; then
+              echo "::error::Tag $tag already exists on another commit"
+              exit 1
+            fi
+          fi
           notes="Bridge ${{ steps.version.outputs.name }} (versionCode ${{ steps.version.outputs.code }})
 
           APK SHA-256: \`${{ steps.apk.outputs.sha }}\`
@@ -144,6 +168,7 @@ jobs:
             gh release upload "$tag" "${{ steps.apk.outputs.file }}" --clobber
             gh release edit "$tag" --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes"
           else
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then target=(--verify-tag); else target=(--target "$sha"); fi
             gh release create "$tag" "${{ steps.apk.outputs.file }}" \
-              --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes" --verify-tag
+              --title "Bridge ${{ steps.version.outputs.name }}" --notes "$notes" "${target[@]}"
           fi
