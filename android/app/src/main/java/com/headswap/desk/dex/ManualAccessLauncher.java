@@ -66,8 +66,8 @@ public final class ManualAccessLauncher {
                  FileLock lock = channel.tryLock()) {
                 check(lock != null, "Another manual activation is still running. Wait for it to finish.");
                 int uid = packageUid();
-                String runAsUid = run(5000, "run-as", ManualAccessPolicy.PACKAGE, "--user", Integer.toString(uid / 100000), "id", "-u").trim();
-                check(runAsUid.equals(Integer.toString(uid)), "The status of this APK cannot be read safely through run-as. Use the prepared Bridge debug build.");
+                String ownUid = run(5000, "sh", "-c", ShellProof.command(ShellProof.Item.UID, uid / 100000)).trim();
+                check(ownUid.equals(Integer.toString(uid)), "The status of this APK cannot be read safely. Update Bridge and run the command again.");
                 boolean newActivation = activate(uid, options, phoneRequestToken);
                 if (newActivation) {
                     try {
@@ -204,19 +204,14 @@ public final class ManualAccessLauncher {
             if (!approved) return false;
             // SharedPreferences restores the backup first if its last write was interrupted.
             byte[] prefs = readCommand(3000, HudActivationPreference.MAX_BYTES, true,
-                "run-as", ManualAccessPolicy.PACKAGE, "--user", user, "sh", "-c",
-                "if [ ! -e shared_prefs ]; then printf '<map/>'; exit; fi; " +
-                "[ -d shared_prefs ] && [ -x shared_prefs ] || exit 1; " +
-                "f=shared_prefs/aa.xml; if [ -e \"$f.bak\" ]; then f=$f.bak; fi; " +
-                "if [ -f \"$f\" ]; then exec cat \"$f\"; fi; [ ! -e \"$f\" ] && printf '<map/>'");
+                "sh", "-c", ShellProof.command(ShellProof.Item.HUD_PREFS, uid / 100000));
             return HudActivationPreference.enabled(prefs);
         } catch (Exception unavailable) { return false; }
     }
 
     private static DisplayHelperRendezvous liveRecovery(int uid) {
         try {
-            String raw = run(3000, "run-as", ManualAccessPolicy.PACKAGE, "--user", Integer.toString(uid / 100000),
-                    "cat", DisplayHelperRendezvous.RUN_AS_PATH);
+            String raw = run(3000, "sh", "-c", ShellProof.command(ShellProof.Item.DISPLAY_HELPER, uid / 100000));
             DisplayHelperRendezvous record = DisplayHelperRendezvous.parse(raw);
             if (record == null || record.uid != uid || record.elapsed > SystemClock.elapsedRealtime()) return null;
             int boot = Integer.parseInt(run(3000, "settings", "get", "global", "boot_count").trim());
@@ -279,7 +274,7 @@ public final class ManualAccessLauncher {
 
     private static JSONObject heartbeat(int uid, Long after) {
         try {
-            String raw = run(3000, "run-as", ManualAccessPolicy.PACKAGE, "--user", Integer.toString(uid / 100000), "cat", STATUS);
+            String raw = run(3000, "sh", "-c", ShellProof.command(ShellProof.Item.COMPUTER_STATUS, uid / 100000));
             if (raw.length() > 4096) return null;
             JSONObject status = new JSONObject(raw);
             if (number(status.opt("protocol")) != 1) return null;
