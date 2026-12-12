@@ -11,6 +11,9 @@ interface ThermalSource {
     /** Battery level 0..100 for session metrics, -1 = unknown. */
     fun batteryPercent(): Int = -1
 
+    /** CPU time of each of the app's processes, for session metrics (roadmap 2.5); empty = unknown. */
+    fun processCpu(): List<com.headswap.desk.diag.ProcessCpu> = emptyList()
+
     object NONE : ThermalSource {
         override fun status() = 0
         override fun headroom() = Float.NaN

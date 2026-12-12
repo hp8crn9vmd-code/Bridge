@@ -46,6 +46,7 @@ class SessionMetricsTest {
             assertTrue(l, l.startsWith("SESSION METRICS "))
             assertEquals("23.8", field(l, "avgFps"))
             assertEquals("80->70", field(l, "batteryPct"))
+            assertEquals("?", field(l, "cpuPct"))
             assertEquals("2", field(l, "framingLost"))
             assertEquals("1", field(l, "framingRecovered"))
             assertEquals("1", field(l, "recoveredUnder1s"))
