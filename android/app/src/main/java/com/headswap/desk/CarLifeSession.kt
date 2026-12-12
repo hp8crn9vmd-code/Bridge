@@ -426,13 +426,11 @@ class CarLifeSession(
     private fun dispatch(chan: Int, inner: ByteArray) {
         if (closed.get()) return
         if (Ch.isCmdStyle(chan)) {
-            val parsed = Wire.parseCmd(inner)
-            if (parsed == null) {
+            val m = contentCrypto.decodeCommand(inner)
+            if (m == null) {
                 AppLog.i("RX ${Ch.name(chan)} слишком короткое inner (${inner.size} байт)")
                 return
             }
-            val m = if (!parsed.truncated) CmdMsg(parsed.type, parsed.resv, parsed.declaredLen,
-                contentCrypto.decryptIn(parsed.body), false) else parsed
             rxByType.merge(m.type, 1, Int::plus)
             val decoded = if (m.body.isEmpty()) null else ProtocolLogPolicy.protobuf(m.body, Schemas.byType[m.type])
             val note = (if (m.truncated) " [TRUNCATED declared=${m.declaredLen}]" else "") +
@@ -1464,16 +1462,13 @@ class CarLifeSession(
     // ---------------- запись ----------------
 
     private fun sendCmd(type: Int, body: ByteArray?) =
-        send(Ch.CMD, Wire.cmdInner(type, contentCrypto.encryptOut(body)))
+        send(Ch.CMD, contentCrypto.command(type, body))
 
     private fun waitingForContentKey() = encryptionNeeded == true && !contentCrypto.active
 
     private fun mediaFrame(type: Int, time: Int, body: ByteArray): ByteArray {
-        val payload = when (type) {
-            Msg.VIDEO_DATA, CarlifeAudio.MEDIA_DATA, CarlifeAudio.TTS_DATA -> contentCrypto.encryptOut(body)
-            else -> body
-        }
-        return Wire.dataInner(type, time, payload)
+        val encrypt = type == Msg.VIDEO_DATA || type == CarlifeAudio.MEDIA_DATA || type == CarlifeAudio.TTS_DATA
+        return contentCrypto.stream(type, time, body, encrypt)
     }
 
     private fun send(chan: Int, inner: ByteArray) {

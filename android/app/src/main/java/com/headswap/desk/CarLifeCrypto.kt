@@ -85,6 +85,17 @@ internal class CarLifeCrypto {
         return true
     }
 
+    fun command(type: Int, body: ByteArray?): ByteArray = Wire.cmdInner(type, encryptOut(body))
+
+    fun decodeCommand(inner: ByteArray): CmdMsg? {
+        val frame = Wire.parseCmd(inner) ?: return null
+        if (frame.truncated) return frame
+        return CmdMsg(frame.type, frame.resv, frame.declaredLen, decryptIn(frame.body), false)
+    }
+
+    fun stream(type: Int, time: Int, body: ByteArray, encrypt: Boolean): ByteArray =
+        Wire.dataInner(type, time, if (encrypt) encryptOut(body) else body)
+
     /** Encrypts the payload before the caller writes the cleartext header. */
     fun encryptOut(payload: ByteArray?): ByteArray? {
         if (payload == null || payload.isEmpty()) return payload
