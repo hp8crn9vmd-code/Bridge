@@ -358,6 +358,6 @@
     <string name="dex_needs_setup_list">يحتاج إعدادًا: %1$s</string>
     <string name="dex_pairing_notification_blocked">%1$s شغّل الإشعارات أو تابع بإدخال الرمز في التطبيق. إنه التفعيل نفسه.</string>
     <string name="dex_interface_size_auto">حجم الواجهة: تلقائي ▾</string>
-    <string name="dex_interface_size_dpi">حجم الواجهة: %1$s DPI ▾</string>
+    <string name="dex_interface_size_dpi">حجم الواجهة: %1$d DPI ▾</string>
     <string name="dex_app_language">لغة التطبيق</string>
 </resources>

@@ -359,6 +359,6 @@
     <string name="dex_needs_setup_list">Needs setup: %1$s</string>
     <string name="dex_pairing_notification_blocked">%1$s Turn on notifications or continue by entering the code in the app. It is the same activation.</string>
     <string name="dex_interface_size_auto">Interface size: auto ▾</string>
-    <string name="dex_interface_size_dpi">Interface size: %1$s DPI ▾</string>
+    <string name="dex_interface_size_dpi">Interface size: %1$d DPI ▾</string>
     <string name="dex_app_language">App language</string>
 </resources>
