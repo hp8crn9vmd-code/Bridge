@@ -16,15 +16,17 @@ object UpdateLogic {
 
     fun apkName(version: String) = "Bridge-$version.apk"
 
-    class Release private constructor(val tag: String, val version: String, val apkName: String) {
+    class Release private constructor(val tag: String, val version: String, val apkName: String,
+                                      /** The release description (Markdown), shown before downloading. */
+                                      val notes: String = "") {
         val apkUrl get() = "https://github.com/$REPO/releases/download/$tag/$apkName"
 
         companion object {
             /** Saved HeadSwap Desktop releases from the upstream repository no longer match and are dropped. */
-            fun fromTag(tag: String?, apkName: String?): Release? {
+            fun fromTag(tag: String?, apkName: String?, notes: String? = null): Release? {
                 val v = tagPattern.matchEntire(tag ?: return null)?.groupValues?.get(1) ?: return null
                 if (parseVersion(v) == null) return null
-                return if (apkName == apkName(v)) Release(tag, v, apkName) else null
+                return if (apkName == apkName(v)) Release(tag, v, apkName, notes.orEmpty().take(MAX_NOTES)) else null
             }
         }
     }
@@ -57,12 +59,36 @@ object UpdateLogic {
             for (j in 0 until assets.length()) {
                 val asset = assets.optJSONObject(j) ?: continue
                 if (asset.optString("state") != "uploaded") continue
-                val rel = Release.fromTag(tag, asset.optString("name")) ?: continue
+                val rel = Release.fromTag(tag, asset.optString("name"), item.optString("body")) ?: continue
                 if (asset.optString("browser_download_url") != rel.apkUrl) continue
                 if (best == null || isNewer(rel.version, best.version)) best = rel
             }
         }
         return best
+    }
+
+    const val MAX_NOTES = 8000
+    private val langMarker = Regex("""<!--\s*lang:([a-z]{2})\s*-->""")
+
+    /**
+     * Roadmap 5.6: the release description in the app's language. A description may hold several languages, each
+     * section opened by a `<!-- lang:xx -->` marker; text before the first marker is shared. The section for [lang]
+     * is picked, else English, else the whole text. Markdown is reduced to plain text for a dialog.
+     */
+    fun notesFor(body: String, lang: String): String {
+        val markers = langMarker.findAll(body).toList()
+        val text = if (markers.isEmpty()) body else {
+            val shared = body.substring(0, markers.first().range.first)
+            val sections = markers.mapIndexed { i, m ->
+                val end = markers.getOrNull(i + 1)?.range?.first ?: body.length
+                m.groupValues[1] to body.substring(m.range.last + 1, end)
+            }.toMap()
+            shared + (sections[lang] ?: sections["en"] ?: sections.values.first())
+        }
+        return text.lines().map { line ->
+            line.replace(Regex("^#{1,6}\\s*"), "").replace(Regex("^\\s*[-*]\\s+"), "• ")
+                .replace("**", "").replace("`", "").replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+        }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
     fun shouldCheck(enabled: Boolean, lastCheckMs: Long, nowMs: Long): Boolean =

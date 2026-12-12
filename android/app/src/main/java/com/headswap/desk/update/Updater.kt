@@ -28,10 +28,11 @@ class UpdatePrefs(ctx: Context) {
         get() = sp.getString("dismissed", "") ?: ""
         set(v) = sp.edit().putString("dismissed", v).apply()
 
-    fun save(r: UpdateLogic.Release?) = sp.edit().putString("tag", r?.tag).putString("apkName", r?.apkName).apply()
+    fun save(r: UpdateLogic.Release?) = sp.edit().putString("tag", r?.tag).putString("apkName", r?.apkName)
+        .putString("notes", r?.notes).apply()
     fun release(): UpdateLogic.Release? {
         val saved = sp.all
-        return UpdateLogic.Release.fromTag(saved["tag"] as? String, saved["apkName"] as? String)
+        return UpdateLogic.Release.fromTag(saved["tag"] as? String, saved["apkName"] as? String, saved["notes"] as? String)
     }
 }
 
@@ -103,7 +104,8 @@ object Updater {
         val rel = available(act) ?: return
         AlertDialog.Builder(act)
             .setTitle(act.getString(R.string.upd_status_available, rel.version))
-            .setMessage(act.getString(R.string.upd_open_browser, rel.apkName))
+            .setMessage(UpdateLogic.notesFor(rel.notes, act.resources.configuration.locales[0].language)
+                .let { notes -> if (notes.isEmpty()) "" else "$notes\n\n" } + act.getString(R.string.upd_open_browser, rel.apkName))
             .setPositiveButton(R.string.upd_download) { _, _ ->
                 try {
                     act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rel.apkUrl)).addCategory(Intent.CATEGORY_BROWSABLE))
