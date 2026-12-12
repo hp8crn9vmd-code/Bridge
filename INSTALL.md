@@ -1,178 +1,174 @@
-# Установка и активация HeadSwap Desktop
+# Installing and activating Bridge
 
-Версия **0.6.13, код 56**. Скачайте `HeadSwap-Desktop-0.6.13.apk` и `DriveDeck-HeadSwap-0.6.9-code334.apk` из [релиза на GitHub](https://github.com/SadykovIV/headswap_desk/releases/tag/v0.6.13). Обновление поверх прежней версии сохраняет настройки. После обновления снова активируйте доступ. [Что изменилось с 0.6.3](docs/CHANGES-0.6.13.md).
+Download `Bridge-X.Y.Z.apk` from the [latest release](https://github.com/hp8crn9vmd-code/Bridge/releases/latest). You can check the file against `SHA256SUMS.txt` in the same release. Installing a new version over the old one keeps your settings.
 
-Нужен Android 13 или новее. Для активации способом **Wi-Fi** временно нужна сеть Wi-Fi; способ **С компьютера** использует USB-отладку. Для подключения к магнитоле выберите USB CarLife либо беспроводной CarLife, если магнитола его поддерживает.
+You need Android 13 or later. **Wi-Fi** activation needs a Wi-Fi network for a moment; **From a computer** uses USB debugging. To connect to the head unit, use USB CarLife, or wireless CarLife if the head unit supports it.
 
-## 1. Установите приложения
+> Bridge is signed with its own key, so it cannot be installed over HeadSwap Desktop from the original project. If HeadSwap Desktop is installed, end its access, uninstall it, then install Bridge.
 
-1. Установите на телефон `HeadSwap-Desktop-0.6.13.apk` из релиза. Если Android спросит, разрешите установку браузеру или файловому менеджеру, в котором вы открыли файл.
-2. При чистой установке HeadSwap сам откроет мастер: **Компоненты → Разрешения → Активация**. Рабочий стол по умолчанию — **DriveDeck**. На первом шаге откройте **Компоненты HeadSwap Desktop** и установите адаптированный APK `DriveDeck-HeadSwap-0.6.9-code334.apk` из комплекта: **Установить из файла…** в карточке DriveDeck. Обычный DriveDeck не заменяет эту сборку. Если дополнительный APK не нужен, нажмите **Выбрать рабочий стол → Android Desktop** — он уже встроен. При обновлении ранее выбранный профиль сохраняется.
-3. На втором шаге разрешения двух приложений показаны отдельными строками. **Уведомления HeadSwap** позволяют ввести код прямо в шторке телефона. Для трека и обложки нажмите **Доступ DriveDeck к музыкальным данным** и разрешите доступ к уведомлениям именно DriveDeck. Геолокация, контакты и Bluetooth нужны только для соответствующих функций. Здесь же показаны USB- и Wi-Fi-отладка с пояснениями.
-4. На третьем шаге сразу выберите **Wi-Fi**, **Shizuku** или **С компьютера** и следуйте инструкции выбранного способа. Для Wi-Fi нажмите **Активировать** (при действующем доступе — **Повторная активация**). Когда рабочий стол готов, нажмите **Завершить настройку** здесь же.
+## 1. Install the app
 
-Повторить мастер можно через **Настройки → Обслуживание → Повторить заново первоначальную настройку**. Для обычной повторной активации используйте **Настройки → Активация**. Разрешения DriveDeck доступны также через **Настройки → Компоненты HeadSwap Desktop → Установить и обновить компоненты → Разрешения DriveDeck**.
+1. Install `Bridge-X.Y.Z.apk` on the phone. If Android asks, allow installs from the browser or file manager you opened the file with.
+2. On a new installation, Bridge opens the setup wizard: **Components → Permissions → Activation**.
+   - On the first step, tap **Choose desktop → Android Desktop**. It is built in and needs nothing else.
+   - **DriveDeck** needs an adapted DriveDeck APK signed with the same key as Bridge. The adapted DriveDeck published for HeadSwap Desktop is signed with a different key, so Bridge rejects it. If you have a compatible build, install it with **Install from file…** on the DriveDeck card.
+   - When you update, the profile you chose before is kept.
+3. On the second step, the permissions of each app are shown on separate rows.
+   - **Bridge notifications** let you enter the pairing code right from the phone's notification shade.
+   - For the track title and album art in DriveDeck, tap **DriveDeck access to music data** and grant notification access to DriveDeck.
+   - Location, contacts and Bluetooth are needed only for the features that use them. USB and Wi-Fi debugging are shown here too, with explanations.
+4. On the third step, choose **Wi-Fi**, **Shizuku** or **From a computer** and follow the instructions for that method (see below). When the desktop is ready, tap **Finish setup**.
 
-Название, исполнитель и обложка DriveDeck поступают из медиасессии плеера. Android предоставляет доступ к ней через службу уведомлений DriveDeck; сам плеер должен публиковать эти данные. Доступ к фотографиям, файлам и специальным возможностям для этой обложки не нужен. Показ обложки в DriveDeck и передача обложки HeadSwap на приборную панель — разные функции.
+To run the wizard again, use **Settings → Maintenance → Run initial setup again**. For a normal reactivation, use **Settings → Activation**.
 
-В **Настройки → Звук** и **Настройки → Управление экраном телефона** выберите передачу звука и управление панелью. На новой установке звук включён, управление дисплеем выключено. Обновление сохраняет ваш прежний выбор. Профиль **Samsung DeX** доступен на совместимых Samsung и использует Shizuku или отдельное сопряжение встроенного ADB. CarBridge устанавливается отдельно с подписью автора; профиль выбирается на главном экране.
+Under **Settings → Sound** and **Settings → Phone screen control**, choose whether to send sound to the car and whether Bridge controls the phone screen. On a new installation sound is on and screen control is off.
 
-**Если Google Play Защита заблокировала установку.** В некоторых регионах Google блокирует установку из браузера или файлового менеджера, когда APK объявляет службу доступа к уведомлениям. HeadSwap использует эту службу для навигационных подсказок. Служба специальных возможностей удалена из версии 0.3.4. При сообщении о риске финансового мошенничества оставьте защиту включённой и сообщите разработчику версию APK и точный текст предупреждения. [Пояснение Google](https://developers.google.com/android/play-protect/warning-dev-guidance#app-blocked-to-protect-your-device)
+**If Google Play Protect blocks the install.** In some regions Google blocks installs from a browser or file manager when an APK declares a notification listener service. Bridge uses it for navigation hints on the instrument cluster. Keep Play Protect on, and report the Bridge version and the exact warning text in an [issue](https://github.com/hp8crn9vmd-code/Bridge/issues). [Google's explanation](https://developers.google.com/android/play-protect/warning-dev-guidance#app-blocked-to-protect-your-device)
 
-Если вы собираете DriveDeck самостоятельно, используйте точный оригинальный APK, указанный в README комплекта патчей. Команды сборки приведены там же. HeadSwap и адаптированный DriveDeck нужно подписать одним ключом. Адаптированный **DriveDeck 0.6.9 code334** основан на [официальном 0.6.9 code331](https://github.com/RotkivKiv/DriveDeck-Updates/releases/tag/stable-code331). CarBridge сохраняет отдельную подпись его автора.
+## 2. Activate the app
 
-Актуальный адаптированный DriveDeck **0.6.9 code334** доступен в этом релизе и в **Компонентах HeadSwap Desktop**. Штатное обновление оригинального DriveDeck не используется.
+Bridge needs elevated access, granted through Android's debugging tools, to create the head-unit display and send input to it. No root is required. Activation is available on the third page of the setup wizard and later under **Settings → Activation**. While access is missing, **Activate** also appears on the home screen.
 
-## 2. Активируйте приложение
+### Wi-Fi (no computer)
 
-При первом запуске выберите **Wi-Fi**, **Shizuku** или **С компьютера** прямо на третьей странице мастера. После выдачи доступа нажмите **Завершить настройку**. В дальнейшем активация доступна в **Настройки → Активация**. Пока доступа нет, кнопка **Активировать** есть также на главном экране.
+1. Connect the phone to Wi-Fi. In Android settings, turn on **Developer options → Wireless debugging**.
+2. In Bridge, choose **Wi-Fi** and tap **Activate** (or **Reactivate** if access was granted before). On Android 17, allow local network access if Android asks for it.
+3. On Android 17, the first time you turn on automatic recovery, Bridge explains network debugging. Tap **Allow and activate** to prepare recovery together with activation. **Cancel** does not turn this mode on and does not start activation.
+4. For the first pairing, open **Pair device with pairing code** under Wireless debugging. Keep that window open and enter the six digits in the **Bridge notification** or in the app in split screen. One entry is enough.
+5. Wait for confirmation. During first-time setup, go back to the wizard and tap **Finish setup**; otherwise tap **Back to home**. You can stop an attempt with **Cancel activation** until the launch has been handed to Android.
 
-### Wi-Fi — без компьютера
+With a saved pairing a new code is usually not needed. If Android no longer accepts the key, Bridge asks for a new code in the same attempt. The debugging entry is named `headswap-desk`.
 
-1. Подключите телефон к Wi-Fi. В настройках Android включите **Параметры разработчика → Беспроводная отладка**.
-2. В HeadSwap выберите **Wi-Fi** и нажмите **Активировать**. При уже выданных правах кнопка называется **Повторная активация**. На Android 17 разрешите доступ к локальной сети, если Android его запросит.
-3. На Android 17 при первом включении автоматического восстановления появится отдельное объяснение сетевой отладки. Нажмите **Разрешить и активировать**, чтобы подготовить восстановление вместе с активацией. **Отмена** не включает этот режим и не запускает активацию. После ранее выданного согласия тот же диалог не повторяется.
-4. При первом сопряжении откройте в беспроводной отладке **Подключить устройство с помощью кода сопряжения**. Оставьте это окно открытым и введите шесть цифр **в уведомлении HeadSwap** или **в самом приложении** в разделённом экране. Поле ввода доступно сразу, без ожидания обнаружения порта. Это одна попытка — достаточно одного ввода. Если уведомления запрещены, можно продолжить с вводом в приложении.
-5. Дождитесь подтверждения готовности. При первом запуске вернитесь в мастер и нажмите **Завершить настройку**; при повторной активации — **На главный экран**. При сохранённом сопряжении новый код обычно не нужен. Если Android больше не принимает ключ, HeadSwap предложит новый код в той же попытке. До передачи запуска Android попытку можно остановить кнопкой **Отменить активацию**, в том числе при отключённых уведомлениях.
+If the main debugging port does not respond, the pairing is not necessarily lost. Keep Wi-Fi and **Wireless debugging** on: Bridge keeps looking for the current address and port with the saved key. Do not remove the saved pairing because of a single connection error.
 
-Если основной порт отладки не отвечает, это не означает, что сопряжение потеряно. Оставьте Wi-Fi и **Беспроводную отладку** включёнными: HeadSwap продолжит поиск актуального адреса и порта с сохранённым ключом. Новый код необязателен; вводите его, если открыли новое окно сопряжения в Android. Не нужно удалять сохранённое сопряжение из-за одной ошибки подключения.
+If the desktop service stops while access is still valid, Bridge restores it automatically through the available debugging transport. If Android has turned that transport off, debugging must be available again for recovery.
 
-Приложение отдельно показывает состояние работающего рабочего стола и готовность восстановления при следующем подключении. При успешном восстановлении службы подтверждение доступа обновляется. Для подготовки следующего подключения приложение может предложить повторную активацию.
+**Android 17 recovery without Wi-Fi.** Preparing recovery uses regular network ADB debugging. Access is limited to trusted keys, but the connection is not protected by TLS, and the port may be reachable on the connected network. Once prepared, USB CarLife can restore the screen without an external Wi-Fi network for as long as app access and this debugging mode last. The mode stays on until regular debugging is restored or the phone restarts.
 
-При действующих правах потерянная служба экрана восстанавливается автоматически через доступный транспорт отладки; повторно выдавать права для этого не требуется. Если Android отключил этот транспорт, для восстановления понадобится доступная отладка и повторная проверка. Полностью готовый доступ при **Повторной активации** не требует нового сопряжения.
+**Ending access.** Stop CarLife and tap **End access and close Bridge** on the activation screen. Bridge automatically restores regular debugging only for its own confirmed network mode from the same boot. After a forced stop, automatic cleanup is not guaranteed.
 
-На Android 17 подготовка восстановления использует обычную сетевую ADB-отладку: доступ разрешён доверенным ключам, но соединение не защищено TLS и порт может быть доступен в подключённой сети. После подтверждённой подготовки USB CarLife может восстанавливать экран без внешней Wi-Fi-сети, пока доступ приложения и этот режим отладки действуют. Режим сохраняется до возврата обычной отладки или перезагрузки; это не постоянные права и не полностью бессетевой способ активации. Настройка выбирается по возможностям Android, а не по марке телефона. Она не отключает блокировку телефона, защиту USB или энергосбережение.
+If setup was left unfinished, **Activation setup is not finished → Fix activation setup** appears. Stop CarLife, open it, and confirm **Restore regular ADB mode?** with **Restore regular mode**. This closes the extra network mode and can interrupt debugging from a computer or other apps; Android's standard **Wireless debugging** with TLS stays on. If debugging is unavailable, run `adb -d usb` from an authorized computer, or restart the phone.
 
-Чтобы завершить доступ, остановите CarLife и используйте **Завершить доступ и закрыть HeadSwap** на экране активации. HeadSwap автоматически возвращает обычную отладку только для подтверждённого собственного сетевого режима той же загрузки телефона и того же процесса отладки. Чужой или неоднозначный режим автоматически не отключается. После перезапуска службы отладки подтверждение владельца может быть потеряно: не считайте закрытие приложения подтверждением закрытия порта. При принудительном завершении приложения автоматическая уборка не гарантируется.
-
-Постоянной кнопки возврата обычного ADB больше нет. Только при незавершённой настройке или необходимости возврата появляется блок **Настройка активации не завершена → Исправить настройку активации**. Остановите CarLife, откройте этот пункт и прочитайте подтверждение **Вернуть обычный режим ADB?**. Кнопка **Вернуть обычный режим** закрывает дополнительный сетевой режим и может прервать отладку компьютера и других приложений; штатная настройка Android **Беспроводная отладка** с TLS сохраняется. Это возврат обычного режима, а не продолжение активации. Дождитесь результата, затем при необходимости активируйте HeadSwap снова.
-
-Если отладка недоступна, используйте авторизованный компьютер: `adb -d usb` (PowerShell: `.\adb.exe -d usb`) либо перезагрузите телефон. Если возврат завершился ошибкой, не считайте дополнительный порт закрытым.
-
-После перезагрузки телефона, обновления или принудительной остановки HeadSwap активируйте приложение снова. Для добавления ранее не выданных прав звука или панели завершите прежний доступ и выполните активацию с выбранными опциями. Само переподключение USB не должно завершать доступ приложения.
+Activate Bridge again after restarting the phone, updating Bridge or force-stopping it. Reconnecting USB does not end access.
 
 ### Shizuku
 
-Выберите **Shizuku**, откройте его кнопкой из инструкции и запустите службу. Разрешите HeadSwap использовать Shizuku. Доступ действует, пока работает служба; после перезагрузки её нужно запустить снова. Восстановление процесса Shizuku управляется самим Shizuku, а не режимом Wi-Fi активации HeadSwap.
+Choose **Shizuku**, open Shizuku with the button in the instructions and start its service. Allow Bridge to use Shizuku. Access lasts while the service runs; after a restart, start the service again.
 
-### С компьютера
+### From a computer
 
-Выберите **С компьютера**: приложение покажет команды с учётом выбранных опций звука и дисплея. Wi-Fi и компьютер используют один тип прав HeadSwap, поэтому простое переключение между этими двумя инструкциями не завершает доступ. Команды для Windows и macOS приведены ниже.
+Choose **From a computer**. The app shows commands that match your sound and screen options. Wi-Fi and computer activation grant the same kind of access, so switching between these instructions does not end access.
 
-Ответ `HEADSWAP_READY` подтверждает выданные права и готовность текущей службы рабочего стола. Он не обещает автономного восстановления этой службы после её остановки на Android 17. Для восстановления без компьютера нужны собственное сохранённое сопряжение HeadSwap и доступный транспорт отладки; для работы без внешней Wi-Fi-сети — также подготовленный сетевой режим ADB. Пройдите первоначальную подготовку способом **Wi-Fi** и явно подтвердите автоматическое восстановление. Разрешение ADB компьютеру не заменяет сопряжение приложения, а ключ компьютера в него не копируется.
+1. Turn on **USB debugging** on the phone, connect it to the computer and confirm that you trust it.
+2. Download and unpack [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), then open a terminal in the `platform-tools` folder.
+3. Run the commands. The first one must list the phone with the status `device`.
 
-## 3. Подключите автомобиль
-
-Под заголовком главного экрана показаны версия HeadSwap и версии фактически установленных компонентов. Например: **Версия 0.6.13 · DriveDeck 0.6.9 (334)**. Число в скобках — номер сборки компонента. Строка обновляется после установки или обновления.
-
-Разблокируйте телефон, откройте **Baidu CarLife** на ГУ и подключите кабель. При первом подключении подтвердите доступ HeadSwap к USB-аксессуару на телефоне. Если сеанс остановлен, нажмите **Подключить**. Когда появится рабочий стол, откройте приложение касанием на ГУ.
-
-В профиле **Android Desktop** слева находится ваша панель приложений. Чтобы добавить приложение, удерживайте его в каталоге, перетащите на панель и отпустите. Можно также удержать карточку, отпустить на месте и выбрать **Закрепить на панели**. Чтобы убрать ярлык, удерживайте его на панели и нажмите корзину. Само приложение остаётся в каталоге и на телефоне. Выбор сохраняется при отключении USB и перезапуске HeadSwap.
-
-**Назад** возвращает на предыдущий экран открытого приложения, **Домой** открывает каталог магнитолы. Панель доступна только в профиле Android Desktop.
-
-После обычного отсоединения кабеля доступ приложения сохраняется. Для восстановления отдельной службы экрана на Android 17 нужен доступный ADB: обычная беспроводная отладка или применённая опция восстановления без Wi-Fi, описанная выше. После перезагрузки телефона, обновления или принудительной остановки HeadSwap активируйте доступ снова. Код нужен только при утрате прежнего сопряжения.
-
-## Активация с компьютера через USB
-
-Для Android Desktop и DriveDeck можно активировать доступ с компьютера. Установите приложения из шага 1, включите на телефоне **Отладку по USB**, подключите телефон к компьютеру и подтвердите доверие к нему. Распакуйте Android SDK Platform-Tools и откройте терминал внутри каталога `platform-tools`. [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
-
-В **Настройки → Активация** пункт **С компьютера** показывает команды с учётом выбранных опций. Ниже — команды с передачей звука и управлением панелью. В Windows используйте **PowerShell**. Первая команда должна показать телефон со статусом `device`.
+Windows (**PowerShell**):
 
 ```powershell
 .\adb.exe devices -l
 .\adb.exe -d shell 'CLASSPATH=$(pm path com.headswap.desk | cut -d: -f2 | head -n 1) app_process / com.headswap.desk.dex.ManualAccessLauncher --audio --screen'
 ```
 
-В терминале macOS или Linux сохраните одинарные кавычки.
+macOS or Linux (keep the single quotes):
 
 ```sh
 ./adb devices -l
 ./adb -d shell 'CLASSPATH=$(pm path com.headswap.desk | cut -d: -f2 | head -n 1) app_process / com.headswap.desk.dex.ManualAccessLauncher --audio --screen'
 ```
 
-`--audio` разрешает передачу воспроизводимого звука в CarLife, `--screen` разрешает управление панелью и чтение времени активности экрана для таймера. Уберите параметр той функции, которую вы отключили в приложении. Команда без обоих параметров даёт базовый доступ к рабочему столу и управлению плеером. При успехе в терминале появится `HEADSWAP_READY`.
+`--audio` allows sending played sound to CarLife. `--screen` allows phone screen control and reading screen activity for the timeout. Remove the option for a feature you turned off in the app. Without either option you get basic desktop access and player control.
 
-## Проверка с эмулятором на Mac
+On success the terminal prints `HEADSWAP_READY`. If the phone screen cannot be controlled, `HEADSWAP_PANEL_UNAVAILABLE` is printed first; the desktop still works, without the timeout.
 
-У **HeadSwap Private HU** по умолчанию установлен лимит 180 секунд на один тестовый сеанс. По таймеру приёмник отправляет `PAUSE_MEDIA` и `VIDEO_PAUSE`, затем закрывает соединение. Это происходит и при рабочем видео и касаниях. Для десятиминутной проверки запустите Private HU с параметром `--session-seconds 600`. Для более длительного теста используйте **CarLife HeadUnit Emulator**.
+`HEADSWAP_READY` confirms the permissions and the current desktop service. It does not guarantee recovery of that service without a computer on Android 17. For that, pair Bridge itself over **Wi-Fi** and confirm automatic recovery.
 
-Если отключение произошло раньше и журнал показывает ошибку чтения или записи USB, проверьте кабель с передачей данных и USB-порт. Таймер Private HU объясняет только штатное завершение его тестового сеанса.
+## 3. Connect the car
 
-## Настройки и обновления
+The Bridge version and the versions of installed components are shown under the title on the home screen.
 
-Настройки расположены блоками на одном прокручиваемом экране. **Активация** и **Разрешения приложения** открываются отдельными страницами. На странице разрешений зелёная галочка означает выданный доступ, красный крестик — отсутствующий. **Назад** возвращает из разрешений к блокам, затем к главному экрану.
+1. Unlock the phone, open **Baidu CarLife** on the head unit and connect the cable.
+2. The first time, allow Bridge to use the USB accessory.
+3. If the session is stopped, tap **Connect** (green). **Disconnect** and **Stop waiting** are red.
+4. When the desktop appears, open apps by touching the head unit screen.
 
-| Блок | Настройки |
+The home screen also lets you choose the **Profile** and the **Connection type**: **USB**, **Wi-Fi** or **Automatic**. Automatic prefers a connected USB cable and otherwise uses the configured wireless head unit. To set up wireless CarLife, choose Wi-Fi, open the wireless head unit setup, pick the car from your paired Bluetooth devices and allow the permissions Android asks for. A USB-only head unit does not become wireless by changing this setting. Wireless debugging (for activation) and wireless CarLife are separate connections.
+
+In **Android Desktop**, your app sidebar is on the left. To pin an app, press and hold it in the app list, drag it to the sidebar and release, or release it in place and choose **Pin to sidebar**. To remove a shortcut, press and hold it in the sidebar and tap the trash icon. **Back** returns to the previous screen of the open app; **Home** opens the app list.
+
+### Head unit buttons
+
+- One press of **Back** closes the keyboard or goes back inside the app. Two quick presses return to the selected desktop.
+- In the Android Desktop app list, the dial moves focus between apps and buttons; OK opens the selection. Other apps must support D-pad navigation.
+- The voice button opens the standard voice input of an installed Yandex Navigator, Yandex Maps or Yandex with Alice. The car's microphone is not passed to the app this way.
+
+## Settings
+
+Settings are grouped on one scrolling screen. **Activation** and **App permissions** open as separate pages. On the permissions page, a green check means access is granted and a red cross means it is missing.
+
+| Section | Settings |
 |---|---|
-| **Параметры изображения** | Разрешение и свой размер, DPI, скорость видео и свой битрейт, коррекция DPI |
-| **Управление экраном телефона** | Кто управляет экраном при подключении, способ гашения и таймер |
-| **Звук** | Передача звука в CarLife и автоматическое продолжение музыки |
-| **Уведомления на экране ГУ** | Шторка временно отключена до переработки |
-| **Приборная панель и HUD** | Подсказки навигации, настройка уведомлений приложений, данные музыки |
-| **Разрешения приложения** | Состояние доступов Android, USB- и Wi-Fi-отладки, работы в фоне и установки компонентов |
-| **Компоненты HeadSwap Desktop** | Установка и обновление: карточки DriveDeck и CarBridge расположены подряд |
-| **Обслуживание** | Повтор первоначальной настройки и отправка журнала |
+| **Picture settings** | Resolution and **Custom resolution**, interface size (DPI), video bitrate and **Custom bitrate…**, **Fix app DPI** |
+| **Phone screen control** | Whether Bridge controls the phone screen, the screen-off method and the timeout |
+| **Sound** | **Send sound over USB (CarLife)**, resuming music automatically and **Audio sync** |
+| **Notifications on the head unit screen** | The notification shade on the head unit is temporarily disabled while it is reworked |
+| **Instrument cluster and HUD** | Navigation hints, street names and music data |
+| **App permissions** | Android permissions, USB and Wi-Fi debugging, background work and component installs |
+| **Bridge components** | Bridge updates and the DriveDeck and CarBridge cards |
+| **Maintenance** | Running the initial setup again and sending the log |
 
-Сохранённые настройки не сбрасываются. Недоступные при текущем соединении параметры остаются видны с пояснением. Профиль и тип подключения остаются на главном экране. Активация находится в **Настройки → Активация** и открывается отдельно от мастера. На главном экране кнопка **Активировать** видна только без доступа. **Подключить** — зелёная; **Отключить** при работающем рабочем столе и **Остановить ожидание** до подключения — красные.
+Saved settings are not reset by updates. Options that are unavailable for the current connection stay visible with an explanation.
 
-HeadSwap устанавливается поверх предыдущей версии. После обновления HeadSwap откройте **Настройки → Активация → Wi-Fi → Активировать**. Если сопряжение сохранилось, повторно вводить код не потребуется. Сам HeadSwap проверяет обновления через **Настройки → Компоненты HeadSwap Desktop → Установить и обновить компоненты → Проверить обновления HeadSwap Desktop**.
+### Picture and scaling
 
-**DriveDeck обновляется отдельно:** остановите сеанс DriveDeck, откройте **Настройки → Компоненты HeadSwap Desktop → Установить и обновить компоненты**, в карточке DriveDeck нажмите **Проверить версии компонента** и выберите предложенную версию. Если Android спросит, разрешите установку из источника HeadSwap и вернитесь к установщику. Для установки заранее скачанного файла интернет не нужен. HeadSwap проверяет пакет, подпись и номер сборки; при скачивании из каталога — также размер и SHA-256. Обычный APK DriveDeck из канала автора сюда не подходит. Не удаляйте прежнюю версию: при обновлении поверх неё Android сохраняет данные и настройки.
+New installations start at **1280 × 720, 128 DPI and a top bitrate of 8 Mbps**. The frame rate adapts automatically to the head unit, the send queue and the phone's temperature. This applies to Android Desktop, components and DeX through Shizuku; the DeX fallback through built-in ADB keeps its older video mode.
 
-- **Экран телефона.** Включите **Управление экраном телефона**, затем откройте **Способ отключения**. **Выключать экран** отключает питание панели во время активного CarLife. **Затемнять экран** показывает чёрное окно HeadSwap с минимальной яркостью. Для затемнения оставьте HeadSwap открытым на телефоне. Двойное касание возвращает изображение. В **Гасить через** доступны 10 секунд, системный интервал и **Без таймера**. При выключенном таймере ручная кнопка по-прежнему применяет выбранный способ.
-- **Если панель недоступна.** Рабочий стол продолжит работу без таймера. При активации с компьютера об этом сообщает строка `HEADSWAP_PANEL_UNAVAILABLE` перед `HEADSWAP_READY`.
-- **Звук.** Включите **Передавать звук по USB (CarLife)** перед активацией и выберите источник **CarLife** на магнитоле. HeadSwap передаёт музыку и навигационные подсказки. Для звонков можно оставить подключение по Bluetooth.
-- **Диагностика.** Для обращения в поддержку откройте **Настройки → Обслуживание → Отправить журнал** и отправьте ZIP-отчёт. Новые журналы называются `HeadSwapDesk-ГГГГММДД-ЧЧММСС.log` и содержат результат активации. Предыдущие журналы `headswap-*.log` также доступны.
-- Для перехода с версий до 0.2.10 завершите доступ в старом HeadSwap, установите новый пакет, настройте его и после проверки отключите старую копию.
+The DPI applies to the head-unit desktop only; the phone's own display keeps its system scaling. To change it, stop the session and open **Settings → Picture settings → Interface size on the head unit**. Choose a value or **Auto**, which follows the picture height. The change applies at the next connection.
 
+**Fix app DPI** lists apps whose rendering is rescaled in Android Desktop and DriveDeck. Yandex Maps and Yandex Navigator are listed by default. Tap **Add app** to add another by name or package, or remove one with the button next to it. The switch on that screen pauses the correction and keeps the list.
 
-**HONOR ABR-LX1.** На этой модели аппаратное выключение панели может погасить и экран ГУ. По умолчанию выбран вариант **Затемнять экран**. Явный выбор одного из двух способов сохраняется.
+### Phone screen
 
-Способ гашения и таймер всегда видны в блоке **Управление экраном телефона**. Если управление выключено, эти параметры недоступны для изменения, а пояснение подсказывает, как их включить. Выбранные значения сохраняются.
+Turn on **Phone screen control**, then choose the **Screen-off method**:
 
-## Масштаб карт и кнопки DriveDeck
+- **Turn off the screen** switches the panel off while CarLife is active.
+- **Dim the screen** shows a black Bridge window at minimum brightness. Keep Bridge open on the phone; a double tap brings the picture back.
 
-Выбранный DPI относится к виртуальному рабочему столу магнитолы. Основной дисплей телефона сохраняет свой системный масштаб на всём протяжении сеанса.
+**Turn off after** offers 10 seconds, the system timeout or **No timeout**. The manual button still applies the chosen method without a timeout. On the HONOR ABR-LX1, turning the panel off can also blank the head unit, so **Dim the screen** is the default there.
 
-При первом запуске выбраны **1280 × 720, 128 DPI и верхний битрейт 8 Мбит/с**. Частота кадров теперь динамическая. При обновлении выбранные разрешение и DPI сохраняются. Прежняя фиксированная настройка FPS заменена автоматическим регулированием. Это относится к Android Desktop, компонентам и DeX через Shizuku; резервный DeX через встроенный ADB сохраняет прежний видеорежим, его настройка скорости недоступна.
+### Sound
 
-Чтобы настроить масштаб, остановите сеанс и откройте в HeadSwap **Настройки → Параметры изображения → Размер интерфейса**. Выберите конкретный DPI или «Авто». Значение применяется при следующем подключении и относится к дисплею магнитолы. «Авто» учитывает высоту изображения.
+Turn on **Send sound over USB (CarLife)** before activating, and select the CarLife source on the head unit. Bridge sends music and navigation prompts; calls can stay on Bluetooth.
 
-Откройте **Настройки → Параметры изображения → Исправить DPI приложения**. В списке уже есть Яндекс Карты и Яндекс Навигатор. Нажмите **Добавить приложение**, найдите его по названию или пакету и выберите. Кнопка удаления рядом со строкой исключает приложение из списка. Выключатель на этом экране приостанавливает коррекцию, сохраняя список. Изменения применяются при следующем подключении Android Desktop или DriveDeck.
+If sound runs ahead of the picture, open **Settings → Sound → Audio sync** and enter the measured difference, for example 1000 ms for one second. The value is saved for the head unit model and connection type shown in the dialog; 0 returns to automatic. Bluetooth sound is not affected.
 
-Для выбранных приложений HeadSwap увеличивает разрешение и DPI внутреннего буфера в одной пропорции, затем выводит изображение в исходном размере окна. Элементы, нарисованные в фиксированных пикселях, становятся мельче, кнопки в dp сохраняют размер. Эти модификации сохранены в DriveDeck из комплекта. Если Карты открыли маршрут в отдельном Навигаторе в том же окне, HeadSwap сохраняет Навигатор при восстановлении панели.
+When an activated Bridge loses the connection, it pauses the local player if that is the only playing media session. Automatic resume after the connection is ready has its own switch under **Sound**; it is not available with Shizuku activation.
 
-Чтобы открыть системные «Настройки» Android на магнитоле, выберите их значок в меню приложений DriveDeck или команду «Системные настройки» в адаптированном DriveDeck. Экран «Настройки» в приложении HeadSwap на телефоне служит для параметров HeadSwap.
+### Instrument cluster and HUD
 
-Для полноэкранного запуска одиночного ярлыка из дока включите в DriveDeck **Настройки → Главный экран → Дополнительные параметры → Одиночные приложения из дока — на весь экран**. При открытии пары приложений остаются два встроенных окна и обычный док.
+- **Track.** Players that publish the title and artist through Android are shown on the cluster, with album art where available. With Shizuku activation, Bridge may need notification access to read the media session.
+- **Next turn.** Before activating, turn on **Settings → Instrument cluster and HUD → Navigation hints on the instrument cluster and HUD** and grant notification access. Then activate Bridge, connect the car and start guidance in Yandex Navigator or Yandex Maps. On Android 16 and later, Bridge can read the turn from the visible navigation window in Android Desktop or DriveDeck; otherwise it uses navigation notifications.
+- **Street name.** Turn on **Show street hints** to send the street of the next turn when the source provides it.
 
-В **DriveDeck → Настройки → Док → Поведение дока** отдельно включаются **Назад в полноэкранных приложениях** и **Домой в полноэкранных приложениях**. Откройте приложение в полноэкранном режиме из DriveDeck. Приложение занимает весь экран. Круглая кнопка «Домой» появляется поверх него в левом нижнем углу и возвращает в DriveDeck на магнитоле. Если выбраны обе кнопки, «Назад» находится над «Домой» и возвращает на предыдущий экран приложения. Оба переключателя изначально выключены.
+### Keyboard
 
-Эти кнопки применяются к обычному запуску приложения из DriveDeck. Ссылки, открывающие сразу маршрут или файл, и системные диалоги обрабатываются Android обычным способом. В **Samsung DeX** выбранный DPI применяется к внешнему рабочему столу. Буфер отдельных нативных окон принадлежит DeX. Настройка уменьшения знаков доступна в Android Desktop и DriveDeck.
+Tap a search field on the head unit: the phone's keyboard opens in that window, even when the phone screen is off. Press **Back** once to hide it. After updating Bridge, activate it again.
 
-## Клавиатура и приборная панель
+### DriveDeck
 
-**Ввод на магнитоле.** Коснитесь поля поиска. Штатная клавиатура телефона появится в этом окне, даже если HeadSwap погасил панель телефона. Нажмите «Назад» на магнитоле один раз, чтобы скрыть клавиатуру и остаться в поиске. Для ввода и кнопки «Назад» специальные возможности не нужны. После обновления APK заново активируйте доступ HeadSwap. При следующем подключении к ГУ активный HeadSwap направит клавиатуру на дисплей, где открыто поле ввода; отключение от компьютера не требует повторной активации.
+These options apply only when a compatible DriveDeck is installed.
 
-**Песня.** Запустите плеер, который публикует название и исполнителя через Android. При активации по Wi-Fi или с компьютера данные и доступная обложка поступают из активной медиасессии. В режиме Shizuku для чтения медиасессии может потребоваться доступ HeadSwap к уведомлениям. При активации по Wi-Fi или с компьютера при потере работающего соединения приложение ставит текущий локальный плеер на паузу, если это единственная воспроизводящая медиасессия и Android направляет ей мультимедийные команды. Автоматическое продолжение после готовности рабочего стола и звука регулируется отдельным переключателем в настройках звука.
+- Single dock shortcuts can open full screen: **DriveDeck → Settings → Home screen → Advanced → Single dock apps full screen**. A pair of apps still opens as two windows with the dock.
+- Round **Back** and **Home** buttons over full-screen apps are turned on separately under **DriveDeck → Settings → Dock → Dock behavior**. Both are off by default.
 
-**Ближайший манёвр.** До активации HeadSwap включите **Настройки → Приборная панель и HUD → Подсказки навигации на приборной панели и HUD** и предоставьте доступ к уведомлениям. Затем активируйте HeadSwap, подключите Honda по USB и начните ведение в Яндекс Навигаторе или Картах. При повторном подключении кабеля во время маршрута HeadSwap повторно передаёт стрелку и расстояние. Исправленный путь подтверждён с Samsung и USB-эмулятором; показ на физической Honda требует ручной проверки. На Android 16 и новее HeadSwap может взять манёвр прямо из видимого окна навигации в Android Desktop или DriveDeck. Для фонового ведения и на более ранних версиях Android используются навигационные уведомления. [Фоновые подсказки Яндекс Навигатора](https://yandex.ru/support/navigator/ru/route-hints)
+## Updates
 
+Bridge checks this repository for new releases. To check now, open **Settings → Bridge components → Install and update components → Check for Bridge updates**. Only published stable releases are offered; test builds are not. After updating, open **Settings → Activation** and tap **Activate**. With a saved pairing, no new code is needed.
 
-**Название улицы.** Включите **Настройки → Приборная панель и HUD → Выводить подсказки улиц**. Передаётся улица следующего манёвра, если её сообщает источник. Отсутствие названия не отключает стрелку. Шрифт и расположение выбирает автомобиль.
+Versions 0.7.2 and earlier look for updates in the original HeadSwap Desktop repository. Install 0.7.3 or later once by hand; after that, updates arrive in the app.
 
-**Если звук опережает видео.** Выберите на магнитоле источник CarLife. По умолчанию HeadSwap согласует потоки автоматически. Если при воспроизведении тестового ролика хлопок слышен раньше, чем виден, откройте **Настройки → Звук → Синхронизация звука**. Введите измеренную разницу: например, 1000 мс для одной секунды. Поправка сохраняется для модели и типа подключения, отображаемых в диалоге; 0 возвращает автоматический режим. Bluetooth-звук не проходит через этот регулятор.
+## Troubleshooting
 
-## Возможности 0.6.13
-
-- **Тип подключения.** На главном экране блоки идут в порядке **Подключение → Профиль → Тип подключения**. Доступны **USB**, **Wi-Fi** и **Автоматически**. Автоматический режим предпочитает подключённый USB, иначе использует настроенную беспроводную магнитолу. Для настройки Wi-Fi выберите Wi-Fi и откройте настройку беспроводной магнитолы. Выберите автомобиль из сопряжённых Bluetooth-устройств и разрешите запрошенные Android права. Следуйте подсказке подходящего режима CarLife. Магнитола с поддержкой только USB не становится беспроводной от изменения этой настройки. Активация через беспроводную отладку и беспроводной CarLife — разные соединения.
-- **Скорость видео.** В настройках выберите верхний битрейт в Мбит/с. В Android Desktop, компонентах и DeX через Shizuku FPS регулируется автоматически по запросу ГУ, очереди передачи и нагреву. Для резервного DeX через встроенный ADB эта настройка недоступна. Разрешение и DPI выбираются отдельно. Для битрейта есть пункт **Своя скорость…**, для разрешения — **Своё разрешение** с проверкой допустимых значений.
-- **Музыка.** При активации по Wi-Fi или с компьютера переключатель автоматически продолжает выбранную приостановленную локальную медиасессию после готовности соединения. Сначала откройте плеер и включите трек: холодный запуск плеера без сессии не выполняется. При активации через Shizuku автопродолжение пока недоступно. При обрыве соединения активированного HeadSwap воспроизведение ставится на паузу. Доступная Bitmap-обложка передаётся вместе с названием; отображение зависит от приборной панели.
-- **Шторка уведомлений.** Временно отключена до переработки интерфейса. Это не отключает ввод кода сопряжения в уведомлении телефона и подсказки навигации на приборной панели.
-- **Кнопки ГУ.** Одно «Назад» закрывает клавиатуру или возвращает внутри приложения. Два быстрых нажатия возвращают к выбранному рабочему столу. В собственном каталоге Android Desktop шайба последовательно выбирает приложения и кнопки, показывает рамку и прокручивает список; OK открывает выбранное. В стороннем приложении используются стандартные направления и OK — оно должно поддерживать DPAD.
-- **Голосовая кнопка.** HeadSwap ищет стандартный голосовой вход установленного Навигатора, Карт или приложения «Яндекс — с Алисой». Если приложение не объявляет такой вход, используйте кнопку Алисы внутри него. Автомобильный микрофон этим способом не передаётся стороннему приложению.
-- **Блокировка.** После соединения HeadSwap показывает, поддерживает ли прошивка независимость экрана магнитолы от блокировки телефона. На Android 17 для Android Desktop и компонентов создаётся отдельное виртуальное устройство; это проверено с PIN-блокировкой и на Samsung с боковой кнопкой. Android 13–16 используют проверку независимой группы дисплеев. При недоступной изоляции приложение не выдаёт обычное выключение панели за независимую блокировку. Пароль телефона сохраняется. Samsung DeX остаётся отдельным режимом.
-- **CarBridge.** В каталоге компонентов доступен профиль из [репозитория автора](https://github.com/kukulkanod-source/CarBridge-0.52-HeadSwap-profile/releases/tag/v0.52-headswap.2). Его APK сохраняет авторскую подпись. Обновления проходят проверку источника, пакета, версии, контрольной суммы и сертификата.
-
-[Изменения 0.6.13](docs/CHANGES-0.6.13.md) · [Проверки 0.6.13 и измерения синхронизации](docs/TESTING-0.6.13.md).
+- **Send a log.** Open **Settings → Maintenance → Send log** and attach the ZIP report to an [issue](https://github.com/hp8crn9vmd-code/Bridge/issues). Logs are named `HeadSwapDesk-YYYYMMDD-HHMMSS.log` and include the activation result.
+- **Activation fails with `[VALIDATE/INTERNAL]`.** Update to Bridge 0.7.4 or later. Earlier Bridge builds could not complete activation.
+- **The session ends early with an emulator.** The **HeadSwap Private HU** test receiver ends each session after 180 seconds by default. Start it with `--session-seconds 600` for a longer test, or use **CarLife HeadUnit Emulator**. If the session ends earlier and the log shows a USB read or write error, check that the cable carries data and try another port.
