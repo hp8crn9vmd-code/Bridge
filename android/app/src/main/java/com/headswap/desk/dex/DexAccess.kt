@@ -146,7 +146,7 @@ object DexAccess {
                 val uid = Process.myUid()
                 // The nonce exists only in this installation's private data. A service name,
                 // local-looking address or an identical package on another device is insufficient.
-                val proof = adb.shell("run-as ${ManualAccessPolicy.PACKAGE} --user ${uid / 100000} cat ${PhoneActivationPolicy.REQUEST}")
+                val proof = adb.shell(ShellProof.command(ShellProof.Item.ACTIVATION_REQUEST, uid / 100000))
                 check(proof.exitCode == 0 && proof.output.length <= 4096) { "Could not verify this phone" }
                 val owned = JSONObject(proof.output)
                 check(owned.optString("token") == request.token && owned.optInt("uid") == uid) { "ADB belongs to another installation of the app" }

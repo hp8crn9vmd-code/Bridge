@@ -177,7 +177,7 @@ internal object VdmHostRecovery {
                             if (!current() || activeOwner()?.encode() != owner.encode()) return false
                             // Exact private activation record proves the socket reaches this installation,
                             // not just a device with the same package name or a stale mDNS address.
-                            val proof = adb.shell("run-as ${ManualAccessPolicy.PACKAGE} --user ${owner.uid / 100000} cat ${DisplayHelperRendezvous.RUN_AS_PATH}")
+                            val proof = adb.shell(ShellProof.command(ShellProof.Item.DISPLAY_HELPER, owner.uid / 100000))
                             if (proof.exitCode != 0 || proof.output.trimEnd() != owner.encode())
                                 throw DexAccessException(DexAccessStage.CONNECT, DexAccessReason.IDENTITY_FAILURE)
                             if (!current()) return false
