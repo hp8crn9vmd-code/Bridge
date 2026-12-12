@@ -3,14 +3,14 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:translateX="22" android:translateY="22"
-        android:scaleX="2" android:scaleY="2">
+    <group android:translateX="27.6" android:translateY="27.6"
+        android:scaleX="1.65" android:scaleY="1.65">
         <path android:pathData="M9,13.8 V21.8 C9,24 10.4,25.5 12.5,25.5 C14.6,25.5 16,24 16,21.8 V10.2 C16,8 17.4,6.5 19.5,6.5 C21.6,6.5 23,8 23,10.2 V18.2 M6.5,5.5 V8 M11.5,5.5 V8 M5,8 H13 V10.2 Q13,12.1 11.7,13 L10.5,13.8 H7.5 L6.3,13 Q5,12.1 5,10.2 Z M25.5,26.5 V24 M20.5,26.5 V24 M27,24 H19 V21.8 Q19,19.9 20.3,19 L21.5,18.2 H24.5 L25.7,19 Q27,19.9 27,21.8 Z"
             android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round">
             <aapt:attr name="android:strokeColor">
                 <gradient android:type="linear"
                     android:startX="5" android:startY="6" android:endX="27" android:endY="27"
-                    android:startColor="#F4FBFF" android:centerColor="#97E9F6" android:endColor="#69F2CA" />
+                    android:startColor="#174969" android:centerColor="#087486" android:endColor="#087869" />
             </aapt:attr>
         </path>
     </group>
