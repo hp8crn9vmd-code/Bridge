@@ -92,7 +92,7 @@ class DpiCorrectionActivity : Activity() {
             val icon = ImageView(this)
             icon.setImageDrawable(runCatching { packageManager.getApplicationIcon(pkg) }.getOrDefault(packageManager.defaultActivityIcon))
             row.addView(icon, LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)))
-            val labels = ui.column().apply { setPadding(ui.dp(12), 0, ui.dp(8), 0) }
+            val labels = ui.column().apply { setPaddingRelative(ui.dp(12), 0, ui.dp(8), 0) }
             row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
             ui.text(labels, label(pkg), 16f, true)
             ui.text(labels, pkg, 12f)

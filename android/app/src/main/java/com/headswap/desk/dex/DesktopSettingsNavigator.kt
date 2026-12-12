@@ -33,7 +33,7 @@ internal class DesktopSettingsNavigator(
         ui.button(header, "Back", ::back).layoutParams = LinearLayout.LayoutParams(-2, -2)
         heading = ui.text(header, "Settings", 23f, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            setPadding(ui.dp(12), 0, 0, 0)
+            setPaddingRelative(ui.dp(12), 0, 0, 0)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         index = ui.group(container)

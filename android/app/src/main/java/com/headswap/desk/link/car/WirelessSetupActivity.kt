@@ -37,7 +37,7 @@ class WirelessSetupActivity : Activity() {
         val content = ui.column().apply { setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24)) }
         val scroll = ScrollView(this).apply { setBackgroundColor(ui.background); addView(content) }
         setContentView(scroll)
-        ui.button(content, "‹ Connection") { finish() }
+        ui.button(content, getString(R.string.wl_back)) { finish() }
         ui.text(content, getString(R.string.wl_carlife_over_wi_fi), 26f, true)
         ui.text(content, getString(R.string.wl_for_head_units_with_wireless))
         val connection = ui.section(content, getString(R.string.wl_connection))

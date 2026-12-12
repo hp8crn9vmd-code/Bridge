@@ -43,6 +43,8 @@ class DriveDeckFullscreenActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The head-unit layout stays left-to-right in every language until it is checked in a car (UX roadmap 1.3).
+        window.decorView.layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
         if (config() == null) { finish(); return }
         setShowWhenLocked(true)
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU) {

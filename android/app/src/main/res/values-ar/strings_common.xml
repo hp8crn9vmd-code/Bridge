@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_got_it">حسناً</string>
+    <string name="common_help_for">مساعدة: %1$s</string>
+    <string name="common_state_granted">ممنوح. %1$s</string>
+    <string name="common_state_not_granted">غير ممنوح. %1$s</string>
+    <string name="common_state_check">تحقق في Android. %1$s</string>
+</resources>

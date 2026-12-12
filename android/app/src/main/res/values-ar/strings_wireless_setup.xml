@@ -31,4 +31,5 @@
     <string name="wl_enter_a_network_name_up">أدخل اسم شبكة حتى 32 بايت</string>
     <string name="wl_the_password_must_be_8">يجب أن تكون كلمة المرور من 8 إلى 63 حرفاً</string>
     <string name="wl_saved_network">الشبكة المحفوظة: %1$s</string>
+    <string name="wl_back">رجوع</string>
 </resources>

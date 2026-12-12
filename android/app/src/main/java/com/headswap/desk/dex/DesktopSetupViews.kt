@@ -1,5 +1,6 @@
 package com.headswap.desk.dex
 
+import com.headswap.desk.R
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -92,9 +93,9 @@ internal class DesktopSetupViews(private val context: Context) {
         row.addView(control, LinearLayout.LayoutParams(0, -2, 1f))
         val info = button(row, "ⓘ") {
             AlertDialog.Builder(context).setTitle(title).setMessage(message())
-                .setPositiveButton("Got it", null).show()
+                .setPositiveButton(context.getString(R.string.common_got_it), null).show()
         }.apply {
-            contentDescription = "Help: $title"
+            contentDescription = context.getString(R.string.common_help_for, title)
             tooltipText = title
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             background = RippleDrawable(ColorStateList.valueOf(Color.argb(45, 255, 255, 255)), null, null)
@@ -141,8 +142,8 @@ internal class DesktopSetupViews(private val context: Context) {
         text(copy, label, 16f, true)
         val detail = text(copy, summary, 13f)
         row.addView(TextView(context).apply {
-            text = "›"; textSize = 24f; setTextColor(secondary)
-            setPadding(dp(10), 0, 0, 0)
+            text = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) "‹" else "›"; textSize = 24f; setTextColor(secondary)
+            setPaddingRelative(dp(10), 0, 0, 0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(-2, -2))
         parent.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -155,7 +156,7 @@ internal class DesktopSetupViews(private val context: Context) {
             mark.text = when (granted) { true -> "✓"; false -> "✕"; null -> "?" }
             mark.setTextColor(when (granted) { true -> Color.rgb(106, 230, 157); false -> Color.rgb(255, 119, 119); null -> Color.LTGRAY })
             row.updateSummary(detail)
-            view.stateDescription = (when (granted) { true -> "Granted. "; false -> "Not granted. "; null -> "Check in Android. " }) + detail
+            view.stateDescription = view.context.getString(when (granted) { true -> R.string.common_state_granted; false -> R.string.common_state_not_granted; null -> R.string.common_state_check }, detail)
         }
     }
 
