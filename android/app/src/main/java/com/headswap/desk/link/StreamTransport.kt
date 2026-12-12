@@ -44,16 +44,27 @@ class StreamTransport(
     @Volatile private var videoWriteStartedMs = -1L
     private val drain = DrainMeter()
     private val assembler = InnerAssembler()
-    private var resyncs = 0
-    private val parser = FrameParser { skipped ->
+    @Volatile private var desyncs = 0
+    @Volatile private var resyncs = 0
+    @Volatile private var fastResyncs = 0
+    private var desyncAtMs = 0L
+    private val parser = FrameParser(onDesync = {
+        desyncs++
+        desyncAtMs = clock()
+        AppLog.e("РАССИНХРОН потока: плохой внешний заголовок; ищу следующий заголовок (#$desyncs)")
+    }) { skipped ->
         assembler.reset()
         resyncs++
-        AppLog.i("RESYNC потока: заголовок найден, пропущено $skipped байт (восстановление #$resyncs)")
+        val tookMs = clock() - desyncAtMs
+        if (tookMs < 1000) fastResyncs++
+        AppLog.i("RESYNC потока: заголовок найден за $tookMs мс, пропущено $skipped байт (восстановление #$resyncs)")
     }
+    override val framingLost: Int get() = desyncs
+    override val framingRecovered: Int get() = resyncs
+    override val framingRecoveredUnder1s: Int get() = fastResyncs
     private val closed = AtomicBoolean(false)
     private var reader: Thread? = null
     private var writer: Thread? = null
-    @Volatile private var desyncs = 0
     @Volatile private var wholeWrites = false
     @Volatile override var usbEndpointLost = false
         private set
@@ -143,12 +154,7 @@ class StreamTransport(
                 rx += n
                 // A raw read can start in the middle of PCM; never dump an unclassified buffer.
                 AppLog.detail("RAW rx read=$n bytes")
-                val searching = parser.searching
                 parser.feed(buf, 0, n) { chan, inner -> assembler.feed(chan, inner, sink) }
-                if (!searching && parser.searching) {
-                    desyncs++
-                    AppLog.e("РАССИНХРОН потока: плохой внешний заголовок; ищу следующий заголовок (#$desyncs)")
-                }
             }
         } catch (e: Exception) {
             if (!closed.get()) {
